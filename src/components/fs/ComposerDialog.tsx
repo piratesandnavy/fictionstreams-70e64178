@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BEAT_TAGS, type Proposal } from "@/lib/mock-story";
 import { useFsUi } from "./FsUiContext";
-import { walletBalance } from "@/lib/mock-wallet";
+import { useWallet } from "@/lib/use-wallet";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -22,9 +22,11 @@ export function ComposerDialog({
   onSubmit: (p: Proposal, stake: number) => void;
 }) {
   const { user, openSignIn } = useFsUi();
+  const { balance } = useWallet();
   const [text, setText] = useState("");
   const [beat, setBeat] = useState(lockedBeat ?? BEAT_TAGS[0]);
   const [stake, setStake] = useState(10);
+
 
   useEffect(() => {
     if (open) {

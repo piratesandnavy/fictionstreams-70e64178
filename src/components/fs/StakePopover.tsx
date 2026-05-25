@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { walletBalance } from "@/lib/mock-wallet";
+import { useWallet } from "@/lib/use-wallet";
 import { useFsUi } from "./FsUiContext";
 import { cn } from "@/lib/utils";
+
 
 const QUICK = [5, 10, 25, 50, 100];
 
@@ -16,16 +17,18 @@ export function StakePopover({
   label?: string;
 }) {
   const { user, openSignIn } = useFsUi();
+  const { balance } = useWallet();
   const [open, setOpen] = useState(false);
   const [custom, setCustom] = useState("");
 
   const submit = (amount: number) => {
     if (!user) { openSignIn(); setOpen(false); return; }
-    if (amount <= 0 || amount > walletBalance) return;
+    if (amount <= 0 || amount > balance) return;
     onStake(amount);
     setOpen(false);
     setCustom("");
   };
+
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
