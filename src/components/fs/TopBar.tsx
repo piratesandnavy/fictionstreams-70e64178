@@ -1,9 +1,12 @@
 import { SeasonSwitcher } from "./SeasonSwitcher";
 import { useFsUi } from "./FsUiContext";
 import { NotificationsBell } from "./NotificationsBell";
-import { FastForward, BookOpen, ChevronLeft, Search } from "lucide-react";
+import { Leaderboard } from "./Leaderboard";
+import { useWallet } from "@/lib/use-wallet";
+import { FastForward, BookOpen, ChevronLeft, Search, Trophy } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
+import { useState } from "react";
 
 export function TopBar({
   storyId,
@@ -19,6 +22,8 @@ export function TopBar({
   readHref?: boolean;
 }) {
   const { openWallet, openSignIn, user } = useFsUi();
+  const { balance } = useWallet();
+  const [boardOpen, setBoardOpen] = useState(false);
 
   return (
     <nav className="sticky top-0 z-20 flex justify-center py-4 bg-background/80 backdrop-blur-sm">
@@ -51,6 +56,13 @@ export function TopBar({
           >
             <Search className="size-4" />
           </Link>
+          <button
+            onClick={() => setBoardOpen(true)}
+            className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+            aria-label="leaderboard"
+          >
+            <Trophy className="size-4" />
+          </button>
           <NotificationsBell />
           {onAdvanceTime && (
             <button
@@ -68,7 +80,9 @@ export function TopBar({
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-full ring-1 ring-foreground/5 bg-foreground/[0.02] hover:ring-foreground/20 transition-colors"
             >
               <span className={cn("size-3 rounded-full", user.hue)} />
-              <span className="text-[11px] font-medium tabular-nums">1,240</span>
+              <span className="text-[11px] font-medium tabular-nums">
+                {balance.toLocaleString()}
+              </span>
               <span className="text-[10px] text-accent">★</span>
             </button>
           ) : (
@@ -81,6 +95,7 @@ export function TopBar({
           )}
         </div>
       </div>
+      <Leaderboard open={boardOpen} onOpenChange={setBoardOpen} />
     </nav>
   );
 }
