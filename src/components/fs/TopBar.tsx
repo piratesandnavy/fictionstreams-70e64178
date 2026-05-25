@@ -26,8 +26,8 @@ export function TopBar({
   const [boardOpen, setBoardOpen] = useState(false);
 
   return (
-    <nav className="sticky top-0 z-20 flex justify-center py-4 bg-background/80 backdrop-blur-sm">
-      <div className="w-full max-w-[480px] px-6 flex items-center justify-between gap-2">
+    <nav className="sticky top-0 z-20 flex justify-center py-3 bg-background/80 backdrop-blur-sm">
+      <div className="w-full max-w-[480px] px-6 flex flex-col gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           <Link
             to="/"
@@ -38,7 +38,7 @@ export function TopBar({
           </Link>
           <SeasonSwitcher activeId={activeSeasonId} onChange={onSeasonChange} />
         </div>
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center justify-end gap-1">
           {readHref && (
             <Link
               to="/s/$storyId/read"
@@ -95,6 +95,7 @@ export function TopBar({
           )}
         </div>
       </div>
+
       <Leaderboard open={boardOpen} onOpenChange={setBoardOpen} />
     </nav>
   );
