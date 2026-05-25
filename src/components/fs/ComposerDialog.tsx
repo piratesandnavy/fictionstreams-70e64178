@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BEAT_TAGS, type Proposal } from "@/lib/mock-story";
 import { useFsUi } from "./FsUiContext";
-import { walletBalance } from "@/lib/mock-wallet";
+import { useWallet } from "@/lib/use-wallet";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -22,9 +22,11 @@ export function ComposerDialog({
   onSubmit: (p: Proposal, stake: number) => void;
 }) {
   const { user, openSignIn } = useFsUi();
+  const { balance } = useWallet();
   const [text, setText] = useState("");
   const [beat, setBeat] = useState(lockedBeat ?? BEAT_TAGS[0]);
   const [stake, setStake] = useState(10);
+
 
   useEffect(() => {
     if (open) {
@@ -42,7 +44,7 @@ export function ComposerDialog({
   const submit = () => {
     if (!text.trim()) return;
     if (!user) { openSignIn(); onOpenChange(false); return; }
-    if (stake > walletBalance) { toast.error("not enough stars."); return; }
+    if (stake > balance) { toast.error("not enough stars."); return; }
     onSubmit(
       {
         id: `u-${Date.now()}`,
@@ -123,13 +125,13 @@ export function ComposerDialog({
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-[10px] text-foreground/35 lowercase">stake</span>
               <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
-                balance: {walletBalance.toLocaleString()} ★
+                balance: {balance.toLocaleString()} ★
               </span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {STAKES.map((s) => {
                 const active = stake === s;
-                const tooMuch = s > walletBalance;
+                const tooMuch = s > balance;
                 return (
                   <button
                     key={s}
@@ -163,7 +165,7 @@ export function ComposerDialog({
               </button>
               <button
                 onClick={submit}
-                disabled={!text.trim() || (!!user && stake > walletBalance)}
+                disabled={!text.trim() || (!!user && stake > balance)}
                 className="bg-foreground text-background px-4 py-1.5 rounded-full text-[12px] font-medium lowercase hover:opacity-90 transition-opacity disabled:opacity-30"
               >
                 {user ? "propose" : "sign in"}

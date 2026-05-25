@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-export type CountdownPhase = "live" | "closing-soon" | "closed";
+export type CountdownPhase = "live" | "closing-soon" | "closed" | "pending";
 
 export type Countdown = {
   d: number;
@@ -11,6 +11,8 @@ export type Countdown = {
   phase: CountdownPhase;
   label: string;
 };
+
+const PENDING: Countdown = { d: 0, h: 0, m: 0, s: 0, totalMs: 0, phase: "pending", label: "—" };
 
 function compute(target: number, now: number): Countdown {
   const ms = Math.max(0, target - now);
@@ -30,8 +32,7 @@ function compute(target: number, now: number): Countdown {
 }
 
 export function useCountdown(targetIso: string | undefined): Countdown {
-  const target = targetIso ? new Date(targetIso).getTime() : 0;
-  const [now, setNow] = useState(() => (typeof window === "undefined" ? target : Date.now()));
+  const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
     if (!targetIso) return;
@@ -40,5 +41,6 @@ export function useCountdown(targetIso: string | undefined): Countdown {
     return () => clearInterval(id);
   }, [targetIso]);
 
-  return compute(target, now);
+  if (now === null || !targetIso) return PENDING;
+  return compute(new Date(targetIso).getTime(), now);
 }

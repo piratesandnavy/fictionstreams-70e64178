@@ -3,23 +3,30 @@ import type { Proposal } from "@/lib/mock-story";
 import { AuthorLink } from "./AuthorLink";
 import { StakePopover } from "./StakePopover";
 import { CountdownPill } from "./CountdownPill";
+import { useFsUi } from "./FsUiContext";
+import { useWallet } from "@/lib/use-wallet";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
 export function PendingProposal({
   proposal,
+  storyId,
   closesAt,
   closed,
 }: {
   proposal: Proposal;
+  storyId: string;
   closesAt?: string;
   closed?: boolean;
 }) {
   const [pct, setPct] = useState(proposal.votePct);
   const [myStake, setMyStake] = useState(0);
+  const [lastLedgerId, setLastLedgerId] = useState<string | null>(null);
   const [pulse, setPulse] = useState(false);
   const [undoUntil, setUndoUntil] = useState<number | null>(null);
   const [remainingMs, setRemainingMs] = useState(0);
+  const { user, openSignIn } = useFsUi();
+  const { stake: stakeLedger, unstake } = useWallet();
 
   useEffect(() => {
     if (!undoUntil) return;
@@ -38,6 +45,14 @@ export function PendingProposal({
 
   const stake = (amount: number) => {
     if (closed) return;
+    if (!user) { openSignIn(); return; }
+    const id = stakeLedger({
+      storyId,
+      branchId: proposal.id,
+      beatText: proposal.text,
+      amount,
+    });
+    setLastLedgerId(id);
     setMyStake((s) => s + amount);
     setPct((p) => Math.min(99, p + Math.max(1, Math.round(amount / 8))));
     setPulse(true);
@@ -47,7 +62,9 @@ export function PendingProposal({
 
   const undo = () => {
     if (!undoUntil) return;
+    if (lastLedgerId) unstake(lastLedgerId);
     setMyStake(0);
+    setLastLedgerId(null);
     setPct(proposal.votePct);
     setUndoUntil(null);
     toast("stake undone.");

@@ -1,7 +1,9 @@
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { useFsUi } from "./FsUiContext";
-import { walletBalance, sparkline, staked, earned, history, type WalletRow } from "@/lib/mock-wallet";
+import { sparkline, type WalletRow } from "@/lib/mock-wallet";
+import { useWallet } from "@/lib/use-wallet";
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -14,8 +16,12 @@ type TabId = (typeof TABS)[number]["id"];
 
 export function WalletDrawer() {
   const { walletOpen, closeWallet } = useFsUi();
+  const { ledger, balance, pending, lifetimeEarned, winRate } = useWallet();
   const [tab, setTab] = useState<TabId>("staked");
 
+  const staked = ledger.filter((r) => r.status === "active");
+  const earned = ledger.filter((r) => r.status === "earned" || r.status === "won");
+  const history = ledger;
   const rows: WalletRow[] = tab === "staked" ? staked : tab === "earned" ? earned : history;
 
   return (
@@ -29,11 +35,17 @@ export function WalletDrawer() {
             <div>
               <div className="text-[10px] tracking-widest text-foreground/30 uppercase">balance</div>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="font-serif text-4xl tabular-nums">{walletBalance.toLocaleString()}</span>
+                <span className="font-serif text-4xl tabular-nums">{balance.toLocaleString()}</span>
                 <span className="text-accent text-sm">★</span>
               </div>
             </div>
             <Sparkline values={sparkline} />
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 mt-5 pt-4 border-t border-foreground/5">
+            <SummaryStat label="pending" value={`${pending} ★`} />
+            <SummaryStat label="earned" value={`${lifetimeEarned} ★`} />
+            <SummaryStat label="win rate" value={`${winRate}%`} />
           </div>
 
           <div className="mt-6 flex gap-1 p-1 rounded-full ring-1 ring-foreground/5 bg-foreground/[0.02] w-fit">
@@ -55,14 +67,44 @@ export function WalletDrawer() {
 
           <div className="mt-4 space-y-2">
             {rows.length === 0 ? (
-              <div className="text-[12px] text-foreground/40 lowercase py-8 text-center">nothing here yet.</div>
+              <EmptyTab tab={tab} onClose={closeWallet} />
             ) : (
-              rows.map((r) => <WalletRowItem key={r.id} row={r} />)
+              rows.map((r) => <WalletRowItem key={r.id} row={r} onNavigate={closeWallet} />)
             )}
           </div>
         </div>
       </DrawerContent>
     </Drawer>
+  );
+}
+
+function SummaryStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="font-serif text-lg text-foreground/85 tabular-nums">{value}</div>
+      <div className="text-[10px] text-foreground/40 lowercase mt-0.5">{label}</div>
+    </div>
+  );
+}
+
+function EmptyTab({ tab, onClose }: { tab: TabId; onClose: () => void }) {
+  const copy =
+    tab === "staked"
+      ? "no active stakes — back a proposal to start."
+      : tab === "earned"
+        ? "nothing earned yet. wait for a round to settle."
+        : "your ledger is empty.";
+  return (
+    <div className="py-10 text-center text-[12px] text-foreground/40 lowercase space-y-3">
+      <p>{copy}</p>
+      <Link
+        to="/"
+        onClick={onClose}
+        className="inline-block px-3 py-1.5 rounded-full ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/70"
+      >
+        browse stories →
+      </Link>
+    </div>
   );
 }
 
@@ -78,10 +120,10 @@ function statusStyle(s: WalletRow["status"]) {
   }
 }
 
-function WalletRowItem({ row }: { row: WalletRow }) {
+function WalletRowItem({ row, onNavigate }: { row: WalletRow; onNavigate: () => void }) {
   const positive = row.status === "earned" || row.status === "won";
-  return (
-    <div className="p-3 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015] flex items-center gap-3">
+  const inner = (
+    <div className="p-3 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015] flex items-center gap-3 hover:ring-foreground/15 transition-colors">
       <div className="flex-1 min-w-0">
         <p className="font-serif text-[13px] leading-snug text-foreground/75 truncate">{row.text}</p>
         <div className="flex items-center gap-2 mt-1">
@@ -96,6 +138,13 @@ function WalletRowItem({ row }: { row: WalletRow }) {
         {row.amount} ★
       </div>
     </div>
+  );
+
+  if (!row.storyId) return inner;
+  return (
+    <Link to="/s/$storyId" params={{ storyId: row.storyId }} onClick={onNavigate} className="block">
+      {inner}
+    </Link>
   );
 }
 

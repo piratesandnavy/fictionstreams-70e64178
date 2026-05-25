@@ -12,6 +12,26 @@ export function CountdownPill({
 }) {
   const c = useCountdown(closesAt);
 
+  if (c.phase === "pending") {
+    if (variant === "chip") {
+      return (
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 px-1.5 py-px rounded-full text-[10px] tabular-nums lowercase bg-foreground/5 text-foreground/30",
+            className,
+          )}
+        >
+          —
+        </span>
+      );
+    }
+    return (
+      <span className={cn("text-[10px] text-foreground/25 lowercase tabular-nums", className)}>
+        —
+      </span>
+    );
+  }
+
   if (c.phase === "closed") {
     if (variant === "loud") {
       return (
@@ -26,6 +46,7 @@ export function CountdownPill({
       </span>
     );
   }
+
 
   const tone =
     c.phase === "closing-soon"
