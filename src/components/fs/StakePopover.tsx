@@ -53,7 +53,7 @@ export function StakePopover({
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] text-foreground/40 lowercase">stake stars</span>
           <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
-            {walletBalance.toLocaleString()} ★
+            {balance.toLocaleString()} ★
           </span>
         </div>
         <div className="grid grid-cols-5 gap-1">
@@ -61,7 +61,7 @@ export function StakePopover({
             <button
               key={q}
               onClick={() => submit(q)}
-              disabled={q > walletBalance}
+              disabled={q > balance}
               className="px-1 py-1.5 rounded-md text-[11px] tabular-nums ring-1 ring-foreground/10 hover:ring-accent/40 hover:bg-accent/5 transition-colors disabled:opacity-30"
             >
               {q}
@@ -79,7 +79,7 @@ export function StakePopover({
           />
           <button
             onClick={() => submit(Number(custom) || 0)}
-            disabled={!custom || Number(custom) <= 0 || Number(custom) > walletBalance}
+            disabled={!custom || Number(custom) <= 0 || Number(custom) > balance}
             className="text-[11px] lowercase px-2 py-1 rounded-md bg-foreground text-background disabled:opacity-30"
           >
             stake
