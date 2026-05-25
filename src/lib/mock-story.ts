@@ -5,6 +5,13 @@ export type Alternate = {
   votePct: number;
 };
 
+export type BranchNote = {
+  id: string;
+  author: string;
+  text: string;
+  when: string;
+};
+
 export type Branch = {
   id: string;
   text: string;
@@ -12,6 +19,9 @@ export type Branch = {
   stakes: string;
   weight: "high" | "mid" | "low";
   alternates?: Alternate[];
+  beat?: string;
+  reactions?: Record<string, number>;
+  notes?: BranchNote[];
 };
 
 export type Proposal = {
