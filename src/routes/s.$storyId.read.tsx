@@ -100,7 +100,14 @@ function ReaderRoute() {
                   {pIdx > 0 && prevHigh && thisHigh && (
                     <div className="text-center text-foreground/25 tracking-[0.4em] text-sm py-2">· · ·</div>
                   )}
-                  <p className={cn(pIdx === 0 && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1")}>
+                  <p
+                    ref={(el) => { paragraphRefs.current[pIdx] = el; }}
+                    className={cn(
+                      "scroll-mt-20 transition-opacity",
+                      pIdx === 0 && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1",
+                    )}
+                  >
+
                     {para.map((b: Branch, bIdx: number) => (
                       <span key={b.id}>
                         <button
