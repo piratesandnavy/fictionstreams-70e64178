@@ -1,37 +1,67 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Proposal } from "@/lib/mock-story";
 import { AuthorLink } from "./AuthorLink";
+import { StakePopover } from "./StakePopover";
+import { CountdownPill } from "./CountdownPill";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 export function PendingProposal({
   proposal,
-  closesIn,
+  closesAt,
+  closed,
 }: {
   proposal: Proposal;
-  closesIn?: string;
+  closesAt?: string;
+  closed?: boolean;
 }) {
   const [pct, setPct] = useState(proposal.votePct);
-  const [voted, setVoted] = useState(false);
+  const [myStake, setMyStake] = useState(0);
   const [pulse, setPulse] = useState(false);
+  const [undoUntil, setUndoUntil] = useState<number | null>(null);
+  const [remainingMs, setRemainingMs] = useState(0);
 
-  const handleVote = () => {
-    if (voted) return;
-    setVoted(true);
-    setPct((p) => Math.min(99, p + 3));
+  useEffect(() => {
+    if (!undoUntil) return;
+    const id = setInterval(() => {
+      const left = undoUntil - Date.now();
+      if (left <= 0) {
+        setUndoUntil(null);
+        setRemainingMs(0);
+        clearInterval(id);
+      } else {
+        setRemainingMs(left);
+      }
+    }, 100);
+    return () => clearInterval(id);
+  }, [undoUntil]);
+
+  const stake = (amount: number) => {
+    if (closed) return;
+    setMyStake((s) => s + amount);
+    setPct((p) => Math.min(99, p + Math.max(1, Math.round(amount / 8))));
     setPulse(true);
     setTimeout(() => setPulse(false), 400);
+    setUndoUntil(Date.now() + 8000);
   };
 
-  const trending = proposal.trending;
+  const undo = () => {
+    if (!undoUntil) return;
+    setMyStake(0);
+    setPct(proposal.votePct);
+    setUndoUntil(null);
+    toast("stake undone.");
+  };
+
+  const trending = proposal.trending || myStake > 0;
   const quorum = Math.min(100, Math.round((pct / 50) * 100));
 
   return (
     <div
       className={cn(
         "p-5 rounded-2xl space-y-3 transition-all",
-        trending
-          ? "ring-1 ring-accent/30 bg-accent/5"
-          : "ring-1 ring-foreground/5 bg-card/40",
+        trending ? "ring-1 ring-accent/30 bg-accent/5" : "ring-1 ring-foreground/5 bg-card/40",
+        closed && "opacity-60",
       )}
     >
       <p
@@ -43,25 +73,23 @@ export function PendingProposal({
         {proposal.text}
       </p>
 
-      {/* quorum bar */}
       <div className="h-0.5 rounded-full bg-foreground/5 overflow-hidden">
         <div
           className={cn(
             "h-full rounded-full transition-all duration-500",
             trending ? "bg-accent" : "bg-foreground/30",
+            pulse && "scale-x-105",
           )}
           style={{ width: `${quorum}%` }}
         />
       </div>
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 min-w-0">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <span
             className={cn(
               "px-2 py-0.5 rounded-full text-[9px] font-medium lowercase shrink-0",
-              trending
-                ? "bg-accent/15 text-accent-foreground"
-                : "bg-foreground/5 text-foreground/55",
+              trending ? "bg-accent/15 text-accent-foreground" : "bg-foreground/5 text-foreground/55",
             )}
           >
             {proposal.beat}
@@ -69,28 +97,34 @@ export function PendingProposal({
           <span className="text-[10px] text-foreground/40 truncate">
             <AuthorLink handle={proposal.author} />
           </span>
-          {closesIn && (
-            <span className="text-[10px] text-foreground/30 lowercase tabular-nums shrink-0">
-              · closes in {closesIn}
+          {closesAt && !closed && <CountdownPill closesAt={closesAt} />}
+          {closed && <span className="text-[10px] text-foreground/40 lowercase">closed</span>}
+          {myStake > 0 && (
+            <span className="text-[10px] text-accent lowercase tabular-nums">
+              you: {myStake} ★
             </span>
           )}
         </div>
-        <button
-          onClick={handleVote}
-          className={cn(
-            "flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-medium transition-all active:scale-95 shrink-0",
-            pulse && "scale-105",
-            trending
-              ? "bg-accent text-accent-foreground shadow-sm ring-1 ring-accent"
-              : "bg-card ring-1 ring-black/5 hover:ring-accent/50",
-            voted && "opacity-80",
+        <div className="flex items-center gap-2 shrink-0">
+          {undoUntil ? (
+            <button
+              onClick={undo}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/20 hover:ring-foreground/40 tabular-nums"
+            >
+              undo · {Math.ceil(remainingMs / 1000)}s
+            </button>
+          ) : (
+            !closed && <StakePopover onStake={stake} label={myStake > 0 ? "stake more" : "stake"} />
           )}
-        >
-          <span>{voted ? "voted" : trending ? "stake" : "vote"}</span>
-          <span className={cn("text-[10px] tabular-nums", trending ? "opacity-80" : "text-foreground/40")}>
+          <span
+            className={cn(
+              "text-[10px] tabular-nums",
+              trending ? "text-accent" : "text-foreground/40",
+            )}
+          >
             {pct}%
           </span>
-        </button>
+        </div>
       </div>
     </div>
   );
