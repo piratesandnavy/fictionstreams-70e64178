@@ -196,10 +196,12 @@ function StoryRoute() {
                     <PendingProposal
                       key={p.id}
                       proposal={p}
+                      storyId={story.id}
                       closesAt={story.closesAt}
                       closed={roundClosed}
                     />
                   ))
+
                 )}
 
                 {!roundClosed && parent && (

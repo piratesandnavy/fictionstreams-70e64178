@@ -40,8 +40,9 @@ export function SeasonUpcoming({ seasonId }: { seasonId: string }) {
         </div>
 
         {openingSubmissions.map((p) => (
-          <PendingProposal key={p.id} proposal={p} />
+          <PendingProposal key={p.id} proposal={p} storyId={seasonId} />
         ))}
+
 
         <button className="w-full mt-2 py-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] text-foreground/50 hover:text-foreground hover:ring-foreground/30 lowercase transition-colors">
           + submit an opening line
