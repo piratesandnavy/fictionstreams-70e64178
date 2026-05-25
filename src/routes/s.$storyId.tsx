@@ -188,6 +188,10 @@ function StoryRoute() {
                   )}
                 </div>
 
+                <YourPosition storyId={story.id} />
+
+
+
                 {pinnedBeat && (
                   <p className="text-[11px] text-foreground/45 lowercase italic">
                     next round pinned to {pinnedBeat}.
