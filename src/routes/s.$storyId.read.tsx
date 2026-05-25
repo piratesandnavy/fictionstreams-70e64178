@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { getStory } from "@/lib/mock-stories";
+import type { Branch } from "@/lib/mock-story";
 import { ChevronLeft } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
@@ -31,8 +32,8 @@ function ReaderRoute() {
   }, []);
 
   // group branches into paragraphs: a high-weight branch starts a new paragraph
-  const paragraphs: typeof canonical[] = [];
-  canonical.forEach((b) => {
+  const paragraphs: Branch[][] = [];
+  canonical.forEach((b: Branch) => {
     if (b.weight === "high" || paragraphs.length === 0) {
       paragraphs.push([b]);
     } else {
@@ -80,7 +81,7 @@ function ReaderRoute() {
                     <div className="text-center text-foreground/25 tracking-[0.4em] text-sm py-2">· · ·</div>
                   )}
                   <p className={cn(pIdx === 0 && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1")}>
-                    {para.map((b, bIdx) => (
+                    {para.map((b: Branch, bIdx: number) => (
                       <span key={b.id}>
                         <button
                           onClick={() => setRevealed((r) => (r === b.id ? null : b.id))}
