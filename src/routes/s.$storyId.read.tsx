@@ -1,9 +1,12 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { getStory } from "@/lib/mock-stories";
 import type { Branch } from "@/lib/mock-story";
 import { ChevronLeft } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useShortcuts } from "@/lib/use-shortcuts";
+import { useFsUi } from "@/components/fs/FsUiContext";
+
 
 export const Route = createFileRoute("/s/$storyId/read")({
   loader: ({ params }) => {
