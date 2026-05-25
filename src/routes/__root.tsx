@@ -14,6 +14,7 @@ import { AuthorSheet } from "@/components/fs/AuthorSheet";
 import { WalletDrawer } from "@/components/fs/WalletDrawer";
 import { SignInDialog } from "@/components/fs/SignInDialog";
 import { IntroOverlay } from "@/components/fs/IntroOverlay";
+import { KeymapOverlay } from "@/components/fs/KeymapOverlay";
 
 function NotFoundComponent() {
   return (
@@ -124,6 +125,7 @@ function RootComponent() {
         <WalletDrawer />
         <SignInDialog />
         <IntroOverlay />
+        <KeymapOverlay />
       </FsUiProvider>
     </QueryClientProvider>
   );
