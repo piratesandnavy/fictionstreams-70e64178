@@ -23,17 +23,28 @@ function StatusPill({ status }: { status: Season["status"] }) {
   return <span className="text-[10px] text-foreground/30 lowercase">ended</span>;
 }
 
-export function SeasonSwitcher() {
-  const [activeId, setActiveId] = useState("s01");
+export function SeasonSwitcher({
+  activeId,
+  onChange,
+}: {
+  activeId: string;
+  onChange: (id: string) => void;
+}) {
   const [bookmarked, setBookmarked] = useState(false);
   const [open, setOpen] = useState(false);
   const active = seasons.find((s) => s.id === activeId) ?? seasons[0];
+  const isLive = active.status === "live";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button className="flex items-center gap-2 group outline-none">
-          <div className="size-2 rounded-full bg-accent animate-pulse" />
+          <div
+            className={cn(
+              "size-2 rounded-full",
+              isLive ? "bg-accent animate-pulse" : "bg-foreground/20",
+            )}
+          />
           <span className="text-[11px] tracking-wider text-foreground/40 lowercase group-hover:text-foreground/70 transition-colors">
             season {active.number}: {active.title}
           </span>
@@ -62,7 +73,7 @@ export function SeasonSwitcher() {
               <button
                 key={s.id}
                 onClick={() => {
-                  setActiveId(s.id);
+                  onChange(s.id);
                   setOpen(false);
                 }}
                 className={cn(
@@ -90,7 +101,6 @@ export function SeasonSwitcher() {
           })}
         </div>
 
-        {/* merge fade into title card */}
         <div className="h-px bg-gradient-to-r from-transparent via-foreground/10 to-transparent" />
 
         <div className="p-4 bg-foreground/[0.015]">
