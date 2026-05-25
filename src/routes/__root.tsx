@@ -113,7 +113,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <FsUiProvider>
+        <Outlet />
+        <AuthorSheet />
+        <WalletDrawer />
+        <SignInDialog />
+        <IntroOverlay />
+      </FsUiProvider>
     </QueryClientProvider>
   );
 }
