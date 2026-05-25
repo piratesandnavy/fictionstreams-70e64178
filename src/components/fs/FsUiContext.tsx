@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
 import { notifications as initialNotifications, type Notification } from "@/lib/mock-notifications";
 
 export type User = { handle: string; hue: string } | null;
@@ -19,10 +19,17 @@ type FsUi = {
   notifications: Notification[];
   unreadCount: number;
   markAllRead: () => void;
+  following: string[];
+  isFollowing: (handle: string) => boolean;
+  toggleFollow: (handle: string) => void;
+  keymapOpen: boolean;
+  openKeymap: () => void;
+  closeKeymap: () => void;
 };
 
 const Ctx = createContext<FsUi | null>(null);
 const USER_KEY = "fs_user";
+const FOLLOW_KEY = "fs_following";
 
 export function FsUiProvider({ children }: { children: ReactNode }) {
   const [authorHandle, setAuthorHandle] = useState<string | null>(null);
@@ -30,13 +37,19 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   const [signInOpen, setSignInOpen] = useState(false);
   const [user, setUser] = useState<User>(null);
   const [notifs, setNotifs] = useState<Notification[]>(initialNotifications);
+  const [following, setFollowing] = useState<string[]>([]);
+  const [keymapOpen, setKeymapOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const raw = localStorage.getItem(USER_KEY);
-    if (raw) {
-      try { setUser(JSON.parse(raw)); } catch { /* noop */ }
-    }
+    try {
+      const raw = localStorage.getItem(USER_KEY);
+      if (raw) setUser(JSON.parse(raw));
+    } catch { /* noop */ }
+    try {
+      const raw = localStorage.getItem(FOLLOW_KEY);
+      if (raw) setFollowing(JSON.parse(raw));
+    } catch { /* noop */ }
   }, []);
 
   const signIn = (handle: string, hue: string) => {
@@ -48,6 +61,21 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
     setUser(null);
     if (typeof window !== "undefined") localStorage.removeItem(USER_KEY);
   };
+
+  const persistFollowing = (next: string[]) => {
+    setFollowing(next);
+    if (typeof window !== "undefined") localStorage.setItem(FOLLOW_KEY, JSON.stringify(next));
+  };
+
+  const isFollowing = useCallback((handle: string) => following.includes(handle), [following]);
+  const toggleFollow = useCallback(
+    (handle: string) => {
+      persistFollowing(
+        following.includes(handle) ? following.filter((h) => h !== handle) : [...following, handle],
+      );
+    },
+    [following],
+  );
 
   const unreadCount = notifs.filter((n) => n.unread).length;
   const markAllRead = () => setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
@@ -70,6 +98,12 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         notifications: notifs,
         unreadCount,
         markAllRead,
+        following,
+        isFollowing,
+        toggleFollow,
+        keymapOpen,
+        openKeymap: () => setKeymapOpen(true),
+        closeKeymap: () => setKeymapOpen(false),
       }}
     >
       {children}

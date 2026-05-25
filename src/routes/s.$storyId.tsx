@@ -1,14 +1,19 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { TopBar } from "@/components/fs/TopBar";
 import { ContributorsRail } from "@/components/fs/ContributorsRail";
 import { CanonicalBranch } from "@/components/fs/CanonicalBranch";
 import { PendingProposal } from "@/components/fs/PendingProposal";
-import { Composer } from "@/components/fs/Composer";
+import { ComposerDialog } from "@/components/fs/ComposerDialog";
 import { SeasonUpcoming } from "@/components/fs/SeasonUpcoming";
+import { StoryHeader } from "@/components/fs/StoryHeader";
+import { CountdownPill } from "@/components/fs/CountdownPill";
+import { AuthorTools } from "@/components/fs/AuthorTools";
+import { useFsUi } from "@/components/fs/FsUiContext";
+import { useLocalState } from "@/lib/use-local-state";
 import { getStory } from "@/lib/mock-stories";
 import { proposalPool, type Branch, type Proposal } from "@/lib/mock-story";
-import { X } from "lucide-react";
+import { X, Plus } from "lucide-react";
 
 type StorySearch = { beat?: string };
 
@@ -42,27 +47,40 @@ function StoryRoute() {
   const { story } = Route.useLoaderData();
   const { beat } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const { user } = useFsUi();
   const [activeSeasonId, setActiveSeasonId] = useState("s01");
   const [canonical, setCanonical] = useState<Branch[]>(story.canonical ?? []);
   const [proposals, setProposals] = useState<Proposal[]>(story.proposals ?? []);
-  const [countdown, setCountdown] = useState("04:12:09");
   const [poolIdx, setPoolIdx] = useState(0);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [pinnedBeat, setPinnedBeat] = useLocalState<string | undefined>(
+    `fs_pinned_${story.id}`,
+    undefined,
+  );
+  const [roundClosed, setRoundClosed] = useLocalState<boolean>(
+    `fs_closed_${story.id}`,
+    false,
+  );
+  const pendingRef = useRef<HTMLDivElement | null>(null);
 
   const parent = canonical[canonical.length - 1];
   const hasContent = canonical.length > 0;
   const isUpcoming = activeSeasonId !== "s01";
   const beatTag = beat ? `#${beat}` : undefined;
+  const isOwner = user?.handle === story.author;
 
   const filteredProposals = useMemo(
     () => (beatTag ? proposals.filter((p) => p.beat === beatTag) : proposals),
     [proposals, beatTag],
   );
 
-  const closeRound = () => {
+  const advanceRound = (forceWinnerId?: string) => {
     if (proposals.length === 0) return;
     const sorted = [...proposals].sort((a, b) => b.votePct - a.votePct);
-    const winner = sorted[0];
-    const losers = sorted.slice(1);
+    const winner = forceWinnerId
+      ? proposals.find((p) => p.id === forceWinnerId) ?? sorted[0]
+      : sorted[0];
+    const losers = sorted.filter((p) => p.id !== winner.id);
 
     const newBranch: Branch = {
       id: `c-${Date.now()}`,
@@ -89,26 +107,21 @@ function StoryRoute() {
     }
     setProposals(next);
     setPoolIdx((i) => i + 3);
-    setCountdown("03:59:00");
+    setRoundClosed(false);
   };
 
+  const onProposalSubmit = (p: Proposal) => setProposals((prev) => [p, ...prev]);
+
   if (!hasContent && !isUpcoming) {
-    // story has no canonical content yet — treat as upcoming-like teaser
     return (
       <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
         <TopBar storyId={story.id} activeSeasonId={activeSeasonId} onSeasonChange={setActiveSeasonId} />
         <main className="max-w-[480px] mx-auto px-6 pt-8 pb-32">
-          <header className="space-y-3">
-            <span className="text-[10px] text-foreground/40 lowercase border border-dashed border-foreground/20 rounded-full px-1.5 py-px inline-block">
-              {story.status}
-            </span>
-            <h2 className="font-serif text-4xl lowercase leading-tight">{story.title}</h2>
-            <p className="font-serif text-base text-foreground/60 leading-relaxed">{story.tagline}</p>
-            <p className="font-serif text-sm text-foreground/55 italic mt-4 leading-relaxed">"{story.currentBeat}"</p>
-            <div className="text-[12px] text-foreground/45 lowercase pt-6">
-              this story isn't open for live contributions in the prototype.
-            </div>
-          </header>
+          <StoryHeader story={story} />
+          <p className="font-serif text-sm text-foreground/55 italic mt-8 leading-relaxed">"{story.currentBeat}"</p>
+          <div className="text-[12px] text-foreground/45 lowercase pt-6">
+            this story isn't open for live contributions in the prototype.
+          </div>
         </main>
       </div>
     );
@@ -120,7 +133,7 @@ function StoryRoute() {
         storyId={story.id}
         activeSeasonId={activeSeasonId}
         onSeasonChange={setActiveSeasonId}
-        onAdvanceTime={isUpcoming ? undefined : closeRound}
+        onAdvanceTime={isUpcoming ? undefined : () => advanceRound()}
         readHref
       />
 
@@ -136,7 +149,9 @@ function StoryRoute() {
         </div>
       )}
 
-      <main className="max-w-[480px] mx-auto px-6 pt-8 pb-48 space-y-12">
+      <main className="max-w-[480px] mx-auto px-6 pt-6 pb-48 space-y-12">
+        {!isUpcoming && <StoryHeader story={story} onJumpLive={() => pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />}
+
         {isUpcoming ? (
           <SeasonUpcoming seasonId={activeSeasonId} />
         ) : (
@@ -153,24 +168,48 @@ function StoryRoute() {
                 />
               ))}
 
-              <section className="space-y-4 pt-8 border-t border-foreground/5">
-                <div className="flex items-center justify-between">
+              <section ref={pendingRef} className="space-y-4 pt-8 border-t border-foreground/5">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] tracking-widest text-foreground/30 uppercase">
                     pending branches
                   </span>
-                  <span className="text-[10px] text-accent lowercase tabular-nums">
-                    closes in {countdown}
-                  </span>
+                  {story.closesAt && !roundClosed && (
+                    <CountdownPill closesAt={story.closesAt} variant="loud" />
+                  )}
+                  {roundClosed && (
+                    <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
+                  )}
                 </div>
+
+                {pinnedBeat && (
+                  <p className="text-[11px] text-foreground/45 lowercase italic">
+                    next round pinned to {pinnedBeat}.
+                  </p>
+                )}
 
                 {filteredProposals.length === 0 ? (
                   <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
-                    {beatTag ? `no ${beatTag} proposals right now.` : "voting closed. new round opens in 03:59."}
+                    {beatTag ? `no ${beatTag} proposals right now.` : "voting closed. new round opens shortly."}
                   </div>
                 ) : (
                   filteredProposals.map((p) => (
-                    <PendingProposal key={p.id} proposal={p} closesIn={countdown} />
+                    <PendingProposal
+                      key={p.id}
+                      proposal={p}
+                      closesAt={story.closesAt}
+                      closed={roundClosed}
+                    />
                   ))
+                )}
+
+                {!roundClosed && parent && (
+                  <button
+                    onClick={() => setComposerOpen(true)}
+                    className="w-full flex items-center justify-center gap-1.5 px-4 py-3 mt-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
+                  >
+                    <Plus className="size-3.5" />
+                    propose a branch
+                  </button>
                 )}
               </section>
             </div>
@@ -179,11 +218,23 @@ function StoryRoute() {
       </main>
 
       {!isUpcoming && parent && (
-        <Composer
+        <ComposerDialog
+          open={composerOpen}
+          onOpenChange={setComposerOpen}
           parentText={parent.text}
-          onSubmit={(p) => setProposals((prev) => [p, ...prev])}
+          lockedBeat={pinnedBeat}
+          onSubmit={onProposalSubmit}
         />
       )}
+
+      <AuthorTools
+        visible={!!isOwner && !isUpcoming}
+        closed={roundClosed}
+        onCloseRound={() => setRoundClosed(true)}
+        pinnedBeat={pinnedBeat}
+        onPinBeat={setPinnedBeat}
+        onMarkCanon={() => advanceRound()}
+      />
     </div>
   );
 }

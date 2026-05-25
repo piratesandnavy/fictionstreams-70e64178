@@ -142,9 +142,18 @@ export const seasons: Season[] = [
 export const story = {
   title: "the neon drift",
   tagline: "a slowburn road horror, written by everyone.",
+  synopsis:
+    "a one-night drive through a desert that won't end. every beat written by someone different. canon decided by stake.",
+  author: "@ghost_",
   seasonsCount: 5,
   totalStakes: "27.1k",
   totalContributors: 412,
+};
+
+// rolling near-future close so the timer always feels alive
+const closeInHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+export const round = {
+  closesAt: closeInHours(2.4),
 };
 
 export const canonical: Branch[] = [
@@ -202,6 +211,10 @@ export const canonical: Branch[] = [
     stakes: "1.8k",
     weight: "low",
     beat: "#revelation",
+    reactions: { chills: 9, gasp: 3, perfect: 6, dark: 4 },
+    notes: [
+      { id: "n4", author: "@mira", text: "warm key. simple, awful, perfect.", when: "3h" },
+    ],
     alternates: [
       { id: "c4a1", text: "the clerk handed me a key but didn't look up. didn't seem to be breathing.", author: "@0xlyra", votePct: 29 },
     ],
