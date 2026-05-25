@@ -154,6 +154,12 @@ export const canonical: Branch[] = [
     author: "@mira",
     stakes: "8.4k",
     weight: "high",
+    beat: "#sensory",
+    reactions: { chills: 32, gasp: 8, perfect: 14, dark: 21 },
+    notes: [
+      { id: "n1", author: "@nyx", text: "the rhythm detail makes it.", when: "1d" },
+      { id: "n2", author: "@vance", text: "read this three times. still works.", when: "2d" },
+    ],
     alternates: [
       { id: "c1a1", text: "the radio cut out completely, leaving only the hum of tires on wet asphalt.", author: "@koda", votePct: 22 },
       { id: "c1a2", text: "the dj's voice slurred into a language i almost recognized.", author: "@vance", votePct: 14 },
@@ -165,6 +171,11 @@ export const canonical: Branch[] = [
     author: "@0xlyra",
     stakes: "3.1k",
     weight: "mid",
+    beat: "#twist",
+    reactions: { chills: 18, gasp: 24, perfect: 9, dark: 12 },
+    notes: [
+      { id: "n3", author: "@ghost_", text: "the pivot to the seat. brutal.", when: "1d" },
+    ],
     alternates: [
       { id: "c2a1", text: "i turned the dial and the breathing got faster, matching mine without trying.", author: "@nyx", votePct: 31 },
       { id: "c2a2", text: "i pulled the cord and the radio kept playing.", author: "@ghost_", votePct: 18 },
@@ -177,6 +188,8 @@ export const canonical: Branch[] = [
     author: "@ghost_",
     stakes: "5.2k",
     weight: "mid",
+    beat: "#sensory",
+    reactions: { chills: 11, gasp: 4, perfect: 22, dark: 7 },
     alternates: [
       { id: "c3a1", text: "a gas station appeared where no gas station should have been.", author: "@mira", votePct: 26 },
       { id: "c3a2", text: "the road forked, and both directions felt wrong.", author: "@vance", votePct: 17 },
@@ -188,6 +201,7 @@ export const canonical: Branch[] = [
     author: "@nyx",
     stakes: "1.8k",
     weight: "low",
+    beat: "#revelation",
     alternates: [
       { id: "c4a1", text: "the clerk handed me a key but didn't look up. didn't seem to be breathing.", author: "@0xlyra", votePct: 29 },
     ],
