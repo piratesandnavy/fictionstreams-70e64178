@@ -28,6 +28,8 @@ function ReaderRoute() {
   const canonical = story.canonical ?? [];
   const [revealed, setRevealed] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [activeChapter, setActiveChapter] = useState(0);
+  const paragraphRefs = useRef<(HTMLParagraphElement | null)[]>([]);
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 250);
@@ -43,6 +45,21 @@ function ReaderRoute() {
       paragraphs[paragraphs.length - 1].push(b);
     }
   });
+
+  const jumpTo = (idx: number) => {
+    const clamped = Math.max(0, Math.min(paragraphs.length - 1, idx));
+    setActiveChapter(clamped);
+    paragraphRefs.current[clamped]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  useShortcuts(
+    {
+      j: () => jumpTo(activeChapter + 1),
+      k: () => jumpTo(activeChapter - 1),
+    },
+    [activeChapter, paragraphs.length],
+  );
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">
