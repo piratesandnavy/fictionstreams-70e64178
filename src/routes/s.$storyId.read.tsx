@@ -2,8 +2,11 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { getStory } from "@/lib/mock-stories";
 import type { Branch } from "@/lib/mock-story";
 import { ChevronLeft } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { useShortcuts } from "@/lib/use-shortcuts";
+
+
 
 export const Route = createFileRoute("/s/$storyId/read")({
   loader: ({ params }) => {
@@ -25,6 +28,8 @@ function ReaderRoute() {
   const canonical = story.canonical ?? [];
   const [revealed, setRevealed] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
+  const [activeChapter, setActiveChapter] = useState(0);
+  const paragraphRefs = useRef<(HTMLParagraphElement | null)[]>([]);
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 250);
@@ -40,6 +45,21 @@ function ReaderRoute() {
       paragraphs[paragraphs.length - 1].push(b);
     }
   });
+
+  const jumpTo = (idx: number) => {
+    const clamped = Math.max(0, Math.min(paragraphs.length - 1, idx));
+    setActiveChapter(clamped);
+    paragraphRefs.current[clamped]?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  useShortcuts(
+    {
+      j: () => jumpTo(activeChapter + 1),
+      k: () => jumpTo(activeChapter - 1),
+    },
+    [activeChapter, paragraphs.length],
+  );
+
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -80,7 +100,14 @@ function ReaderRoute() {
                   {pIdx > 0 && prevHigh && thisHigh && (
                     <div className="text-center text-foreground/25 tracking-[0.4em] text-sm py-2">· · ·</div>
                   )}
-                  <p className={cn(pIdx === 0 && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1")}>
+                  <p
+                    ref={(el) => { paragraphRefs.current[pIdx] = el; }}
+                    className={cn(
+                      "scroll-mt-20 transition-opacity",
+                      pIdx === 0 && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1",
+                    )}
+                  >
+
                     {para.map((b: Branch, bIdx: number) => (
                       <span key={b.id}>
                         <button

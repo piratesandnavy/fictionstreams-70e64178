@@ -10,7 +10,9 @@ export type BranchNote = {
   author: string;
   text: string;
   when: string;
+  replies?: BranchNote[];
 };
+
 
 export type Branch = {
   id: string;

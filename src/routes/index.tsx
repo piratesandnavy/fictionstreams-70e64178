@@ -3,6 +3,7 @@ import { useState } from "react";
 import { stories } from "@/lib/mock-stories";
 import { Search } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFsUi } from "@/components/fs/FsUiContext";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/")({
 
 const FILTERS = [
   { id: "all", label: "all" },
+  { id: "following", label: "following" },
   { id: "live", label: "live" },
   { id: "ending-soon", label: "ending soon" },
   { id: "new", label: "new" },
@@ -28,7 +30,14 @@ type FilterId = (typeof FILTERS)[number]["id"];
 
 function Discovery() {
   const [filter, setFilter] = useState<FilterId>("all");
-  const filtered = filter === "all" ? stories : stories.filter((s) => s.status === filter);
+  const { following } = useFsUi();
+  const filtered =
+    filter === "all"
+      ? stories
+      : filter === "following"
+        ? stories.filter((s) => following.includes(s.author))
+        : stories.filter((s) => s.status === filter);
+
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
@@ -80,8 +89,11 @@ function Discovery() {
 
         {filtered.length === 0 ? (
           <div className="py-20 text-center text-[12px] text-foreground/40 lowercase">
-            nothing here yet.
+            {filter === "following"
+              ? "no stories from authors you back yet. open any profile to back them."
+              : "nothing here yet."}
           </div>
+
         ) : (
           <div className="space-y-6">
             {filtered.map((s) => (
