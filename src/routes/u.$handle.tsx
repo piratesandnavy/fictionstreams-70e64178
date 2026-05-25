@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { contributors } from "@/lib/mock-story";
+import { stories } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { ChevronLeft, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -16,15 +17,29 @@ export const Route = createFileRoute("/u/$handle")({
   component: ProfileRoute,
 });
 
+type TabId = "written" | "staked" | "activity";
+
+const TABS: { id: TabId; label: string }[] = [
+  { id: "written", label: "written" },
+  { id: "staked", label: "staked-in" },
+  { id: "activity", label: "activity" },
+];
+
 function ProfileRoute() {
   const { handle } = Route.useParams();
   const fullHandle = `@${handle}`;
   const author = contributors.find((c) => c.handle === fullHandle);
-  const { user } = useFsUi();
+  const { user, isFollowing, toggleFollow } = useFsUi();
   const isOwn = user?.handle === fullHandle;
+  const following = author ? isFollowing(author.handle) : false;
   const [bio, setBio] = useState(author?.bio ?? "");
   const [editOpen, setEditOpen] = useState(false);
-  const [following, setFollowing] = useState(false);
+  const [tab, setTab] = useState<TabId>("written");
+
+  const authoredStories = useMemo(
+    () => (author ? stories.filter((s) => s.author === author.handle) : []),
+    [author],
+  );
 
   if (!author) {
     return (
@@ -57,6 +72,7 @@ function ProfileRoute() {
           <div className="flex-1 min-w-0">
             <div className="font-serif text-3xl lowercase">{author.handle}</div>
             <p className="text-[13px] text-foreground/55 lowercase mt-1 leading-snug">{bio}</p>
+            <p className="text-[10px] text-foreground/35 lowercase mt-1.5">joined season 00 · {authoredStories.length} stor{authoredStories.length === 1 ? "y" : "ies"}</p>
           </div>
         </div>
 
@@ -71,7 +87,7 @@ function ProfileRoute() {
             </button>
           ) : (
             <button
-              onClick={() => setFollowing((f) => !f)}
+              onClick={() => toggleFollow(author.handle)}
               className={cn(
                 "px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
                 following
@@ -90,22 +106,66 @@ function ProfileRoute() {
           <Stat label="win rate" value={`${author.winRate}%`} />
         </div>
 
-        <section className="mt-10">
-          <div className="text-[10px] tracking-widest text-foreground/30 uppercase mb-3">
-            accepted branches
-          </div>
-          {author.recent.length === 0 ? (
-            <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
-              no canon yet. keep writing.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {author.recent.map((r) => (
-                <div key={r.id} className="p-4 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015]">
-                  <p className="font-serif text-base leading-snug text-foreground/85">{r.text}</p>
-                  <div className="text-[10px] text-foreground/35 lowercase mt-2 tabular-nums">
-                    {r.stakes} ★
+        <div className="flex gap-1.5 mt-8 border-b border-foreground/5">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={cn(
+                "px-3 py-2 text-[11px] lowercase transition-colors -mb-px border-b",
+                tab === t.id
+                  ? "text-foreground border-foreground"
+                  : "text-foreground/45 border-transparent hover:text-foreground/75",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <section className="mt-5">
+          {tab === "written" && (
+            author.recent.length === 0 ? (
+              <Empty>no canon yet. keep writing.</Empty>
+            ) : (
+              <div className="space-y-2">
+                {author.recent.map((r) => (
+                  <div key={r.id} className="p-4 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015]">
+                    <p className="font-serif text-base leading-snug text-foreground/85">{r.text}</p>
+                    <div className="text-[10px] text-foreground/35 lowercase mt-2 tabular-nums">
+                      {r.stakes} ★
+                    </div>
                   </div>
+                ))}
+              </div>
+            )
+          )}
+          {tab === "staked" && (
+            authoredStories.length === 0 ? (
+              <Empty>hasn't staked into a live round yet.</Empty>
+            ) : (
+              <div className="space-y-2">
+                {authoredStories.map((s) => (
+                  <Link
+                    key={s.id}
+                    to="/s/$storyId"
+                    params={{ storyId: s.id }}
+                    className="block p-4 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015] hover:ring-foreground/15 transition-colors"
+                  >
+                    <div className="font-serif text-base lowercase">{s.title}</div>
+                    <div className="text-[11px] text-foreground/45 lowercase mt-0.5">{s.tagline}</div>
+                  </Link>
+                ))}
+              </div>
+            )
+          )}
+          {tab === "activity" && (
+            <div className="space-y-3">
+              {author.recent.slice(0, 4).map((r, i) => (
+                <div key={r.id} className="text-[12px] text-foreground/55 lowercase leading-snug">
+                  <span className="text-foreground/35">{i === 0 ? "3h" : i === 1 ? "1d" : `${i + 1}d`} ago ·</span>{" "}
+                  branch accepted —{" "}
+                  <span className="font-serif italic text-foreground/75">"{r.text.slice(0, 60)}…"</span>
                 </div>
               ))}
             </div>
@@ -144,5 +204,11 @@ function Stat({ label, value }: { label: string; value: string }) {
       <div className="font-serif text-2xl text-foreground/90 tabular-nums">{value}</div>
       <div className="text-[10px] text-foreground/40 lowercase mt-0.5">{label}</div>
     </div>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">{children}</div>
   );
 }
