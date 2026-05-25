@@ -9,11 +9,14 @@ import { SeasonUpcoming } from "@/components/fs/SeasonUpcoming";
 import { StoryHeader } from "@/components/fs/StoryHeader";
 import { CountdownPill } from "@/components/fs/CountdownPill";
 import { AuthorTools } from "@/components/fs/AuthorTools";
+import { YourPosition } from "@/components/fs/YourPosition";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useLocalState } from "@/lib/use-local-state";
+import { useWallet } from "@/lib/use-wallet";
 import { getStory } from "@/lib/mock-stories";
 import { proposalPool, type Branch, type Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
+
 
 type StorySearch = { beat?: string };
 
@@ -48,8 +51,10 @@ function StoryRoute() {
   const { beat } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { user } = useFsUi();
+  const { settleRound } = useWallet();
   const [activeSeasonId, setActiveSeasonId] = useState("s01");
   const [canonical, setCanonical] = useState<Branch[]>(story.canonical ?? []);
+
   const [proposals, setProposals] = useState<Proposal[]>(story.proposals ?? []);
   const [poolIdx, setPoolIdx] = useState(0);
   const [composerOpen, setComposerOpen] = useState(false);
@@ -99,6 +104,7 @@ function StoryRoute() {
     };
 
     setCanonical((prev) => [...prev, newBranch]);
+    settleRound(story.id, winner.id);
 
     const next: Proposal[] = [];
     for (let i = 0; i < 3; i++) {
@@ -109,6 +115,7 @@ function StoryRoute() {
     setPoolIdx((i) => i + 3);
     setRoundClosed(false);
   };
+
 
   const onProposalSubmit = (p: Proposal) => setProposals((prev) => [p, ...prev]);
 
