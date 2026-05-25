@@ -1,22 +1,57 @@
 import { SeasonSwitcher } from "./SeasonSwitcher";
 import { useFsUi } from "./FsUiContext";
-import { FastForward } from "lucide-react";
+import { NotificationsBell } from "./NotificationsBell";
+import { FastForward, BookOpen, ChevronLeft, Search } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
 
 export function TopBar({
+  storyId,
   activeSeasonId,
   onSeasonChange,
   onAdvanceTime,
+  readHref,
 }: {
+  storyId: string;
   activeSeasonId: string;
   onSeasonChange: (id: string) => void;
   onAdvanceTime?: () => void;
+  readHref?: boolean;
 }) {
-  const { openWallet } = useFsUi();
+  const { openWallet, openSignIn, user } = useFsUi();
+
   return (
     <nav className="sticky top-0 z-20 flex justify-center py-4 bg-background/80 backdrop-blur-sm">
-      <div className="w-full max-w-[480px] px-6 flex items-center justify-between">
-        <SeasonSwitcher activeId={activeSeasonId} onChange={onSeasonChange} />
-        <div className="flex items-center gap-2">
+      <div className="w-full max-w-[480px] px-6 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Link
+            to="/"
+            className="p-1 -ml-1 rounded-full hover:bg-foreground/5 text-foreground/50 hover:text-foreground transition-colors shrink-0"
+            aria-label="back to discovery"
+          >
+            <ChevronLeft className="size-4" />
+          </Link>
+          <SeasonSwitcher activeId={activeSeasonId} onChange={onSeasonChange} />
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          {readHref && (
+            <Link
+              to="/s/$storyId/read"
+              params={{ storyId }}
+              className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+              aria-label="reader mode"
+            >
+              <BookOpen className="size-4" />
+            </Link>
+          )}
+          <Link
+            to="/search"
+            className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+            aria-label="search"
+          >
+            <Search className="size-4" />
+          </Link>
+          <NotificationsBell />
           {onAdvanceTime && (
             <button
               onClick={onAdvanceTime}
@@ -27,13 +62,23 @@ export function TopBar({
               close
             </button>
           )}
-          <button
-            onClick={openWallet}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full ring-1 ring-foreground/5 bg-foreground/[0.02] hover:ring-foreground/20 transition-colors"
-          >
-            <span className="text-[11px] font-medium tabular-nums">1,240</span>
-            <span className="text-[10px] text-accent">★</span>
-          </button>
+          {user ? (
+            <button
+              onClick={openWallet}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full ring-1 ring-foreground/5 bg-foreground/[0.02] hover:ring-foreground/20 transition-colors"
+            >
+              <span className={cn("size-3 rounded-full", user.hue)} />
+              <span className="text-[11px] font-medium tabular-nums">1,240</span>
+              <span className="text-[10px] text-accent">★</span>
+            </button>
+          ) : (
+            <button
+              onClick={openSignIn}
+              className="px-2.5 py-1 rounded-full ring-1 ring-foreground/10 hover:ring-foreground/30 text-[11px] font-medium lowercase transition-colors"
+            >
+              sign in
+            </button>
+          )}
         </div>
       </div>
     </nav>

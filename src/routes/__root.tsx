@@ -9,6 +9,11 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { FsUiProvider } from "@/components/fs/FsUiContext";
+import { AuthorSheet } from "@/components/fs/AuthorSheet";
+import { WalletDrawer } from "@/components/fs/WalletDrawer";
+import { SignInDialog } from "@/components/fs/SignInDialog";
+import { IntroOverlay } from "@/components/fs/IntroOverlay";
 
 function NotFoundComponent() {
   return (
@@ -113,7 +118,13 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <FsUiProvider>
+        <Outlet />
+        <AuthorSheet />
+        <WalletDrawer />
+        <SignInDialog />
+        <IntroOverlay />
+      </FsUiProvider>
     </QueryClientProvider>
   );
 }
