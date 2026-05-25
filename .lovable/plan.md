@@ -1,49 +1,39 @@
-## FictionStreams — clickable prototype (mock data only)
+## Season switcher dropdown
 
-Build the selected "Soft parchment minimal" direction as the homepage. Single-feed, mobile-first centered column, lowercase microcopy, Instrument Serif for prose, Inter for chrome, soft parchment background with yellow accent.
+Click the "season 01: the neon drift" label in `TopBar` to open a dropdown anchored under it. Inside: a scrollable list of all seasons, and at the bottom a Netflix-style title card for the currently-focused story.
 
-### Scope
-- Clickable prototype only. **No backend, no auth, no payments, no Lovable Cloud.** All data is mock arrays in a single TS file.
-- One route: `/` (homepage feed). Everything fits on this one screen.
+### Data (mock)
+Extend `src/lib/mock-story.ts`:
+- `Season = { id, number, title, status: "live" | "ended" | "upcoming", contributors, branches, stakesTotal }`
+- `Story = { title, tagline, thumbnail, seasonsCount, totalStakes, totalContributors, bookmarked }`
+- Export `seasons: Season[]` (5–6 entries incl. current `s01`) and `story` constant.
 
-### Design tokens (copied verbatim from selected prototype)
-In `src/styles.css`:
-- `--background` → parchment `#f9f9f8`
-- `--foreground` → ink `#1c1c1a`
-- `--accent` → yellow `#eab308`
-- Serif font: Instrument Serif (Google Fonts)
-- Sans font: Inter
-- Generous spacing, `rounded-2xl` cards, ring-based borders, subtle shadows
+### Components
+- `src/components/fs/SeasonSwitcher.tsx` — Radix `Popover` (already in project).
+  - Trigger: existing pulsing-dot + label (lowercase chevron hint on the right).
+  - Content (width ~360px, parchment surface, soft ring, subtle shadow):
+    - Header micro-label: `seasons` (11px, foreground/40).
+    - Scrollable list of `SeasonRow`:
+      - Left: `s0X` mono index + title (Instrument Serif, lowercase).
+      - Right: status pill (`live` = pulsing accent dot, `ended` = muted, `upcoming` = dashed) + tiny stats (contributors · stakes).
+      - Current season row highlighted with `bg-foreground/[0.03]` and `★` marker.
+      - Click → close popover + (mock) update active season label.
+    - Soft divider that "merges" into the title card (gradient fade, no hard line).
+    - `StoryTitleCard` at the bottom:
+      - Thumbnail image (rounded, aspect-video) using existing `imagegen` asset OR a placeholder gradient block.
+      - Title (Instrument Serif, lowercase), 1-line tagline.
+      - Stats row: `6 seasons · 24.8k ★ · 412 authors` (tabular nums, foreground/50).
+      - Actions row: `bookmark` ghost button (Lucide `Bookmark` / `BookmarkCheck` toggle, local state) + `read from start` link styled as text button.
+- Update `src/components/fs/TopBar.tsx` to render `<SeasonSwitcher />` in place of the static label block. Keep wallet pill untouched.
 
-### Components to build
-1. **`<TopBar />`** — sticky top: pulsing accent dot + "season 01: the neon drift" + stars wallet pill (`1,240 ★`).
-2. **`<ContributorsRail />`** — horizontal scroll of 4–6 author chips (avatar circle + @handle).
-3. **`<CanonicalBranch />`** — past winning branch. Prop `weight` (`high|mid|low`) drives font size (text-3xl / text-xl / text-base) and opacity. Hover reveals stake count + author.
-4. **`<PendingProposal />`** — pending branch card. Beat-tag chip (`#sensory`, `#action`, `#twist`, etc.), author, vote/stake button with live %. A "trending" variant uses accent ring + accent button. Clicking vote bumps the % locally (useState) and pulses the button.
-5. **`<Composer />`** — floating bottom card pinned to the parent branch. Shows "replying to: …", textarea with live char counter `n/280` (turns accent at 260+, red at 280), beat-tag selector (popover with 4 tags), stake input, "propose" button. Submitting appends a new pending proposal to local state and clears the field.
-6. **`Index` route** — composes the above with mock story data: ~4 canonical winners followed by 3 pending proposals, then the floating composer.
+### Interaction
+- Popover open/close with smooth fade + 4px translate (Tailwind `data-[state=open]:animate-in`).
+- Selecting a season: local `useState` for `activeSeasonId`, update the trigger label text to selected season; in this mockup it doesn't reroute (single-route prototype).
+- Bookmark toggle: local state, swaps icon and shows a subtle accent fill.
 
-### Mock data shape
-Single file `src/lib/mock-story.ts`:
-```ts
-export type Branch = { id; text; author; stakes; weight: 'high'|'mid'|'low' }
-export type Proposal = { id; text; author; beat; votePct; trending? }
-export const canonical: Branch[] = [...]
-export const proposals: Proposal[] = [...]
-export const contributors = [...]
-```
-Story content: an atmospheric Gen Z micro-fiction in the "neon drift" season — short, evocative, lowercase prose, ~4 winning branches + 3 pending proposals.
+### Styling
+- Reuse semantic tokens: `bg-background`, `text-foreground`, `text-accent`, rings via `ring-foreground/5`.
+- No new colors; keep the soft parchment minimal language. Lowercase everywhere.
 
-### Interactions (local state only)
-- Vote button → optimistic `votePct` bump + spring scale pulse
-- Composer textarea → live char counter
-- Submit composer → prepend new proposal to local list with placeholder %
-- Beat-tag selector → simple popover
-
-### SEO
-- Update `index.html` title to "fictionstreams — write the story together"
-- Meta description ~150 chars about collaborative micro-fiction
-- Single H1 visually hidden ("fictionstreams") for accessibility; prose is the visual hero
-
-### Out of scope (for now)
-- Auth, payments, real wallet, leaderboard page, season archive, profile pages — all deferred until after the prototype lands.
+### Out of scope
+- Real routing per season, persistence, real bookmarks, season detail pages.

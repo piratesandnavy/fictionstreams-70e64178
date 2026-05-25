@@ -24,6 +24,32 @@ export const contributors = [
   { handle: "@nyx", hue: "bg-violet-200" },
 ];
 
+export type Season = {
+  id: string;
+  number: string;
+  title: string;
+  status: "live" | "ended" | "upcoming";
+  contributors: number;
+  branches: number;
+  stakes: string;
+};
+
+export const seasons: Season[] = [
+  { id: "s01", number: "01", title: "the neon drift", status: "live", contributors: 142, branches: 38, stakes: "8.4k" },
+  { id: "s02", number: "02", title: "saltwater gospel", status: "upcoming", contributors: 0, branches: 0, stakes: "—" },
+  { id: "s00", number: "00", title: "before the static", status: "ended", contributors: 89, branches: 64, stakes: "12.1k" },
+  { id: "sm1", number: "m1", title: "the basement tapes", status: "ended", contributors: 51, branches: 22, stakes: "3.9k" },
+  { id: "sm2", number: "m2", title: "no signal, vol. i", status: "ended", contributors: 47, branches: 19, stakes: "2.7k" },
+];
+
+export const story = {
+  title: "the neon drift",
+  tagline: "a slowburn road horror, written by everyone.",
+  seasonsCount: 5,
+  totalStakes: "27.1k",
+  totalContributors: 412,
+};
+
 export const canonical: Branch[] = [
   {
     id: "c1",
