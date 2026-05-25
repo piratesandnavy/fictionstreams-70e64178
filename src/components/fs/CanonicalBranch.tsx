@@ -1,9 +1,12 @@
 import { useState } from "react";
 import type { Branch } from "@/lib/mock-story";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, MessageSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AuthorLink } from "./AuthorLink";
 import { BranchAlternates } from "./BranchAlternates";
+import { BranchReactions } from "./BranchReactions";
+import { BranchNotes } from "./BranchNotes";
+import { Link } from "@tanstack/react-router";
 
 const weightClass: Record<Branch["weight"], string> = {
   high: "text-3xl leading-tight opacity-100",
@@ -11,18 +14,24 @@ const weightClass: Record<Branch["weight"], string> = {
   low: "text-base leading-relaxed opacity-70",
 };
 
-export function CanonicalBranch({ branch }: { branch: Branch }) {
+export function CanonicalBranch({
+  branch,
+  storyId,
+  dimmed,
+}: {
+  branch: Branch;
+  storyId: string;
+  dimmed?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const [notesOpen, setNotesOpen] = useState(false);
   const hasAlts = (branch.alternates?.length ?? 0) > 0;
 
   return (
-    <article className="group">
+    <article className={cn("group transition-opacity duration-300", dimmed && "opacity-30")}>
       <button
         onClick={() => hasAlts && setOpen((o) => !o)}
-        className={cn(
-          "block w-full text-left",
-          hasAlts && "cursor-pointer",
-        )}
+        className={cn("block w-full text-left", hasAlts && "cursor-pointer")}
       >
         <p
           className={cn(
@@ -34,13 +43,23 @@ export function CanonicalBranch({ branch }: { branch: Branch }) {
         </p>
       </button>
 
-      <div className="mt-3 flex items-center gap-3">
-        <span className="text-[10px] text-foreground/30 lowercase">
+      <div className="mt-3 flex items-center gap-3 flex-wrap">
+        <span className="text-[10px] text-foreground/30 lowercase tabular-nums">
           {branch.stakes} staked
         </span>
         <span className="text-[10px] text-foreground/30 lowercase">
           by <AuthorLink handle={branch.author} className="text-foreground/40" />
         </span>
+        {branch.beat && (
+          <Link
+            to="/s/$storyId"
+            params={{ storyId }}
+            search={{ beat: branch.beat.replace(/^#/, "") }}
+            className="text-[10px] text-foreground/35 lowercase hover:text-accent transition-colors"
+          >
+            {branch.beat}
+          </Link>
+        )}
         {hasAlts && (
           <button
             onClick={() => setOpen((o) => !o)}
@@ -53,6 +72,27 @@ export function CanonicalBranch({ branch }: { branch: Branch }) {
       </div>
 
       {open && hasAlts && <BranchAlternates items={branch.alternates!} />}
+
+      <div className="mt-3 flex items-center gap-2">
+        <BranchReactions initial={branch.reactions} />
+        <button
+          onClick={() => setNotesOpen((v) => !v)}
+          className={cn(
+            "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 transition-colors",
+            notesOpen
+              ? "ring-foreground/20 bg-foreground/[0.04] text-foreground"
+              : "ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70",
+          )}
+        >
+          <MessageSquare className="size-3" />
+          <span>note</span>
+          {branch.notes && branch.notes.length > 0 && (
+            <span className="tabular-nums opacity-70">{branch.notes.length}</span>
+          )}
+        </button>
+      </div>
+
+      {notesOpen && <BranchNotes initial={branch.notes} branchId={branch.id} />}
     </article>
   );
 }

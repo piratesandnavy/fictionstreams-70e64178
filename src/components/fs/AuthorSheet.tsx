@@ -3,6 +3,7 @@ import { useFsUi } from "./FsUiContext";
 import { contributors } from "@/lib/mock-story";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
+import { Link } from "@tanstack/react-router";
 
 export function AuthorSheet() {
   const { authorHandle, closeAuthor } = useFsUi();
@@ -55,13 +56,8 @@ export function AuthorSheet() {
               </div>
               <div className="space-y-2">
                 {author.recent.map((r) => (
-                  <div
-                    key={r.id}
-                    className="p-3 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015]"
-                  >
-                    <p className="font-serif text-sm leading-snug text-foreground/80 line-clamp-2">
-                      {r.text}
-                    </p>
+                  <div key={r.id} className="p-3 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015]">
+                    <p className="font-serif text-sm leading-snug text-foreground/80 line-clamp-2">{r.text}</p>
                     <div className="text-[10px] text-foreground/35 lowercase mt-1.5 tabular-nums">
                       {r.stakes} ★
                     </div>
@@ -69,6 +65,15 @@ export function AuthorSheet() {
                 ))}
               </div>
             </div>
+
+            <Link
+              to="/u/$handle"
+              params={{ handle: author.handle.replace(/^@/, "") }}
+              onClick={closeAuthor}
+              className="block mt-5 text-[12px] text-foreground/50 hover:text-foreground lowercase"
+            >
+              view full profile →
+            </Link>
           </div>
         )}
       </SheetContent>
