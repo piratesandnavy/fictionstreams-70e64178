@@ -9,38 +9,90 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SearchRouteImport } from './routes/search'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as UHandleRouteImport } from './routes/u.$handle'
+import { Route as SStoryIdRouteImport } from './routes/s.$storyId'
+import { Route as SStoryIdReadRouteImport } from './routes/s.$storyId.read'
 
+const SearchRoute = SearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UHandleRoute = UHandleRouteImport.update({
+  id: '/u/$handle',
+  path: '/u/$handle',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SStoryIdRoute = SStoryIdRouteImport.update({
+  id: '/s/$storyId',
+  path: '/s/$storyId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SStoryIdReadRoute = SStoryIdReadRouteImport.update({
+  id: '/read',
+  path: '/read',
+  getParentRoute: () => SStoryIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/search': typeof SearchRoute
+  '/s/$storyId': typeof SStoryIdRouteWithChildren
+  '/u/$handle': typeof UHandleRoute
+  '/s/$storyId/read': typeof SStoryIdReadRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/search': typeof SearchRoute
+  '/s/$storyId': typeof SStoryIdRouteWithChildren
+  '/u/$handle': typeof UHandleRoute
+  '/s/$storyId/read': typeof SStoryIdReadRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/search': typeof SearchRoute
+  '/s/$storyId': typeof SStoryIdRouteWithChildren
+  '/u/$handle': typeof UHandleRoute
+  '/s/$storyId/read': typeof SStoryIdReadRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/search' | '/s/$storyId' | '/u/$handle' | '/s/$storyId/read'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/search' | '/s/$storyId' | '/u/$handle' | '/s/$storyId/read'
+  id:
+    | '__root__'
+    | '/'
+    | '/search'
+    | '/s/$storyId'
+    | '/u/$handle'
+    | '/s/$storyId/read'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SearchRoute: typeof SearchRoute
+  SStoryIdRoute: typeof SStoryIdRouteWithChildren
+  UHandleRoute: typeof UHandleRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/search': {
+      id: '/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof SearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,12 +100,58 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/u/$handle': {
+      id: '/u/$handle'
+      path: '/u/$handle'
+      fullPath: '/u/$handle'
+      preLoaderRoute: typeof UHandleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$storyId': {
+      id: '/s/$storyId'
+      path: '/s/$storyId'
+      fullPath: '/s/$storyId'
+      preLoaderRoute: typeof SStoryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/s/$storyId/read': {
+      id: '/s/$storyId/read'
+      path: '/read'
+      fullPath: '/s/$storyId/read'
+      preLoaderRoute: typeof SStoryIdReadRouteImport
+      parentRoute: typeof SStoryIdRoute
+    }
   }
 }
 
+interface SStoryIdRouteChildren {
+  SStoryIdReadRoute: typeof SStoryIdReadRoute
+}
+
+const SStoryIdRouteChildren: SStoryIdRouteChildren = {
+  SStoryIdReadRoute: SStoryIdReadRoute,
+}
+
+const SStoryIdRouteWithChildren = SStoryIdRoute._addFileChildren(
+  SStoryIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SearchRoute: SearchRoute,
+  SStoryIdRoute: SStoryIdRouteWithChildren,
+  UHandleRoute: UHandleRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

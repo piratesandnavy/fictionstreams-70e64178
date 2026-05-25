@@ -1,146 +1,135 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { TopBar } from "@/components/fs/TopBar";
-import { ContributorsRail } from "@/components/fs/ContributorsRail";
-import { CanonicalBranch } from "@/components/fs/CanonicalBranch";
-import { PendingProposal } from "@/components/fs/PendingProposal";
-import { Composer } from "@/components/fs/Composer";
-import { SeasonUpcoming } from "@/components/fs/SeasonUpcoming";
-import { IntroOverlay } from "@/components/fs/IntroOverlay";
-import { AuthorSheet } from "@/components/fs/AuthorSheet";
-import { WalletDrawer } from "@/components/fs/WalletDrawer";
-import { FsUiProvider } from "@/components/fs/FsUiContext";
-import {
-  canonical as initialCanonical,
-  proposals as initialProposals,
-  proposalPool,
-  type Branch,
-  type Proposal,
-} from "@/lib/mock-story";
+import { stories } from "@/lib/mock-stories";
+import { Search } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "fictionstreams — write the story together" },
-      {
-        name: "description",
-        content:
-          "a collaborative micro-fiction stream. propose the next 280 characters, vote on what becomes canon, and shape the season together.",
-      },
-      { property: "og:title", content: "fictionstreams — write the story together" },
-      {
-        property: "og:description",
-        content:
-          "collaborative micro-fiction. propose the next beat in 280 characters. vote on what becomes canon.",
-      },
+      { title: "fictionstreams — collaborative micro-fiction" },
+      { name: "description", content: "discover stories written by everyone, 280 characters at a time." },
+      { property: "og:title", content: "fictionstreams" },
+      { property: "og:description", content: "collaborative micro-fiction. propose the next beat. vote on what becomes canon." },
     ],
   }),
-  component: Index,
+  component: Discovery,
 });
 
-function Index() {
-  return (
-    <FsUiProvider>
-      <IndexInner />
-    </FsUiProvider>
-  );
-}
+const FILTERS = [
+  { id: "all", label: "all" },
+  { id: "live", label: "live" },
+  { id: "ending-soon", label: "ending soon" },
+  { id: "new", label: "new" },
+  { id: "ended", label: "ended" },
+] as const;
 
-function IndexInner() {
-  const [activeSeasonId, setActiveSeasonId] = useState("s01");
-  const [canonical, setCanonical] = useState<Branch[]>(initialCanonical);
-  const [proposals, setProposals] = useState<Proposal[]>(initialProposals);
-  const [countdown, setCountdown] = useState("04:12:09");
-  const [poolIdx, setPoolIdx] = useState(0);
+type FilterId = (typeof FILTERS)[number]["id"];
 
-  const parent = canonical[canonical.length - 1];
-
-  const closeRound = () => {
-    if (proposals.length === 0) return;
-    // winner = highest votePct
-    const sorted = [...proposals].sort((a, b) => b.votePct - a.votePct);
-    const winner = sorted[0];
-    const losers = sorted.slice(1);
-
-    const newBranch: Branch = {
-      id: `c-${Date.now()}`,
-      text: winner.text,
-      author: winner.author,
-      stakes: `${(winner.votePct * 0.1).toFixed(1)}k`,
-      weight: "low",
-      alternates: losers.map((l) => ({
-        id: `${l.id}-alt`,
-        text: l.text,
-        author: l.author,
-        votePct: l.votePct,
-      })),
-    };
-
-    setCanonical((prev) => [...prev, newBranch]);
-
-    // reseed with 2-3 fresh proposals from pool
-    const next: Proposal[] = [];
-    for (let i = 0; i < 3; i++) {
-      const p = proposalPool[(poolIdx + i) % proposalPool.length];
-      next.push({ ...p, id: `${p.id}-${Date.now()}-${i}`, votePct: p.votePct });
-    }
-    setProposals(next);
-    setPoolIdx((i) => i + 3);
-    setCountdown("03:59:00");
-  };
-
-  const isUpcoming = activeSeasonId !== "s01";
+function Discovery() {
+  const [filter, setFilter] = useState<FilterId>("all");
+  const filtered = filter === "all" ? stories : stories.filter((s) => s.status === filter);
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
       <h1 className="sr-only">fictionstreams</h1>
-      <TopBar
-        activeSeasonId={activeSeasonId}
-        onSeasonChange={setActiveSeasonId}
-        onAdvanceTime={isUpcoming ? undefined : closeRound}
-      />
+      <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-sm">
+        <div className="max-w-[480px] mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="size-2 rounded-full bg-accent animate-pulse" />
+            <span className="text-[11px] tracking-wider text-foreground/50 lowercase">
+              fictionstreams
+            </span>
+          </div>
+          <Link
+            to="/search"
+            className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+            aria-label="search"
+          >
+            <Search className="size-4" />
+          </Link>
+        </div>
+      </header>
 
-      <main className="max-w-[480px] mx-auto px-6 pt-8 pb-48 space-y-12">
-        {isUpcoming ? (
-          <SeasonUpcoming seasonId={activeSeasonId} />
+      <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
+        <section className="mb-8">
+          <h2 className="font-serif text-3xl leading-tight lowercase text-pretty">
+            collaborative micro-fiction.
+          </h2>
+          <p className="text-[13px] text-foreground/55 mt-1 lowercase">
+            stories written by everyone, 280 characters at a time.
+          </p>
+        </section>
+
+        <div className="flex gap-1.5 mb-6 overflow-x-auto no-scrollbar -mx-1 px-1">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setFilter(f.id)}
+              className={cn(
+                "shrink-0 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                filter === f.id
+                  ? "bg-foreground text-background ring-foreground"
+                  : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {filtered.length === 0 ? (
+          <div className="py-20 text-center text-[12px] text-foreground/40 lowercase">
+            nothing here yet.
+          </div>
         ) : (
-          <>
-            <ContributorsRail />
-
-            <div className="space-y-14">
-              {canonical.map((b) => (
-                <CanonicalBranch key={b.id} branch={b} />
-              ))}
-
-              <section className="space-y-4 pt-8 border-t border-foreground/5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] tracking-widest text-foreground/30 uppercase">
-                    pending branches
-                  </span>
-                  <span className="text-[10px] text-accent lowercase tabular-nums">
-                    closes in {countdown}
-                  </span>
+          <div className="space-y-6">
+            {filtered.map((s) => (
+              <Link
+                key={s.id}
+                to="/s/$storyId"
+                params={{ storyId: s.id }}
+                className="block group"
+              >
+                <div className={cn("aspect-video w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-3", s.gradient)}>
+                  <div className="absolute inset-0 bg-gradient-to-t from-foreground/20 to-transparent" />
+                  {s.status === "live" && (
+                    <div className="absolute top-2 left-3 flex items-center gap-1.5 text-[10px] text-background/90 lowercase">
+                      <span className="size-1.5 rounded-full bg-accent animate-pulse" />
+                      live
+                    </div>
+                  )}
+                  {s.status === "ending-soon" && (
+                    <div className="absolute top-2 left-3 text-[10px] text-background/90 lowercase tabular-nums">
+                      closes in 1h
+                    </div>
+                  )}
+                  {s.status === "new" && (
+                    <div className="absolute top-2 left-3 text-[10px] text-background/90 lowercase">new</div>
+                  )}
+                  {s.status === "ended" && (
+                    <div className="absolute top-2 left-3 text-[10px] text-background/70 lowercase">archived</div>
+                  )}
                 </div>
-
-                {proposals.map((p) => (
-                  <PendingProposal key={p.id} proposal={p} closesIn={countdown} />
-                ))}
-              </section>
-            </div>
-          </>
+                <h3 className="font-serif text-2xl lowercase leading-tight group-hover:opacity-80 transition-opacity">
+                  {s.title}
+                </h3>
+                <p className="text-[12px] text-foreground/55 lowercase mt-0.5">{s.tagline}</p>
+                <p className="font-serif text-sm text-foreground/60 italic leading-snug mt-2 line-clamp-2">
+                  "{s.currentBeat}"
+                </p>
+                <div className="flex items-center gap-2 mt-3 text-[10px] text-foreground/40 lowercase tabular-nums">
+                  <span>{s.contributors} authors</span>
+                  <span>·</span>
+                  <span>{s.stakes} ★</span>
+                  <span>·</span>
+                  <span>{s.seasonsCount} season{s.seasonsCount !== 1 ? "s" : ""}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
         )}
       </main>
-
-      {!isUpcoming && (
-        <Composer
-          parentText={parent.text}
-          onSubmit={(p) => setProposals((prev) => [p, ...prev])}
-        />
-      )}
-
-      <AuthorSheet />
-      <WalletDrawer />
-      <IntroOverlay />
     </div>
   );
 }
