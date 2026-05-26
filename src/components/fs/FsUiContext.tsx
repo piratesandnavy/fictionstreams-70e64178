@@ -42,6 +42,7 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   const [notifs, setNotifs] = useState<Notification[]>(initialNotifications);
   const [following, setFollowing] = useState<string[]>([]);
   const [keymapOpen, setKeymapOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -107,6 +108,9 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         keymapOpen,
         openKeymap: () => setKeymapOpen(true),
         closeKeymap: () => setKeymapOpen(false),
+        introOpen,
+        openIntro: () => setIntroOpen(true),
+        closeIntro: () => setIntroOpen(false),
       }}
     >
       {children}
