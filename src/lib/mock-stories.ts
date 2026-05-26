@@ -2,6 +2,8 @@ import { canonical as neonCanonical, proposals as neonProposals, seasons as neon
 
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 
+export type StoryTag = "noir" | "horror" | "sci-fi" | "literary" | "mystery" | "romance";
+
 export type Story = {
   id: string;
   title: string;
@@ -15,6 +17,7 @@ export type Story = {
   stakes: string;
   seasonsCount: number;
   closesAt?: string;
+  tags: StoryTag[];
   canonical?: Branch[];
   proposals?: Proposal[];
   seasons?: Season[];
