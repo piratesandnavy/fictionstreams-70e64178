@@ -2,6 +2,8 @@ import { canonical as neonCanonical, proposals as neonProposals, seasons as neon
 
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 
+export type StoryTag = "noir" | "horror" | "sci-fi" | "literary" | "mystery" | "romance";
+
 export type Story = {
   id: string;
   title: string;
@@ -15,6 +17,7 @@ export type Story = {
   stakes: string;
   seasonsCount: number;
   closesAt?: string;
+  tags: StoryTag[];
   canonical?: Branch[];
   proposals?: Proposal[];
   seasons?: Season[];
@@ -35,6 +38,7 @@ export const stories: Story[] = [
     stakes: neonStory.totalStakes,
     seasonsCount: neonStory.seasonsCount,
     closesAt: neonRound.closesAt,
+    tags: ["noir", "horror"],
     canonical: neonCanonical,
     proposals: neonProposals,
     seasons: neonSeasons,
@@ -53,6 +57,7 @@ export const stories: Story[] = [
     stakes: "1.2k",
     seasonsCount: 1,
     closesAt: inHours(18),
+    tags: ["literary", "mystery"],
   },
   {
     id: "the-long-quiet",
@@ -67,6 +72,7 @@ export const stories: Story[] = [
     stakes: "14.6k",
     seasonsCount: 3,
     closesAt: inHours(0.6),
+    tags: ["sci-fi", "mystery"],
   },
   {
     id: "low-orbit",
@@ -81,6 +87,7 @@ export const stories: Story[] = [
     stakes: "5.8k",
     seasonsCount: 2,
     closesAt: inHours(6.2),
+    tags: ["sci-fi", "romance"],
   },
   {
     id: "before-the-static",
@@ -94,6 +101,7 @@ export const stories: Story[] = [
     contributors: 312,
     stakes: "22.4k",
     seasonsCount: 4,
+    tags: ["horror", "literary"],
   },
 ];
 
