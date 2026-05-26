@@ -261,7 +261,7 @@ function Rail({
               <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 via-transparent to-transparent" />
               {s.closesAt && s.status !== "ended" && (
                 <div className="absolute top-2 left-2">
-                  <CountdownPill iso={s.closesAt} />
+                  <CountdownPill closesAt={s.closesAt} variant="chip" />
                 </div>
               )}
               <div className="absolute bottom-2 left-2 right-2">
