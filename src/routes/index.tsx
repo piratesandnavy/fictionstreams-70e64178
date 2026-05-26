@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
-import { stories } from "@/lib/mock-stories";
-import { Search } from "lucide-react";
+import { useState, useMemo } from "react";
+import { stories, type StoryTag, type Story } from "@/lib/mock-stories";
+import { Search, Flame, Clock, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
+import { CountdownPill } from "@/components/fs/CountdownPill";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,18 +27,55 @@ const FILTERS = [
   { id: "ended", label: "ended" },
 ] as const;
 
+const TAGS: { id: StoryTag | "any"; label: string }[] = [
+  { id: "any", label: "any genre" },
+  { id: "noir", label: "noir" },
+  { id: "horror", label: "horror" },
+  { id: "sci-fi", label: "sci-fi" },
+  { id: "literary", label: "literary" },
+  { id: "mystery", label: "mystery" },
+  { id: "romance", label: "romance" },
+];
+
 type FilterId = (typeof FILTERS)[number]["id"];
+
+function parseStakes(s: string): number {
+  const n = parseFloat(s);
+  return Number.isNaN(n) ? 0 : s.toLowerCase().includes("k") ? n * 1000 : n;
+}
 
 function Discovery() {
   const [filter, setFilter] = useState<FilterId>("all");
-  const { following } = useFsUi();
-  const filtered =
-    filter === "all"
-      ? stories
-      : filter === "following"
-        ? stories.filter((s) => following.includes(s.author))
-        : stories.filter((s) => s.status === filter);
+  const [tag, setTag] = useState<StoryTag | "any">("any");
+  const { following, user } = useFsUi();
 
+  const base = useMemo(() => {
+    let list = stories;
+    if (filter === "following") list = list.filter((s) => following.includes(s.author));
+    else if (filter !== "all") list = list.filter((s) => s.status === filter);
+    if (tag !== "any") list = list.filter((s) => s.tags.includes(tag));
+    return list;
+  }, [filter, tag, following]);
+
+  // rails
+  const closingSoon = useMemo(
+    () =>
+      [...stories]
+        .filter((s) => s.closesAt && s.status !== "ended")
+        .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime())
+        .slice(0, 4),
+    [],
+  );
+  const trending = useMemo(
+    () => [...stories].sort((a, b) => parseStakes(b.stakes) - parseStakes(a.stakes)).slice(0, 4),
+    [],
+  );
+  const forYou = useMemo(() => {
+    if (!user || following.length === 0) return [];
+    return stories.filter((s) => following.includes(s.author)).slice(0, 4);
+  }, [user, following]);
+
+  const showRails = filter === "all" && tag === "any";
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
@@ -70,7 +108,30 @@ function Discovery() {
           </p>
         </section>
 
-        <div className="flex gap-1.5 mb-6 overflow-x-auto no-scrollbar -mx-1 px-1">
+        {/* rails */}
+        {showRails && (
+          <div className="space-y-7 mb-8">
+            <Rail
+              icon={<Clock className="size-3" />}
+              label="closing soon"
+              stories={closingSoon}
+            />
+            <Rail
+              icon={<Flame className="size-3" />}
+              label="trending"
+              stories={trending}
+            />
+            {forYou.length > 0 && (
+              <Rail
+                icon={<Sparkles className="size-3" />}
+                label="for you"
+                stories={forYou}
+              />
+            )}
+          </div>
+        )}
+
+        <div className="flex gap-1.5 mb-3 overflow-x-auto no-scrollbar -mx-1 px-1">
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -87,61 +148,134 @@ function Discovery() {
           ))}
         </div>
 
-        {filtered.length === 0 ? (
+        <div className="flex gap-1.5 mb-6 overflow-x-auto no-scrollbar -mx-1 px-1">
+          {TAGS.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTag(t.id)}
+              className={cn(
+                "shrink-0 px-2.5 py-1 rounded-full text-[10px] lowercase transition-colors",
+                tag === t.id
+                  ? "bg-accent/15 text-foreground ring-1 ring-accent/40"
+                  : "text-foreground/45 hover:text-foreground/80",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {base.length === 0 ? (
           <div className="py-20 text-center text-[12px] text-foreground/40 lowercase">
             {filter === "following"
               ? "no stories from authors you back yet. open any profile to back them."
               : "nothing here yet."}
           </div>
-
         ) : (
           <div className="space-y-6">
-            {filtered.map((s) => (
-              <Link
-                key={s.id}
-                to="/s/$storyId"
-                params={{ storyId: s.id }}
-                className="block group"
-              >
-                <div className={cn("aspect-video w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-3", s.gradient)}>
-                  <div className="absolute inset-0 bg-gradient-to-t from-foreground/20 to-transparent" />
-                  {s.status === "live" && (
-                    <div className="absolute top-2 left-3 flex items-center gap-1.5 text-[10px] text-background/90 lowercase">
-                      <span className="size-1.5 rounded-full bg-accent animate-pulse" />
-                      live
-                    </div>
-                  )}
-                  {s.status === "ending-soon" && (
-                    <div className="absolute top-2 left-3 text-[10px] text-background/90 lowercase tabular-nums">
-                      closes in 1h
-                    </div>
-                  )}
-                  {s.status === "new" && (
-                    <div className="absolute top-2 left-3 text-[10px] text-background/90 lowercase">new</div>
-                  )}
-                  {s.status === "ended" && (
-                    <div className="absolute top-2 left-3 text-[10px] text-background/70 lowercase">archived</div>
-                  )}
-                </div>
-                <h3 className="font-serif text-2xl lowercase leading-tight group-hover:opacity-80 transition-opacity">
-                  {s.title}
-                </h3>
-                <p className="text-[12px] text-foreground/55 lowercase mt-0.5">{s.tagline}</p>
-                <p className="font-serif text-sm text-foreground/60 italic leading-snug mt-2 line-clamp-2">
-                  "{s.currentBeat}"
-                </p>
-                <div className="flex items-center gap-2 mt-3 text-[10px] text-foreground/40 lowercase tabular-nums">
-                  <span>{s.contributors} authors</span>
-                  <span>·</span>
-                  <span>{s.stakes} ★</span>
-                  <span>·</span>
-                  <span>{s.seasonsCount} season{s.seasonsCount !== 1 ? "s" : ""}</span>
-                </div>
-              </Link>
+            {base.map((s) => (
+              <StoryCard key={s.id} s={s} />
             ))}
           </div>
         )}
       </main>
     </div>
+  );
+}
+
+function StoryCard({ s }: { s: Story }) {
+  return (
+    <Link
+      to="/s/$storyId"
+      params={{ storyId: s.id }}
+      className="block group"
+    >
+      <div className={cn("aspect-video w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-3", s.gradient)}>
+        <div className="absolute inset-0 bg-gradient-to-t from-foreground/20 to-transparent" />
+        {s.status === "live" && (
+          <div className="absolute top-2 left-3 flex items-center gap-1.5 text-[10px] text-background/90 lowercase">
+            <span className="size-1.5 rounded-full bg-accent animate-pulse" />
+            live
+          </div>
+        )}
+        {s.status === "ending-soon" && (
+          <div className="absolute top-2 left-3 text-[10px] text-background/90 lowercase tabular-nums">
+            closes in 1h
+          </div>
+        )}
+        {s.status === "new" && (
+          <div className="absolute top-2 left-3 text-[10px] text-background/90 lowercase">new</div>
+        )}
+        {s.status === "ended" && (
+          <div className="absolute top-2 left-3 text-[10px] text-background/70 lowercase">archived</div>
+        )}
+      </div>
+      <h3 className="font-serif text-2xl lowercase leading-tight group-hover:opacity-80 transition-opacity">
+        {s.title}
+      </h3>
+      <p className="text-[12px] text-foreground/55 lowercase mt-0.5">{s.tagline}</p>
+      <p className="font-serif text-sm text-foreground/60 italic leading-snug mt-2 line-clamp-2">
+        "{s.currentBeat}"
+      </p>
+      <div className="flex items-center gap-2 mt-3 text-[10px] text-foreground/40 lowercase tabular-nums flex-wrap">
+        <span>{s.contributors} authors</span>
+        <span>·</span>
+        <span>{s.stakes} ★</span>
+        <span>·</span>
+        <span>{s.seasonsCount} season{s.seasonsCount !== 1 ? "s" : ""}</span>
+        {s.tags.slice(0, 2).map((t) => (
+          <span key={t} className="px-1.5 py-0.5 rounded-full bg-foreground/[0.04] text-foreground/45">
+            {t}
+          </span>
+        ))}
+      </div>
+    </Link>
+  );
+}
+
+function Rail({
+  icon,
+  label,
+  stories: items,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  stories: Story[];
+}) {
+  if (items.length === 0) return null;
+  return (
+    <section>
+      <div className="flex items-center gap-1.5 text-[10px] tracking-widest text-foreground/45 uppercase mb-2.5">
+        {icon}
+        {label}
+      </div>
+      <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1">
+        {items.map((s) => (
+          <Link
+            key={s.id}
+            to="/s/$storyId"
+            params={{ storyId: s.id }}
+            className="shrink-0 w-[180px] group"
+          >
+            <div className={cn("aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-2", s.gradient)}>
+              <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 via-transparent to-transparent" />
+              {s.closesAt && s.status !== "ended" && (
+                <div className="absolute top-2 left-2">
+                  <CountdownPill iso={s.closesAt} />
+                </div>
+              )}
+              <div className="absolute bottom-2 left-2 right-2">
+                <div className="font-serif text-[15px] leading-tight lowercase text-background line-clamp-2 group-hover:opacity-90 transition-opacity">
+                  {s.title}
+                </div>
+              </div>
+            </div>
+            <p className="text-[10px] text-foreground/45 lowercase line-clamp-2 leading-snug">
+              {s.tagline}
+            </p>
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
