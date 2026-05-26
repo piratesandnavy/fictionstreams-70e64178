@@ -25,6 +25,9 @@ type FsUi = {
   keymapOpen: boolean;
   openKeymap: () => void;
   closeKeymap: () => void;
+  introOpen: boolean;
+  openIntro: () => void;
+  closeIntro: () => void;
 };
 
 const Ctx = createContext<FsUi | null>(null);
