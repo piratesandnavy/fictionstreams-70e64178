@@ -29,14 +29,30 @@ type GateChoice = "resume" | "start" | "latest";
 
 function ReaderRoute() {
   const { story } = Route.useLoaderData();
+  const { beat: deepLinkBeat } = Route.useSearch();
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
   const isEnded = story.status === "ended";
   const { bookmark, setBookmark, clear } = useBookmark(story.id);
 
-  const [revealed, setRevealed] = useState<string | null>(null);
+  // Pick the "next" story for end-of-reader continuity: prefer live or ending-soon
+  // stories that have canonical content, excluding the current one.
+  const nextStory = useMemo(() => {
+    const candidates = stories.filter(
+      (s) =>
+        s.id !== story.id &&
+        s.status !== "ended" &&
+        s.status !== "upcoming" &&
+        (s.canonical?.length ?? 0) > 0,
+    );
+    return candidates[0] ?? stories.find((s) => s.id !== story.id && (s.canonical?.length ?? 0) > 0);
+  }, [story.id]);
+
+  const [revealed, setRevealed] = useState<string | null>(deepLinkBeat ?? null);
   const [ready, setReady] = useState(false);
-  const [gateChoice, setGateChoice] = useState<GateChoice | null>(null);
+  const [gateChoice, setGateChoice] = useState<GateChoice | null>(
+    deepLinkBeat ? "resume" : null,
+  );
   const [activeChapter, setActiveChapter] = useState(0);
   const [bookmarkOffscreen, setBookmarkOffscreen] = useState(false);
   const paragraphRefs = useRef<(HTMLParagraphElement | null)[]>([]);
@@ -48,6 +64,19 @@ function ReaderRoute() {
     const t = setTimeout(() => setReady(true), 200);
     return () => clearTimeout(t);
   }, []);
+
+  // If a deep-link beat is provided, set the bookmark to it and scroll once ready.
+  useEffect(() => {
+    if (!ready || !deepLinkBeat) return;
+    setBookmark(deepLinkBeat);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = branchRefs.current[deepLinkBeat];
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, deepLinkBeat]);
 
   const paragraphs: Branch[][] = useMemo(() => {
     const out: Branch[][] = [];
