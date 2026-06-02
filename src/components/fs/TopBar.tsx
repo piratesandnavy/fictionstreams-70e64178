@@ -63,14 +63,6 @@ export function TopBar({
           >
             <Trophy className="size-4" />
           </button>
-          <button
-            onClick={openIntro}
-            className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
-            aria-label="how it works"
-            title="how it works"
-          >
-            <HelpCircle className="size-4" />
-          </button>
           <NotificationsBell />
           {onAdvanceTime && (
             <button
