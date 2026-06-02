@@ -195,31 +195,48 @@ function ProfileRoute() {
             )
           )}
 
-          {isOwn && tab === "written" && authoredStories.length > 0 && (
+          {isOwn && tab === "written" && (
             <div className="mt-8 pt-6 border-t border-foreground/5">
-              <div className="text-[10px] tracking-widest text-foreground/30 uppercase mb-3 flex items-center gap-1.5">
-                <Wrench className="size-3" /> your stories
+              <div className="flex items-center justify-between mb-3">
+                <div className="text-[10px] tracking-widest text-foreground/30 uppercase flex items-center gap-1.5">
+                  <Wrench className="size-3" /> your stories
+                </div>
+                <Link
+                  to="/create"
+                  className="text-[10px] text-accent hover:opacity-80 lowercase inline-flex items-center gap-1"
+                >
+                  + new story
+                </Link>
               </div>
-              <div className="space-y-2">
-                {authoredStories.map((s) => (
-                  <Link
-                    key={s.id}
-                    to="/s/$storyId"
-                    params={{ storyId: s.id }}
-                    className="block p-3 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015] hover:ring-foreground/15 transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="font-serif text-base lowercase truncate">{s.title}</div>
-                        <div className="text-[11px] text-foreground/45 lowercase mt-0.5">
-                          {s.status} · {s.contributors} authors
+              {authoredStories.length > 0 ? (
+                <div className="space-y-2">
+                  {authoredStories.map((s) => (
+                    <Link
+                      key={s.id}
+                      to="/s/$storyId"
+                      params={{ storyId: s.id }}
+                      className="block p-3 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015] hover:ring-foreground/15 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="font-serif text-base lowercase truncate">{s.title}</div>
+                          <div className="text-[11px] text-foreground/45 lowercase mt-0.5">
+                            {s.status} · {s.contributors} authors
+                          </div>
                         </div>
+                        <span className="text-[10px] text-foreground/45 lowercase">open tools →</span>
                       </div>
-                      <span className="text-[10px] text-foreground/45 lowercase">open tools →</span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <Link
+                  to="/create"
+                  className="block p-4 rounded-xl ring-1 ring-dashed ring-foreground/15 hover:ring-foreground/30 text-center text-[12px] text-foreground/50 hover:text-foreground/80 lowercase transition-colors"
+                >
+                  open your first season →
+                </Link>
+              )}
             </div>
           )}
           {tab === "activity" && (
