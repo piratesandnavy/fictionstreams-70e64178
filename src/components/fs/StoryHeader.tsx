@@ -27,8 +27,13 @@ export function StoryHeader({
   return (
     <>
       <header className="space-y-4">
-        <div className={cn("aspect-[16/8] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden", story.gradient)}>
-          <div className="absolute inset-0 bg-gradient-to-t from-foreground/25 via-transparent to-transparent" />
+        <div className={cn("aspect-[16/9] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5", story.gradient)}>
+          <img
+            src={story.cover}
+            alt=""
+            className="absolute inset-0 size-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-foreground/10 to-transparent" />
           <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
             <div className="text-[10px] text-background/90 lowercase tabular-nums">
               {story.seasonsCount} season{story.seasonsCount !== 1 ? "s" : ""} · {story.contributors} authors
