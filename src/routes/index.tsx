@@ -200,36 +200,44 @@ function StoryCard({ s }: { s: Story }) {
 
   return (
     <Link {...linkProps} className="block group">
-      <div className={cn("aspect-video w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-3", s.gradient)}>
-        <div className="absolute inset-0 bg-gradient-to-t from-foreground/20 to-transparent" />
+      <div className={cn("aspect-[3/4] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-3 ring-1 ring-foreground/5", s.gradient)}>
+        <img
+          src={s.cover}
+          alt=""
+          loading="lazy"
+          className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-foreground/20" />
         {s.status === "live" && (
-          <div className="absolute top-2 left-3 flex items-center gap-1.5 text-[10px] text-background/90 lowercase">
+          <div className="absolute top-2.5 left-3 flex items-center gap-1.5 text-[10px] text-background/95 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
             <span className="size-1.5 rounded-full bg-accent animate-pulse" />
             live
           </div>
         )}
         {s.status === "ending-soon" && (
-          <div className="absolute top-2 left-3 text-[10px] text-background/90 lowercase tabular-nums">
+          <div className="absolute top-2.5 left-3 text-[10px] text-background/95 lowercase tabular-nums bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
             closes in 1h
           </div>
         )}
         {s.status === "new" && (
-          <div className="absolute top-2 left-3 text-[10px] text-background/90 lowercase">new</div>
+          <div className="absolute top-2.5 left-3 text-[10px] text-background/95 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full">new</div>
         )}
         {s.status === "ended" && (
-          <div className="absolute top-2 left-3 text-[10px] text-background/70 lowercase">archived</div>
+          <div className="absolute top-2.5 left-3 text-[10px] text-background/80 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full">archived</div>
         )}
         {bookmarkIdx >= 0 && (
-          <div className="absolute top-2 right-3 flex items-center gap-1 text-[10px] text-background/90 lowercase bg-foreground/30 backdrop-blur-sm px-1.5 py-0.5 rounded-full">
+          <div className="absolute top-2.5 right-3 flex items-center gap-1 text-[10px] text-background/95 lowercase bg-accent/80 backdrop-blur-sm px-2 py-0.5 rounded-full">
             <BookmarkCheck className="size-3" />
             {bookmarkIdx + 1}/{canonical.length}
           </div>
         )}
+        <div className="absolute bottom-3 left-3 right-3">
+          <h3 className="font-serif text-[22px] leading-[1.05] lowercase text-background drop-shadow-sm line-clamp-3 group-hover:opacity-95 transition-opacity">
+            {s.title}
+          </h3>
+        </div>
       </div>
-      <h3 className="font-serif text-2xl lowercase leading-tight group-hover:opacity-80 transition-opacity">
-        {s.title}
-      </h3>
-      <p className="text-[12px] text-foreground/55 lowercase mt-0.5">{s.tagline}</p>
+      <p className="text-[12px] text-foreground/55 lowercase">{s.tagline}</p>
       <p className="font-serif text-sm text-foreground/60 italic leading-snug mt-2 line-clamp-2">
         "{s.currentBeat}"
       </p>
