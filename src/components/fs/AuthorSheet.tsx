@@ -1,18 +1,13 @@
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useFsUi } from "./FsUiContext";
 import { contributors } from "@/lib/mock-story";
-import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { Link } from "@tanstack/react-router";
 
 export function AuthorSheet() {
-  const { authorHandle, closeAuthor } = useFsUi();
+  const { authorHandle, closeAuthor, isFollowing, toggleFollow } = useFsUi();
   const author = contributors.find((c) => c.handle === authorHandle);
-  const [following, setFollowing] = useState(false);
-
-  useEffect(() => {
-    if (authorHandle) setFollowing(false);
-  }, [authorHandle]);
+  const following = author ? isFollowing(author.handle) : false;
 
   return (
     <Sheet open={!!authorHandle} onOpenChange={(o) => !o && closeAuthor()}>
@@ -32,7 +27,7 @@ export function AuthorSheet() {
                 <p className="text-[12px] text-foreground/50 lowercase mt-0.5">{author.bio}</p>
               </div>
               <button
-                onClick={() => setFollowing((f) => !f)}
+                onClick={() => author && toggleFollow(author.handle)}
                 className={cn(
                   "px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors shrink-0",
                   following
