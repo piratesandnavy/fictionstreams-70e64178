@@ -275,3 +275,24 @@ export function IntroOverlay() {
     </div>
   );
 }
+
+function SideQuest({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ring-1 ring-foreground/10 text-foreground/55 hover:text-foreground hover:ring-foreground/30 text-[10px] lowercase transition-colors"
+    >
+      {icon}
+      {label}
+    </button>
+  );
+}
