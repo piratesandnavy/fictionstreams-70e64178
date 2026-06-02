@@ -73,8 +73,24 @@ function SearchRoute() {
 
       <main className="max-w-[480px] mx-auto px-6 py-6 pb-20 space-y-8">
         {!query ? (
-          <div className="py-16 text-center text-[12px] text-foreground/40 lowercase">
-            start typing to search.
+          <div className="space-y-6">
+            <div className="text-center text-[12px] text-foreground/40 lowercase pt-8">
+              search stories, beats, or authors.
+            </div>
+            <div>
+              <div className="text-[10px] tracking-widest text-foreground/30 uppercase mb-2">try</div>
+              <div className="flex flex-wrap gap-2">
+                {["radio", "lighthouse", "tide", "neon", "@mira"].map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setQ(t)}
+                    className="px-2.5 py-1 rounded-full text-[11px] lowercase ring-1 ring-foreground/10 text-foreground/60 hover:text-foreground hover:ring-foreground/30 transition-colors"
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         ) : total === 0 ? (
           <div className="py-16 text-center text-[12px] text-foreground/40 lowercase">
