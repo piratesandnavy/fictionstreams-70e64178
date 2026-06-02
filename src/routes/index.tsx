@@ -273,6 +273,12 @@ function StoryCard({ s }: { s: Story }) {
   );
 }
 
+function isUrgent(closesAt?: string): boolean {
+  if (!closesAt) return false;
+  const ms = new Date(closesAt).getTime() - Date.now();
+  return ms > 0 && ms < 3600_000;
+}
+
 function Rail({
   icon,
   label,
@@ -283,11 +289,18 @@ function Rail({
   stories: Story[];
 }) {
   if (items.length === 0) return null;
+  const anyUrgent = items.some((s) => s.status !== "ended" && isUrgent(s.closesAt));
   return (
     <section>
-      <div className="flex items-center gap-1.5 text-[10px] tracking-widest text-foreground/45 uppercase mb-2.5">
+      <div
+        className={cn(
+          "flex items-center gap-1.5 text-[10px] tracking-widest uppercase mb-2.5",
+          anyUrgent ? "text-accent" : "text-foreground/45",
+        )}
+      >
         {icon}
         {label}
+        {anyUrgent && <span className="size-1.5 rounded-full bg-accent animate-pulse" />}
       </div>
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1">
         {items.map((s) => {
@@ -295,9 +308,16 @@ function Rail({
           const linkProps = readerTarget
             ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
             : { to: "/s/$storyId" as const, params: { storyId: s.id } };
+          const urgent = s.status !== "ended" && isUrgent(s.closesAt);
           return (
             <Link key={s.id} {...linkProps} className="shrink-0 w-[180px] group">
-              <div className={cn("aspect-[3/4] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-2 ring-1 ring-foreground/5", s.gradient)}>
+              <div
+                className={cn(
+                  "aspect-[3/4] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-2 ring-1 transition-shadow",
+                  urgent ? "ring-accent/60 animate-urgent-ring" : "ring-foreground/5",
+                  s.gradient,
+                )}
+              >
                 <img
                   src={s.cover}
                   alt=""
@@ -306,8 +326,8 @@ function Rail({
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-transparent to-transparent" />
                 {s.closesAt && s.status !== "ended" && (
-                  <div className="absolute top-2 left-2">
-                    <CountdownPill closesAt={s.closesAt} variant="chip" />
+                  <div className="absolute top-2 right-2">
+                    <CountdownPill closesAt={s.closesAt} variant="urgent" />
                   </div>
                 )}
                 <div className="absolute bottom-2 left-2 right-2">

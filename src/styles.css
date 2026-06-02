@@ -96,3 +96,15 @@
   .no-scrollbar { scrollbar-width: none; }
 }
 
+
+@keyframes urgent-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 45%, transparent); }
+  50% { transform: scale(1.04); box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 0%, transparent); }
+}
+.animate-urgent-pulse { animation: urgent-pulse 1.4s ease-in-out infinite; transform-origin: center; }
+
+@keyframes urgent-ring {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 35%, transparent); }
+  50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--accent) 0%, transparent); }
+}
+.animate-urgent-ring { animation: urgent-ring 1.8s ease-in-out infinite; }
