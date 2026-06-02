@@ -183,34 +183,49 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setUser(null);
+    setFollowing([]);
   }, []);
-
-  const persistFollowing = (next: string[]) => {
-    setFollowing(next);
-    if (typeof window !== "undefined") localStorage.setItem(FOLLOW_KEY, JSON.stringify(next));
-  };
 
   const isFollowing = useCallback((handle: string) => following.includes(handle), [following]);
   const toggleFollow = useCallback(
     (handle: string) => {
-      const willFollow = !following.includes(handle);
-      const next = willFollow ? [...following, handle] : following.filter((h) => h !== handle);
-      persistFollowing(next);
-      if (willFollow) {
-        const n: Notification = {
-          id: `nf-${Date.now()}`,
-          type: "author_followed",
-          actor: handle,
-          text: `you started backing *${handle}*.`,
-          when: "just now",
-          unread: true,
-        };
-        const nextNotifs = [n, ...notifs].slice(0, 30);
-        setNotifs(nextNotifs);
-        if (typeof window !== "undefined") localStorage.setItem(NOTIFS_KEY, JSON.stringify(nextNotifs));
+      if (!user) {
+        toast.error("sign in to back authors.");
+        return;
       }
+      const willFollow = !following.includes(handle);
+      // Optimistic.
+      setFollowing((prev) => (willFollow ? [...prev, handle] : prev.filter((h) => h !== handle)));
+      flipFollow({ data: { handle } }).then((res) => {
+        // Reconcile: server is source of truth.
+        setFollowing((prev) => {
+          const exists = prev.includes(res.handle);
+          if (res.following && !exists) return [...prev, res.handle];
+          if (!res.following && exists) return prev.filter((h) => h !== res.handle);
+          return prev;
+        });
+        if (res.following) {
+          const n: Notification = {
+            id: `nf-${Date.now()}`,
+            type: "author_followed",
+            actor: handle,
+            text: `you started backing *${handle}*.`,
+            when: "just now",
+            unread: true,
+          };
+          setNotifs((prev) => {
+            const next = [n, ...prev].slice(0, 30);
+            if (typeof window !== "undefined") localStorage.setItem(NOTIFS_KEY, JSON.stringify(next));
+            return next;
+          });
+        }
+      }).catch((e) => {
+        // Rollback.
+        setFollowing((prev) => (willFollow ? prev.filter((h) => h !== handle) : [...prev, handle]));
+        toast.error(e instanceof Error ? e.message : "couldn't update follow");
+      });
     },
-    [following, notifs],
+    [user, following, flipFollow],
   );
 
   const addNotification = useCallback(
