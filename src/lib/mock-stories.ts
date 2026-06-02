@@ -1,4 +1,9 @@
 import { canonical as neonCanonical, proposals as neonProposals, seasons as neonSeasons, contributors as neonContributors, story as neonStory, round as neonRound, type Branch, type Proposal, type Season, type Contributor } from "./mock-story";
+import neonCover from "@/assets/covers/neon-drift.jpg.asset.json";
+import saltwaterCover from "@/assets/covers/saltwater.jpg.asset.json";
+import longQuietCover from "@/assets/covers/long-quiet.jpg.asset.json";
+import lowOrbitCover from "@/assets/covers/low-orbit.jpg.asset.json";
+import beforeStaticCover from "@/assets/covers/before-static.jpg.asset.json";
 
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 
@@ -11,6 +16,7 @@ export type Story = {
   synopsis?: string;
   author: string;
   gradient: string;
+  cover: string;
   currentBeat: string;
   status: "live" | "ended" | "upcoming" | "ending-soon" | "new";
   contributors: number;
@@ -32,6 +38,7 @@ export const stories: Story[] = [
     synopsis: neonStory.synopsis,
     author: neonStory.author,
     gradient: "from-accent/30 via-rose-200/40 to-violet-300/40",
+    cover: neonCover.url,
     currentBeat: neonCanonical[neonCanonical.length - 1].text,
     status: "live",
     contributors: neonStory.totalContributors,
@@ -51,6 +58,7 @@ export const stories: Story[] = [
     synopsis: "a preacher vanishes. the tide reverses. the town keeps writing what happens next.",
     author: "@mira",
     gradient: "from-sky-200/50 via-emerald-100/40 to-slate-200/40",
+    cover: saltwaterCover.url,
     currentBeat: "the tide came in sideways the night the preacher went missing.",
     status: "new",
     contributors: 47,
@@ -66,6 +74,7 @@ export const stories: Story[] = [
     synopsis: "for three weeks, only one sound on every frequency. the world is trying to write its way out.",
     author: "@vance",
     gradient: "from-zinc-300/50 via-amber-100/40 to-stone-200/40",
+    cover: longQuietCover.url,
     currentBeat: "for three weeks, the only sound on every frequency was a slow human breath.",
     status: "ending-soon",
     contributors: 218,
@@ -81,6 +90,7 @@ export const stories: Story[] = [
     synopsis: "two crew aboard a research station start receiving messages dated from the future.",
     author: "@nyx",
     gradient: "from-violet-300/40 via-blue-200/40 to-cyan-200/30",
+    cover: lowOrbitCover.url,
     currentBeat: "the transmission arrived in her own voice, dated six months from now.",
     status: "live",
     contributors: 96,
@@ -96,6 +106,7 @@ export const stories: Story[] = [
     synopsis: "the story that started fictionstreams. closed, canonical, perfect.",
     author: "@ghost_",
     gradient: "from-stone-300/40 via-neutral-200/40 to-zinc-200/40",
+    cover: beforeStaticCover.url,
     currentBeat: "she pressed play and the tape recorded over itself in real time.",
     status: "ended",
     contributors: 312,
