@@ -4,12 +4,14 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type NotificationKind =
-  | "branch_won"
-  | "branch_lost"
+  | "branch_canon"
+  | "follow"
+  | "reaction"
+  | "reply"
   | "round_settled"
-  | "stake_placed"
-  | "author_followed"
-  | "story_followed";
+  | "stake_lost"
+  | "stake_won"
+  | "system";
 
 export type SocialState = {
   follows: { authorId: string; handle: string }[];
