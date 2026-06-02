@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { stories, type StoryTag, type Story } from "@/lib/mock-stories";
-import { Search, Flame, Clock, Sparkles } from "lucide-react";
+import { Search, Flame, Clock, Sparkles, BookmarkCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
+import { useBookmark } from "@/lib/use-bookmark";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -184,12 +185,21 @@ function Discovery() {
 }
 
 function StoryCard({ s }: { s: Story }) {
+  const canonical = s.canonical ?? [];
+  const hasCanonical = canonical.length > 0;
+  const isUpcoming = s.status === "upcoming";
+  const { bookmark } = useBookmark(s.id);
+  const bookmarkIdx = bookmark
+    ? canonical.findIndex((b) => b.id === bookmark.branchId)
+    : -1;
+  const readerTarget = hasCanonical && !isUpcoming;
+
+  const linkProps = readerTarget
+    ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
+    : { to: "/s/$storyId" as const, params: { storyId: s.id } };
+
   return (
-    <Link
-      to="/s/$storyId"
-      params={{ storyId: s.id }}
-      className="block group"
-    >
+    <Link {...linkProps} className="block group">
       <div className={cn("aspect-video w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-3", s.gradient)}>
         <div className="absolute inset-0 bg-gradient-to-t from-foreground/20 to-transparent" />
         {s.status === "live" && (
@@ -209,6 +219,12 @@ function StoryCard({ s }: { s: Story }) {
         {s.status === "ended" && (
           <div className="absolute top-2 left-3 text-[10px] text-background/70 lowercase">archived</div>
         )}
+        {bookmarkIdx >= 0 && (
+          <div className="absolute top-2 right-3 flex items-center gap-1 text-[10px] text-background/90 lowercase bg-foreground/30 backdrop-blur-sm px-1.5 py-0.5 rounded-full">
+            <BookmarkCheck className="size-3" />
+            {bookmarkIdx + 1}/{canonical.length}
+          </div>
+        )}
       </div>
       <h3 className="font-serif text-2xl lowercase leading-tight group-hover:opacity-80 transition-opacity">
         {s.title}
@@ -223,6 +239,12 @@ function StoryCard({ s }: { s: Story }) {
         <span>{s.stakes} ★</span>
         <span>·</span>
         <span>{s.seasonsCount} season{s.seasonsCount !== 1 ? "s" : ""}</span>
+        {bookmarkIdx >= 0 && (
+          <>
+            <span>·</span>
+            <span className="text-accent">reading · {bookmarkIdx + 1}/{canonical.length}</span>
+          </>
+        )}
         {s.tags.slice(0, 2).map((t) => (
           <span key={t} className="px-1.5 py-0.5 rounded-full bg-foreground/[0.04] text-foreground/45">
             {t}
@@ -250,31 +272,32 @@ function Rail({
         {label}
       </div>
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1">
-        {items.map((s) => (
-          <Link
-            key={s.id}
-            to="/s/$storyId"
-            params={{ storyId: s.id }}
-            className="shrink-0 w-[180px] group"
-          >
-            <div className={cn("aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-2", s.gradient)}>
-              <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 via-transparent to-transparent" />
-              {s.closesAt && s.status !== "ended" && (
-                <div className="absolute top-2 left-2">
-                  <CountdownPill closesAt={s.closesAt} variant="chip" />
-                </div>
-              )}
-              <div className="absolute bottom-2 left-2 right-2">
-                <div className="font-serif text-[15px] leading-tight lowercase text-background line-clamp-2 group-hover:opacity-90 transition-opacity">
-                  {s.title}
+        {items.map((s) => {
+          const readerTarget = (s.canonical?.length ?? 0) > 0 && s.status !== "upcoming";
+          const linkProps = readerTarget
+            ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
+            : { to: "/s/$storyId" as const, params: { storyId: s.id } };
+          return (
+            <Link key={s.id} {...linkProps} className="shrink-0 w-[180px] group">
+              <div className={cn("aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-2", s.gradient)}>
+                <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 via-transparent to-transparent" />
+                {s.closesAt && s.status !== "ended" && (
+                  <div className="absolute top-2 left-2">
+                    <CountdownPill closesAt={s.closesAt} variant="chip" />
+                  </div>
+                )}
+                <div className="absolute bottom-2 left-2 right-2">
+                  <div className="font-serif text-[15px] leading-tight lowercase text-background line-clamp-2 group-hover:opacity-90 transition-opacity">
+                    {s.title}
+                  </div>
                 </div>
               </div>
-            </div>
-            <p className="text-[10px] text-foreground/45 lowercase line-clamp-2 leading-snug">
-              {s.tagline}
-            </p>
-          </Link>
-        ))}
+              <p className="text-[10px] text-foreground/45 lowercase line-clamp-2 leading-snug">
+                {s.tagline}
+              </p>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );

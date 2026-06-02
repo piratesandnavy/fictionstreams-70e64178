@@ -175,7 +175,7 @@ function StoryRoute() {
                 />
               ))}
 
-              <section ref={pendingRef} className="space-y-4 pt-8 border-t border-foreground/5">
+              <section id="pending" ref={pendingRef} className="space-y-4 pt-8 border-t border-foreground/5 scroll-mt-24">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] tracking-widest text-foreground/30 uppercase">
                     pending branches
