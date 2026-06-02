@@ -19,6 +19,7 @@ type FsUi = {
   notifications: Notification[];
   unreadCount: number;
   markAllRead: () => void;
+  addNotification: (n: Omit<Notification, "id" | "when" | "unread">) => void;
   following: string[];
   isFollowing: (handle: string) => boolean;
   toggleFollow: (handle: string) => void;
@@ -33,6 +34,7 @@ type FsUi = {
 const Ctx = createContext<FsUi | null>(null);
 const USER_KEY = "fs_user";
 const FOLLOW_KEY = "fs_following";
+const NOTIFS_KEY = "fs_notifs_v1";
 
 export function FsUiProvider({ children }: { children: ReactNode }) {
   const [authorHandle, setAuthorHandle] = useState<string | null>(null);
@@ -54,7 +56,16 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(FOLLOW_KEY);
       if (raw) setFollowing(JSON.parse(raw));
     } catch { /* noop */ }
+    try {
+      const raw = localStorage.getItem(NOTIFS_KEY);
+      if (raw) setNotifs(JSON.parse(raw));
+    } catch { /* noop */ }
   }, []);
+
+  const persistNotifs = (next: Notification[]) => {
+    setNotifs(next);
+    if (typeof window !== "undefined") localStorage.setItem(NOTIFS_KEY, JSON.stringify(next));
+  };
 
   const signIn = (handle: string, hue: string) => {
     const u = { handle, hue };
@@ -74,15 +85,45 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   const isFollowing = useCallback((handle: string) => following.includes(handle), [following]);
   const toggleFollow = useCallback(
     (handle: string) => {
-      persistFollowing(
-        following.includes(handle) ? following.filter((h) => h !== handle) : [...following, handle],
-      );
+      const willFollow = !following.includes(handle);
+      const next = willFollow ? [...following, handle] : following.filter((h) => h !== handle);
+      persistFollowing(next);
+      if (willFollow) {
+        const n: Notification = {
+          id: `nf-${Date.now()}`,
+          type: "author_followed",
+          actor: handle,
+          text: `you started backing *${handle}*.`,
+          when: "just now",
+          unread: true,
+        };
+        const nextNotifs = [n, ...notifs].slice(0, 30);
+        setNotifs(nextNotifs);
+        if (typeof window !== "undefined") localStorage.setItem(NOTIFS_KEY, JSON.stringify(nextNotifs));
+      }
     },
-    [following],
+    [following, notifs],
+  );
+
+  const addNotification = useCallback(
+    (n: Omit<Notification, "id" | "when" | "unread">) => {
+      const full: Notification = {
+        ...n,
+        id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        when: "just now",
+        unread: true,
+      };
+      setNotifs((prev) => {
+        const next = [full, ...prev].slice(0, 30);
+        if (typeof window !== "undefined") localStorage.setItem(NOTIFS_KEY, JSON.stringify(next));
+        return next;
+      });
+    },
+    [],
   );
 
   const unreadCount = notifs.filter((n) => n.unread).length;
-  const markAllRead = () => setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
+  const markAllRead = () => persistNotifs(notifs.map((n) => ({ ...n, unread: false })));
 
   return (
     <Ctx.Provider
@@ -102,6 +143,7 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         notifications: notifs,
         unreadCount,
         markAllRead,
+        addNotification,
         following,
         isFollowing,
         toggleFollow,
