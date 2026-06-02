@@ -38,7 +38,7 @@ export const upsertMyProfile = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const patch: Record<string, string> = {};
+    const patch: { handle?: string; hue?: string; bio?: string } = {};
     if (data.handle) patch.handle = data.handle.startsWith("@") ? data.handle : `@${data.handle}`;
     if (data.hue) patch.hue = data.hue;
     if (data.bio !== undefined) patch.bio = data.bio;
