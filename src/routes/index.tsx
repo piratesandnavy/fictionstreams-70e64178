@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { stories, type StoryTag, type Story } from "@/lib/mock-stories";
-import { Search, Flame, Clock, Sparkles, BookmarkCheck } from "lucide-react";
+import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
