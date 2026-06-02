@@ -28,11 +28,11 @@ function SearchRoute() {
         s.tagline.toLowerCase().includes(query),
     );
 
-    const matchedBranches: { storyId: string; storyTitle: string; text: string }[] = [];
+    const matchedBranches: { storyId: string; storyTitle: string; branchId: string; text: string }[] = [];
     stories.forEach((s) => {
       (s.canonical ?? []).forEach((b) => {
         if (b.text.toLowerCase().includes(query)) {
-          matchedBranches.push({ storyId: s.id, storyTitle: s.title, text: b.text });
+          matchedBranches.push({ storyId: s.id, storyTitle: s.title, branchId: b.id, text: b.text });
         }
       });
     });
