@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo } from "react";
 import { stories, type StoryTag, type Story } from "@/lib/mock-stories";
-import { Search, Flame, Clock, Sparkles, BookmarkCheck } from "lucide-react";
+import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
@@ -48,7 +48,7 @@ function parseStakes(s: string): number {
 function Discovery() {
   const [filter, setFilter] = useState<FilterId>("all");
   const [tag, setTag] = useState<StoryTag | "any">("any");
-  const { following, user } = useFsUi();
+  const { following, user, openIntro } = useFsUi();
 
   const base = useMemo(() => {
     let list = stories;
@@ -89,13 +89,23 @@ function Discovery() {
               fictionstreams
             </span>
           </div>
-          <Link
-            to="/search"
-            className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
-            aria-label="search"
-          >
-            <Search className="size-4" />
-          </Link>
+          <div className="flex items-center gap-0.5">
+            <Link
+              to="/search"
+              className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+              aria-label="search"
+            >
+              <Search className="size-4" />
+            </Link>
+            <button
+              onClick={openIntro}
+              className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+              aria-label="how it works"
+              title="how it works"
+            >
+              <HelpCircle className="size-4" />
+            </button>
+          </div>
         </div>
       </header>
 

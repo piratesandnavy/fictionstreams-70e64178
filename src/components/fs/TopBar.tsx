@@ -3,7 +3,7 @@ import { useFsUi } from "./FsUiContext";
 import { NotificationsBell } from "./NotificationsBell";
 import { Leaderboard } from "./Leaderboard";
 import { useWallet } from "@/lib/use-wallet";
-import { FastForward, BookOpen, ChevronLeft, Search, Trophy, HelpCircle } from "lucide-react";
+import { FastForward, BookOpen, ChevronLeft, Search, Trophy } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -21,7 +21,7 @@ export function TopBar({
   onAdvanceTime?: () => void;
   readHref?: boolean;
 }) {
-  const { openWallet, openSignIn, user, openIntro } = useFsUi();
+  const { openWallet, openSignIn, user } = useFsUi();
   const { balance } = useWallet();
   const [boardOpen, setBoardOpen] = useState(false);
 
@@ -62,14 +62,6 @@ export function TopBar({
             aria-label="leaderboard"
           >
             <Trophy className="size-4" />
-          </button>
-          <button
-            onClick={openIntro}
-            className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
-            aria-label="how it works"
-            title="how it works"
-          >
-            <HelpCircle className="size-4" />
           </button>
           <NotificationsBell />
           {onAdvanceTime && (
