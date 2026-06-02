@@ -21,7 +21,7 @@ export function TopBar({
   onAdvanceTime?: () => void;
   readHref?: boolean;
 }) {
-  const { openWallet, openSignIn, user, openIntro } = useFsUi();
+  const { openWallet, openSignIn, user } = useFsUi();
   const { balance } = useWallet();
   const [boardOpen, setBoardOpen] = useState(false);
 
