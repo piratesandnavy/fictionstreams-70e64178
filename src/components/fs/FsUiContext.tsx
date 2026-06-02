@@ -74,6 +74,8 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
 
   const fetchProfile = useServerFn(getMyProfile);
   const upsertProfile = useServerFn(upsertMyProfile);
+  const fetchSocial = useServerFn(getSocialFn);
+  const flipFollow = useServerFn(toggleFollowFn);
 
   // Hydrate local non-auth state from localStorage
   useEffect(() => {
