@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { contributors } from "@/lib/mock-story";
-import { stories, getStory } from "@/lib/mock-stories";
+import { stories, getStory, getAllStories } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { ChevronLeft, Pencil, Wrench } from "lucide-react";
