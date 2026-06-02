@@ -46,7 +46,7 @@ function ReaderRoute() {
   // group branches into paragraphs: a high-weight branch starts a new paragraph
   const paragraphs: Branch[][] = useMemo(() => {
     const out: Branch[][] = [];
-    canonical.forEach((b) => {
+    canonical.forEach((b: Branch) => {
       if (b.weight === "high" || out.length === 0) out.push([b]);
       else out[out.length - 1].push(b);
     });
@@ -56,7 +56,7 @@ function ReaderRoute() {
   const lastBranchId = canonical[canonical.length - 1]?.id;
   const bookmarkIndex = useMemo(() => {
     if (!bookmark) return -1;
-    return canonical.findIndex((b) => b.id === bookmark.branchId);
+    return canonical.findIndex((b: Branch) => b.id === bookmark.branchId);
   }, [bookmark, canonical]);
 
   // initial scroll: resume banner OR decision point
