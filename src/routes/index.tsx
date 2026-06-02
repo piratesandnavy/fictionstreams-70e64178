@@ -89,13 +89,23 @@ function Discovery() {
               fictionstreams
             </span>
           </div>
-          <Link
-            to="/search"
-            className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
-            aria-label="search"
-          >
-            <Search className="size-4" />
-          </Link>
+          <div className="flex items-center gap-0.5">
+            <Link
+              to="/search"
+              className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+              aria-label="search"
+            >
+              <Search className="size-4" />
+            </Link>
+            <button
+              onClick={openIntro}
+              className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+              aria-label="how it works"
+              title="how it works"
+            >
+              <HelpCircle className="size-4" />
+            </button>
+          </div>
         </div>
       </header>
 
