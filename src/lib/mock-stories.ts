@@ -1,4 +1,5 @@
 import { canonical as neonCanonical, proposals as neonProposals, seasons as neonSeasons, contributors as neonContributors, story as neonStory, round as neonRound, type Branch, type Proposal, type Season, type Contributor } from "./mock-story";
+import { extraStoryData } from "./mock-stories-data";
 import neonCover from "@/assets/covers/neon-drift.jpg.asset.json";
 import saltwaterCover from "@/assets/covers/saltwater.jpg.asset.json";
 import longQuietCover from "@/assets/covers/long-quiet.jpg.asset.json";
@@ -59,13 +60,15 @@ export const stories: Story[] = [
     author: "@mira",
     gradient: "from-sky-200/50 via-emerald-100/40 to-slate-200/40",
     cover: saltwaterCover.url,
-    currentBeat: "the tide came in sideways the night the preacher went missing.",
+    currentBeat: extraStoryData["saltwater-gospel"].canonical.at(-1)!.text,
     status: "new",
     contributors: 47,
     stakes: "1.2k",
     seasonsCount: 1,
-    closesAt: inHours(18),
+    closesAt: extraStoryData["saltwater-gospel"].closesAt,
     tags: ["literary", "mystery"],
+    canonical: extraStoryData["saltwater-gospel"].canonical,
+    proposals: extraStoryData["saltwater-gospel"].proposals,
   },
   {
     id: "the-long-quiet",
@@ -75,13 +78,15 @@ export const stories: Story[] = [
     author: "@vance",
     gradient: "from-zinc-300/50 via-amber-100/40 to-stone-200/40",
     cover: longQuietCover.url,
-    currentBeat: "for three weeks, the only sound on every frequency was a slow human breath.",
+    currentBeat: extraStoryData["the-long-quiet"].canonical.at(-1)!.text,
     status: "ending-soon",
     contributors: 218,
     stakes: "14.6k",
     seasonsCount: 3,
-    closesAt: inHours(0.6),
+    closesAt: extraStoryData["the-long-quiet"].closesAt,
     tags: ["sci-fi", "mystery"],
+    canonical: extraStoryData["the-long-quiet"].canonical,
+    proposals: extraStoryData["the-long-quiet"].proposals,
   },
   {
     id: "low-orbit",
@@ -91,13 +96,15 @@ export const stories: Story[] = [
     author: "@nyx",
     gradient: "from-violet-300/40 via-blue-200/40 to-cyan-200/30",
     cover: lowOrbitCover.url,
-    currentBeat: "the transmission arrived in her own voice, dated six months from now.",
+    currentBeat: extraStoryData["low-orbit"].canonical.at(-1)!.text,
     status: "live",
     contributors: 96,
     stakes: "5.8k",
     seasonsCount: 2,
-    closesAt: inHours(6.2),
+    closesAt: extraStoryData["low-orbit"].closesAt,
     tags: ["sci-fi", "romance"],
+    canonical: extraStoryData["low-orbit"].canonical,
+    proposals: extraStoryData["low-orbit"].proposals,
   },
   {
     id: "before-the-static",
@@ -107,16 +114,40 @@ export const stories: Story[] = [
     author: "@ghost_",
     gradient: "from-stone-300/40 via-neutral-200/40 to-zinc-200/40",
     cover: beforeStaticCover.url,
-    currentBeat: "she pressed play and the tape recorded over itself in real time.",
+    currentBeat: extraStoryData["before-the-static"].canonical.at(-1)!.text,
     status: "ended",
     contributors: 312,
     stakes: "22.4k",
     seasonsCount: 4,
     tags: ["horror", "literary"],
+    canonical: extraStoryData["before-the-static"].canonical,
+    proposals: extraStoryData["before-the-static"].proposals,
   },
 ];
 
+const USER_STORIES_KEY = "fs_user_stories";
+
+export function getUserStories(): Story[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(USER_STORIES_KEY);
+    return raw ? (JSON.parse(raw) as Story[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveUserStory(s: Story) {
+  if (typeof window === "undefined") return;
+  const list = getUserStories();
+  localStorage.setItem(USER_STORIES_KEY, JSON.stringify([s, ...list]));
+}
+
+export function getAllStories(): Story[] {
+  return [...getUserStories(), ...stories];
+}
+
 export function getStory(id: string): Story | undefined {
-  return stories.find((s) => s.id === id);
+  return getAllStories().find((s) => s.id === id);
 }
 

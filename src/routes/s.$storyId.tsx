@@ -50,8 +50,8 @@ function StoryRoute() {
   const { story } = Route.useLoaderData();
   const { beat } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { user } = useFsUi();
-  const { settleRound } = useWallet();
+  const { user, addNotification } = useFsUi();
+  const { settleRound, stake: stakeLedger } = useWallet();
   const [activeSeasonId, setActiveSeasonId] = useState("s01");
   const [canonical, setCanonical] = useState<Branch[]>(story.canonical ?? []);
 
@@ -106,6 +106,19 @@ function StoryRoute() {
     setCanonical((prev) => [...prev, newBranch]);
     settleRound(story.id, winner.id);
 
+    addNotification({
+      type: "round_settled",
+      storyId: story.id,
+      text: `round settled on *${story.title}*. *${winner.author}*'s beat is canon.`,
+    });
+    if (user && user.handle === winner.author) {
+      addNotification({
+        type: "branch_won",
+        storyId: story.id,
+        text: `your branch won the round on *${story.title}*.`,
+      });
+    }
+
     const next: Proposal[] = [];
     for (let i = 0; i < 3; i++) {
       const p = proposalPool[(poolIdx + i) % proposalPool.length];
@@ -117,7 +130,17 @@ function StoryRoute() {
   };
 
 
-  const onProposalSubmit = (p: Proposal) => setProposals((prev) => [p, ...prev]);
+  const onProposalSubmit = (p: Proposal, stakeAmount: number) => {
+    setProposals((prev) => [p, ...prev]);
+    if (user && stakeAmount > 0) {
+      stakeLedger({ storyId: story.id, branchId: p.id, beatText: p.text, amount: stakeAmount });
+      addNotification({
+        type: "stake_placed",
+        storyId: story.id,
+        text: `staked ${stakeAmount} ★ on your own beat in *${story.title}*.`,
+      });
+    }
+  };
 
   if (!hasContent && !isUpcoming) {
     return (

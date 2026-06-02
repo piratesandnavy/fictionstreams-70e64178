@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { contributors } from "@/lib/mock-story";
-import { stories } from "@/lib/mock-stories";
+import { stories, getStory } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { ChevronLeft, Pencil } from "lucide-react";
+import { useWallet } from "@/lib/use-wallet";
+import { ChevronLeft, Pencil, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
@@ -30,6 +31,7 @@ function ProfileRoute() {
   const fullHandle = `@${handle}`;
   const author = contributors.find((c) => c.handle === fullHandle);
   const { user, isFollowing, toggleFollow } = useFsUi();
+  const { ledger } = useWallet();
   const isOwn = user?.handle === fullHandle;
   const following = author ? isFollowing(author.handle) : false;
   const [bio, setBio] = useState(author?.bio ?? "");
@@ -40,6 +42,20 @@ function ProfileRoute() {
     () => (author ? stories.filter((s) => s.author === author.handle) : []),
     [author],
   );
+
+  // for the *own* profile only — real staked-in rows from the wallet ledger
+  const stakedRows = useMemo(() => {
+    if (!isOwn) return [];
+    const byStory = new Map<string, { storyId: string; total: number; rows: typeof ledger }>();
+    ledger.forEach((r) => {
+      if (!r.storyId) return;
+      const cur = byStory.get(r.storyId) ?? { storyId: r.storyId, total: 0, rows: [] };
+      cur.total += r.amount;
+      cur.rows.push(r);
+      byStory.set(r.storyId, cur);
+    });
+    return Array.from(byStory.values());
+  }, [isOwn, ledger]);
 
   if (!author) {
     return (
@@ -141,23 +157,70 @@ function ProfileRoute() {
             )
           )}
           {tab === "staked" && (
-            authoredStories.length === 0 ? (
-              <Empty>hasn't staked into a live round yet.</Empty>
+            isOwn ? (
+              stakedRows.length === 0 ? (
+                <Empty>you haven't staked into a live round yet.</Empty>
+              ) : (
+                <div className="space-y-2">
+                  {stakedRows.map((g) => {
+                    const s = getStory(g.storyId);
+                    if (!s) return null;
+                    const active = g.rows.filter((r) => r.status === "active").length;
+                    return (
+                      <Link
+                        key={g.storyId}
+                        to="/s/$storyId"
+                        params={{ storyId: g.storyId }}
+                        className="block p-4 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015] hover:ring-foreground/15 transition-colors"
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-serif text-base lowercase truncate">{s.title}</div>
+                            <div className="text-[11px] text-foreground/45 lowercase mt-0.5">
+                              {g.rows.length} beat{g.rows.length === 1 ? "" : "s"} · {active} live
+                            </div>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <div className="font-serif text-lg tabular-nums">{g.total}</div>
+                            <div className="text-[10px] text-foreground/40 lowercase">★ total</div>
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )
             ) : (
+              <Empty>private — only visible to {author.handle}.</Empty>
+            )
+          )}
+
+          {isOwn && tab === "written" && authoredStories.length > 0 && (
+            <div className="mt-8 pt-6 border-t border-foreground/5">
+              <div className="text-[10px] tracking-widest text-foreground/30 uppercase mb-3 flex items-center gap-1.5">
+                <Wrench className="size-3" /> your stories
+              </div>
               <div className="space-y-2">
                 {authoredStories.map((s) => (
                   <Link
                     key={s.id}
                     to="/s/$storyId"
                     params={{ storyId: s.id }}
-                    className="block p-4 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015] hover:ring-foreground/15 transition-colors"
+                    className="block p-3 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015] hover:ring-foreground/15 transition-colors"
                   >
-                    <div className="font-serif text-base lowercase">{s.title}</div>
-                    <div className="text-[11px] text-foreground/45 lowercase mt-0.5">{s.tagline}</div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-serif text-base lowercase truncate">{s.title}</div>
+                        <div className="text-[11px] text-foreground/45 lowercase mt-0.5">
+                          {s.status} · {s.contributors} authors
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-foreground/45 lowercase">open tools →</span>
+                    </div>
                   </Link>
                 ))}
               </div>
-            )
+            </div>
           )}
           {tab === "activity" && (
             <div className="space-y-3">
