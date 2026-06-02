@@ -48,7 +48,7 @@ function parseStakes(s: string): number {
 function Discovery() {
   const [filter, setFilter] = useState<FilterId>("all");
   const [tag, setTag] = useState<StoryTag | "any">("any");
-  const { following, user } = useFsUi();
+  const { following, user, openIntro } = useFsUi();
 
   const base = useMemo(() => {
     let list = stories;
