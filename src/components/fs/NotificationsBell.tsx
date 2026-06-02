@@ -8,10 +8,13 @@ import type { NotificationType } from "@/lib/mock-notifications";
 
 const dotColor: Record<NotificationType, string> = {
   branch_won: "bg-emerald-500",
+  branch_lost: "bg-foreground/30",
   reply: "bg-sky-400",
   closing_soon: "bg-accent",
   new_season: "bg-violet-400",
   author_followed: "bg-rose-400",
+  stake_placed: "bg-accent",
+  round_settled: "bg-emerald-500",
 };
 
 function renderText(text: string) {
