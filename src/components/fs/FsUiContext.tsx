@@ -277,7 +277,7 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
     [user, pushNotif],
   );
 
-  const unreadCount = notifs.filter((n) => n.unread).length;
+  const unreadCount = (notifs ?? []).filter((n) => n?.unread).length;
   const markAllRead = useCallback(() => {
     setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
     if (!user) return;
