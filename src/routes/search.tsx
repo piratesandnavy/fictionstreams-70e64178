@@ -28,11 +28,11 @@ function SearchRoute() {
         s.tagline.toLowerCase().includes(query),
     );
 
-    const matchedBranches: { storyId: string; storyTitle: string; text: string }[] = [];
+    const matchedBranches: { storyId: string; storyTitle: string; branchId: string; text: string }[] = [];
     stories.forEach((s) => {
       (s.canonical ?? []).forEach((b) => {
         if (b.text.toLowerCase().includes(query)) {
-          matchedBranches.push({ storyId: s.id, storyTitle: s.title, text: b.text });
+          matchedBranches.push({ storyId: s.id, storyTitle: s.title, branchId: b.id, text: b.text });
         }
       });
     });
@@ -73,8 +73,24 @@ function SearchRoute() {
 
       <main className="max-w-[480px] mx-auto px-6 py-6 pb-20 space-y-8">
         {!query ? (
-          <div className="py-16 text-center text-[12px] text-foreground/40 lowercase">
-            start typing to search.
+          <div className="space-y-6">
+            <div className="text-center text-[12px] text-foreground/40 lowercase pt-8">
+              search stories, beats, or authors.
+            </div>
+            <div>
+              <div className="text-[10px] tracking-widest text-foreground/30 uppercase mb-2">try</div>
+              <div className="flex flex-wrap gap-2">
+                {["radio", "lighthouse", "tide", "neon", "@mira"].map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => setQ(t)}
+                    className="px-2.5 py-1 rounded-full text-[11px] lowercase ring-1 ring-foreground/10 text-foreground/60 hover:text-foreground hover:ring-foreground/30 transition-colors"
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         ) : total === 0 ? (
           <div className="py-16 text-center text-[12px] text-foreground/40 lowercase">
@@ -112,15 +128,16 @@ function SearchRoute() {
                 {results.branches.map((b, i) => (
                   <Link
                     key={i}
-                    to="/s/$storyId"
+                    to="/s/$storyId/read"
                     params={{ storyId: b.storyId }}
+                    search={{ beat: b.branchId }}
                     className="block p-3 rounded-xl ring-1 ring-foreground/5 hover:bg-foreground/[0.03] transition-colors"
                   >
                     <p className="font-serif text-sm leading-snug text-foreground/80 line-clamp-2">
                       <Highlight text={b.text} q={query} />
                     </p>
                     <div className="text-[10px] text-foreground/35 lowercase mt-1.5">
-                      from {b.storyTitle}
+                      from {b.storyTitle} · jump to beat
                     </div>
                   </Link>
                 ))}

@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { stories, type StoryTag, type Story } from "@/lib/mock-stories";
 import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -48,7 +48,12 @@ function parseStakes(s: string): number {
 function Discovery() {
   const [filter, setFilter] = useState<FilterId>("all");
   const [tag, setTag] = useState<StoryTag | "any">("any");
+  const [mounted, setMounted] = useState(false);
   const { following, user, openIntro } = useFsUi();
+
+  // closesAt is derived from Date.now() in mock data → different per SSR/client.
+  // Defer rail rendering until after mount to avoid hydration mismatches.
+  useEffect(() => setMounted(true), []);
 
   const base = useMemo(() => {
     let list = stories;
@@ -76,7 +81,7 @@ function Discovery() {
     return stories.filter((s) => following.includes(s.author)).slice(0, 4);
   }, [user, following]);
 
-  const showRails = filter === "all" && tag === "any";
+  const showRails = mounted && filter === "all" && tag === "any";
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
