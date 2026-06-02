@@ -77,13 +77,9 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   const fetchSocial = useServerFn(getSocialFn);
   const flipFollow = useServerFn(toggleFollowFn);
 
-  // Hydrate local non-auth state from localStorage
+  // Hydrate notifications from localStorage (still client-side for now)
   useEffect(() => {
     if (typeof window === "undefined") return;
-    try {
-      const raw = localStorage.getItem(FOLLOW_KEY);
-      if (raw) setFollowing(JSON.parse(raw));
-    } catch { /* noop */ }
     try {
       const raw = localStorage.getItem(NOTIFS_KEY);
       if (raw) setNotifs(JSON.parse(raw));
