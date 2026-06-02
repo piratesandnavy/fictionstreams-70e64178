@@ -272,31 +272,32 @@ function Rail({
         {label}
       </div>
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1">
-        {items.map((s) => (
-          <Link
-            key={s.id}
-            to="/s/$storyId"
-            params={{ storyId: s.id }}
-            className="shrink-0 w-[180px] group"
-          >
-            <div className={cn("aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-2", s.gradient)}>
-              <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 via-transparent to-transparent" />
-              {s.closesAt && s.status !== "ended" && (
-                <div className="absolute top-2 left-2">
-                  <CountdownPill closesAt={s.closesAt} variant="chip" />
-                </div>
-              )}
-              <div className="absolute bottom-2 left-2 right-2">
-                <div className="font-serif text-[15px] leading-tight lowercase text-background line-clamp-2 group-hover:opacity-90 transition-opacity">
-                  {s.title}
+        {items.map((s) => {
+          const readerTarget = (s.canonical?.length ?? 0) > 0 && s.status !== "upcoming";
+          const linkProps = readerTarget
+            ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
+            : { to: "/s/$storyId" as const, params: { storyId: s.id } };
+          return (
+            <Link key={s.id} {...linkProps} className="shrink-0 w-[180px] group">
+              <div className={cn("aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-2", s.gradient)}>
+                <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 via-transparent to-transparent" />
+                {s.closesAt && s.status !== "ended" && (
+                  <div className="absolute top-2 left-2">
+                    <CountdownPill closesAt={s.closesAt} variant="chip" />
+                  </div>
+                )}
+                <div className="absolute bottom-2 left-2 right-2">
+                  <div className="font-serif text-[15px] leading-tight lowercase text-background line-clamp-2 group-hover:opacity-90 transition-opacity">
+                    {s.title}
+                  </div>
                 </div>
               </div>
-            </div>
-            <p className="text-[10px] text-foreground/45 lowercase line-clamp-2 leading-snug">
-              {s.tagline}
-            </p>
-          </Link>
-        ))}
+              <p className="text-[10px] text-foreground/45 lowercase line-clamp-2 leading-snug">
+                {s.tagline}
+              </p>
+            </Link>
+          );
+        })}
       </div>
     </section>
   );
