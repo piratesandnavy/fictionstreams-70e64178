@@ -39,7 +39,7 @@ type FsUi = {
 };
 
 const Ctx = createContext<FsUi | null>(null);
-const FOLLOW_KEY = "fs_following";
+
 const NOTIFS_KEY = "fs_notifs_v1";
 const PENDING_PROFILE_KEY = "fs_pending_profile";
 
