@@ -106,7 +106,7 @@ export function WalletDrawer() {
     const win = Math.random() < 0.7;
     settleRound(row.storyId, win ? row.branchId : `__other_${Date.now()}`);
     addNotification({
-      type: win ? "branch_won" : "branch_lost",
+      type: win ? "stake_won" : "stake_lost",
       storyId: row.storyId,
       text: win
         ? `your stake on a beat won. +${row.amount * 2} ★ returned.`
