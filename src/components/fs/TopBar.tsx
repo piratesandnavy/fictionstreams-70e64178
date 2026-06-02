@@ -16,12 +16,14 @@ export function TopBar({
   onSeasonChange,
   onAdvanceTime,
   readHref,
+  story,
 }: {
   storyId: string;
   activeSeasonId: string;
   onSeasonChange: (id: string) => void;
   onAdvanceTime?: () => void;
   readHref?: boolean;
+  story?: Story;
 }) {
   const { openWallet, openSignIn, user } = useFsUi();
   const { balance } = useWallet();
@@ -38,8 +40,9 @@ export function TopBar({
           >
             <ChevronLeft className="size-4" />
           </Link>
-          <SeasonSwitcher activeId={activeSeasonId} onChange={onSeasonChange} />
+          <SeasonSwitcher activeId={activeSeasonId} onChange={onSeasonChange} story={story} />
         </div>
+
         <div className="flex items-center justify-end gap-1">
           {readHref && (
             <Link
