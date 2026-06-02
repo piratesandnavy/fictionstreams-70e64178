@@ -1,13 +1,16 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { getStory } from "@/lib/mock-stories";
+import { getStory, stories } from "@/lib/mock-stories";
 import type { Branch } from "@/lib/mock-story";
-import { ChevronLeft, ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw } from "lucide-react";
+import { ChevronLeft, ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useShortcuts } from "@/lib/use-shortcuts";
 import { useBookmark } from "@/lib/use-bookmark";
 
 export const Route = createFileRoute("/s/$storyId/read")({
+  validateSearch: (search: Record<string, unknown>): { beat?: string } => ({
+    beat: typeof search.beat === "string" ? search.beat : undefined,
+  }),
   loader: ({ params }) => {
     const story = getStory(params.storyId);
     if (!story) throw notFound();
