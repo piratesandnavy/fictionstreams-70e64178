@@ -70,7 +70,7 @@ function Discovery() {
   useEffect(() => setMounted(true), []);
 
   const base = useMemo(() => {
-    let list = stories;
+    let list = stories ?? [];
     if (filter === "following") list = list.filter((s) => following.includes(s.author));
     else if (filter !== "all") list = list.filter((s) => s.status === filter);
     if (tag !== "any") list = list.filter((s) => s.tags.includes(tag));
@@ -80,19 +80,19 @@ function Discovery() {
   // rails
   const closingSoon = useMemo(
     () =>
-      [...stories]
+      [...(stories ?? [])]
         .filter((s) => s.closesAt && s.status !== "ended")
         .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime())
         .slice(0, 4),
     [stories],
   );
   const trending = useMemo(
-    () => [...stories].sort((a, b) => parseStakes(b.stakes) - parseStakes(a.stakes)).slice(0, 4),
+    () => [...(stories ?? [])].sort((a, b) => parseStakes(b.stakes) - parseStakes(a.stakes)).slice(0, 4),
     [stories],
   );
   const forYou = useMemo(() => {
     if (!user || following.length === 0) return [];
-    return stories.filter((s) => following.includes(s.author)).slice(0, 4);
+    return (stories ?? []).filter((s) => following.includes(s.author)).slice(0, 4);
   }, [user, following, stories]);
 
   const showRails = mounted && filter === "all" && tag === "any";
