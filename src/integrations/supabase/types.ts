@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      author_follows: {
+        Row: {
+          author_id: string
+          created_at: string
+          follower_id: string
+        }
+        Insert: {
+          author_id: string
+          created_at?: string
+          follower_id: string
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          follower_id?: string
+        }
+        Relationships: []
+      }
       branch_notes: {
         Row: {
           author_id: string
