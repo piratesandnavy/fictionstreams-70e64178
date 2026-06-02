@@ -369,7 +369,50 @@ function ReaderRoute() {
                 </p>
               </div>
 
-              <div className="pt-10 text-center">
+              {/* next-story continuity card */}
+              {nextStory && (
+                <div className="pt-10">
+                  <div className="text-[10px] tracking-[0.3em] uppercase text-foreground/35 text-center mb-3">
+                    keep reading
+                  </div>
+                  <Link
+                    to="/s/$storyId/read"
+                    params={{ storyId: nextStory.id }}
+                    search={{ beat: undefined }}
+                    className="block group rounded-2xl overflow-hidden ring-1 ring-foreground/10 hover:ring-foreground/30 transition-all bg-foreground/[0.02]"
+                  >
+                    <div className="flex items-stretch gap-3">
+                      <div className="w-24 shrink-0 relative">
+                        <img
+                          src={nextStory.cover}
+                          alt=""
+                          className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0 py-3 pr-3">
+                        <div className="text-[10px] text-foreground/40 lowercase">
+                          {nextStory.status === "ending-soon"
+                            ? "closing soon · jump in"
+                            : nextStory.status === "live"
+                              ? "live now"
+                              : "new"}
+                        </div>
+                        <div className="font-serif text-lg lowercase leading-tight mt-0.5 line-clamp-1">
+                          {nextStory.title}
+                        </div>
+                        <div className="text-[11px] text-foreground/55 lowercase line-clamp-2 leading-snug mt-1">
+                          {nextStory.tagline}
+                        </div>
+                      </div>
+                      <div className="flex items-center pr-4 text-foreground/40 group-hover:text-foreground transition-colors">
+                        <ArrowRight className="size-4" />
+                      </div>
+                    </div>
+                  </Link>
+                </div>
+              )}
+
+              <div className="pt-8 text-center">
                 <Link
                   to="/s/$storyId"
                   params={{ storyId: story.id }}
