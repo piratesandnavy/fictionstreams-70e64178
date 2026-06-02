@@ -108,3 +108,15 @@
   50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--accent) 0%, transparent); }
 }
 .animate-urgent-ring { animation: urgent-ring 1.8s ease-in-out infinite; }
+
+@keyframes settlement-sweep {
+  0% { transform: translateX(-100%); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+
+@keyframes settlement-float {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-18px); opacity: 0; }
+}
