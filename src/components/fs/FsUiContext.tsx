@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback, type React
 import { notifications as initialNotifications, type Notification } from "@/lib/mock-notifications";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile, upsertMyProfile } from "@/lib/profile.functions";
+import { getSocialFn, toggleFollowFn } from "@/lib/social.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
