@@ -14,6 +14,248 @@ export type Database = {
   }
   public: {
     Tables: {
+      branch_notes: {
+        Row: {
+          author_id: string
+          branch_id: string
+          created_at: string
+          id: string
+          parent_note_id: string | null
+          text: string
+        }
+        Insert: {
+          author_id: string
+          branch_id: string
+          created_at?: string
+          id?: string
+          parent_note_id?: string | null
+          text: string
+        }
+        Update: {
+          author_id?: string
+          branch_id?: string
+          created_at?: string
+          id?: string
+          parent_note_id?: string | null
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_notes_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branch_notes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branch_notes_parent_note_id_fkey"
+            columns: ["parent_note_id"]
+            isOneToOne: false
+            referencedRelation: "branch_notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branch_reactions: {
+        Row: {
+          branch_id: string
+          created_at: string
+          id: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          branch_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_reactions_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branch_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branches: {
+        Row: {
+          author_id: string
+          beat: string | null
+          created_at: string
+          id: string
+          is_canon: boolean
+          is_proposal: boolean
+          ord: number
+          parent_branch_id: string | null
+          season_id: string | null
+          story_id: string
+          text: string
+          trending: boolean
+          vote_pct: number
+          weight: Database["public"]["Enums"]["branch_weight"]
+        }
+        Insert: {
+          author_id: string
+          beat?: string | null
+          created_at?: string
+          id: string
+          is_canon?: boolean
+          is_proposal?: boolean
+          ord?: number
+          parent_branch_id?: string | null
+          season_id?: string | null
+          story_id: string
+          text: string
+          trending?: boolean
+          vote_pct?: number
+          weight?: Database["public"]["Enums"]["branch_weight"]
+        }
+        Update: {
+          author_id?: string
+          beat?: string | null
+          created_at?: string
+          id?: string
+          is_canon?: boolean
+          is_proposal?: boolean
+          ord?: number
+          parent_branch_id?: string | null
+          season_id?: string | null
+          story_id?: string
+          text?: string
+          trending?: boolean
+          vote_pct?: number
+          weight?: Database["public"]["Enums"]["branch_weight"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branches_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branches_parent_branch_id_fkey"
+            columns: ["parent_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branches_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branches_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          story_id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_id: string
+          story_id: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          story_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["notification_kind"]
+          payload: Json
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["notification_kind"]
+          payload?: Json
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["notification_kind"]
+          payload?: Json
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           bio: string | null
@@ -41,6 +283,158 @@ export type Database = {
         }
         Relationships: []
       }
+      seasons: {
+        Row: {
+          created_at: string
+          id: string
+          number: string
+          ord: number
+          status: Database["public"]["Enums"]["season_status"]
+          story_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          number: string
+          ord?: number
+          status?: Database["public"]["Enums"]["season_status"]
+          story_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          number?: string
+          ord?: number
+          status?: Database["public"]["Enums"]["season_status"]
+          story_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seasons_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stakes: {
+        Row: {
+          amount: number
+          branch_id: string
+          created_at: string
+          id: string
+          payout: number | null
+          settled_at: string | null
+          status: Database["public"]["Enums"]["stake_status"]
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          branch_id: string
+          created_at?: string
+          id?: string
+          payout?: number | null
+          settled_at?: string | null
+          status?: Database["public"]["Enums"]["stake_status"]
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          branch_id?: string
+          created_at?: string
+          id?: string
+          payout?: number | null
+          settled_at?: string | null
+          status?: Database["public"]["Enums"]["stake_status"]
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stakes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stakes_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stakes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stories: {
+        Row: {
+          author_id: string
+          closes_at: string | null
+          cover_url: string | null
+          created_at: string
+          gradient: string
+          id: string
+          seasons_count: number
+          status: Database["public"]["Enums"]["story_status"]
+          synopsis: string | null
+          tagline: string
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          author_id: string
+          closes_at?: string | null
+          cover_url?: string | null
+          created_at?: string
+          gradient?: string
+          id: string
+          seasons_count?: number
+          status?: Database["public"]["Enums"]["story_status"]
+          synopsis?: string | null
+          tagline: string
+          tags?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          closes_at?: string | null
+          cover_url?: string | null
+          created_at?: string
+          gradient?: string
+          id?: string
+          seasons_count?: number
+          status?: Database["public"]["Enums"]["story_status"]
+          synopsis?: string | null
+          tagline?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stories_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -62,6 +456,41 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_balances: {
+        Row: {
+          available: number
+          pending: number
+          total_lost: number
+          total_won: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          available?: number
+          pending?: number
+          total_lost?: number
+          total_won?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          available?: number
+          pending?: number
+          total_lost?: number
+          total_won?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_balances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -77,6 +506,19 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
+      branch_weight: "high" | "mid" | "low"
+      notification_kind:
+        | "round_settled"
+        | "branch_canon"
+        | "stake_won"
+        | "stake_lost"
+        | "reply"
+        | "reaction"
+        | "follow"
+        | "system"
+      season_status: "upcoming" | "live" | "ended"
+      stake_status: "pending" | "won" | "lost" | "refunded"
+      story_status: "upcoming" | "new" | "live" | "ending-soon" | "ended"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -205,6 +647,20 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "moderator", "user"],
+      branch_weight: ["high", "mid", "low"],
+      notification_kind: [
+        "round_settled",
+        "branch_canon",
+        "stake_won",
+        "stake_lost",
+        "reply",
+        "reaction",
+        "follow",
+        "system",
+      ],
+      season_status: ["upcoming", "live", "ended"],
+      stake_status: ["pending", "won", "lost", "refunded"],
+      story_status: ["upcoming", "new", "live", "ending-soon", "ended"],
     },
   },
 } as const
