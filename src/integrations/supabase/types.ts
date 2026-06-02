@@ -383,11 +383,13 @@ export type Database = {
         Row: {
           author_id: string
           closes_at: string | null
+          contributors_count: number
           cover_url: string | null
           created_at: string
           gradient: string
           id: string
           seasons_count: number
+          stakes_display: string
           status: Database["public"]["Enums"]["story_status"]
           synopsis: string | null
           tagline: string
@@ -398,11 +400,13 @@ export type Database = {
         Insert: {
           author_id: string
           closes_at?: string | null
+          contributors_count?: number
           cover_url?: string | null
           created_at?: string
           gradient?: string
           id: string
           seasons_count?: number
+          stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
           synopsis?: string | null
           tagline: string
@@ -413,11 +417,13 @@ export type Database = {
         Update: {
           author_id?: string
           closes_at?: string | null
+          contributors_count?: number
           cover_url?: string | null
           created_at?: string
           gradient?: string
           id?: string
           seasons_count?: number
+          stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
           synopsis?: string | null
           tagline?: string
