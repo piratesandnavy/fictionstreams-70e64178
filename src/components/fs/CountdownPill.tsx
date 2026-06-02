@@ -7,10 +7,56 @@ export function CountdownPill({
   className,
 }: {
   closesAt: string;
-  variant?: "inline" | "chip" | "loud";
+  variant?: "inline" | "chip" | "loud" | "urgent";
   className?: string;
 }) {
   const c = useCountdown(closesAt);
+
+  if (variant === "urgent") {
+    if (c.phase === "pending") return null;
+    if (c.phase === "closed") {
+      return (
+        <span
+          className={cn(
+            "inline-flex items-center px-2 py-0.5 rounded-full text-[10px] lowercase bg-foreground/50 text-background/90 backdrop-blur-sm",
+            className,
+          )}
+        >
+          round closed
+        </span>
+      );
+    }
+    const urgent = c.phase === "closing-soon";
+    return (
+      <span
+        className={cn(
+          "inline-flex flex-col items-center leading-none rounded-md backdrop-blur-sm tabular-nums",
+          urgent
+            ? "bg-accent text-accent-foreground px-2 py-1 animate-urgent-pulse shadow-[0_0_0_3px_color-mix(in_oklab,var(--accent)_30%,transparent)]"
+            : "bg-foreground/55 text-background px-1.5 py-0.5",
+          className,
+        )}
+      >
+        <span
+          className={cn(
+            "uppercase tracking-[0.12em] font-medium",
+            urgent ? "text-[8px] opacity-90" : "text-[8px] opacity-70",
+          )}
+        >
+          {urgent ? "closing" : "closes in"}
+        </span>
+        <span
+          className={cn(
+            "flex items-center gap-1 font-semibold",
+            urgent ? "text-[13px] mt-0.5" : "text-[11px]",
+          )}
+        >
+          {urgent && <span className="size-1.5 rounded-full bg-accent-foreground animate-pulse" />}
+          {c.label}
+        </span>
+      </span>
+    );
+  }
 
   if (c.phase === "pending") {
     if (variant === "chip") {
