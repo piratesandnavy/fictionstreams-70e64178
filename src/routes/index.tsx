@@ -1,11 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo, useEffect } from "react";
-import { stories, type StoryTag, type Story } from "@/lib/mock-stories";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { type StoryTag, type Story } from "@/lib/mock-stories";
+import { listStoriesFn } from "@/lib/stories.functions";
 import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle, PenSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
 import { useBookmark } from "@/lib/use-bookmark";
+
+const storiesQueryOptions = queryOptions({
+  queryKey: ["stories"],
+  queryFn: () => listStoriesFn(),
+});
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -16,7 +23,13 @@ export const Route = createFileRoute("/")({
       { property: "og:description", content: "collaborative micro-fiction. propose the next beat. vote on what becomes canon." },
     ],
   }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(storiesQueryOptions),
   component: Discovery,
+  errorComponent: ({ error }) => (
+    <div className="min-h-screen flex items-center justify-center px-6 text-center">
+      <p className="text-sm text-foreground/60 lowercase">couldn't load stories: {error.message}</p>
+    </div>
+  ),
 });
 
 const FILTERS = [
@@ -46,12 +59,13 @@ function parseStakes(s: string): number {
 }
 
 function Discovery() {
+  const { data: stories } = useSuspenseQuery(storiesQueryOptions);
   const [filter, setFilter] = useState<FilterId>("all");
   const [tag, setTag] = useState<StoryTag | "any">("any");
   const [mounted, setMounted] = useState(false);
   const { following, user, openIntro } = useFsUi();
 
-  // closesAt is derived from Date.now() in mock data → different per SSR/client.
+  // closesAt is now() + offset in DB → can drift across SSR/client.
   // Defer rail rendering until after mount to avoid hydration mismatches.
   useEffect(() => setMounted(true), []);
 
@@ -61,7 +75,7 @@ function Discovery() {
     else if (filter !== "all") list = list.filter((s) => s.status === filter);
     if (tag !== "any") list = list.filter((s) => s.tags.includes(tag));
     return list;
-  }, [filter, tag, following]);
+  }, [filter, tag, following, stories]);
 
   // rails
   const closingSoon = useMemo(
@@ -70,16 +84,16 @@ function Discovery() {
         .filter((s) => s.closesAt && s.status !== "ended")
         .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime())
         .slice(0, 4),
-    [],
+    [stories],
   );
   const trending = useMemo(
     () => [...stories].sort((a, b) => parseStakes(b.stakes) - parseStakes(a.stakes)).slice(0, 4),
-    [],
+    [stories],
   );
   const forYou = useMemo(() => {
     if (!user || following.length === 0) return [];
     return stories.filter((s) => following.includes(s.author)).slice(0, 4);
-  }, [user, following]);
+  }, [user, following, stories]);
 
   const showRails = mounted && filter === "all" && tag === "any";
 
