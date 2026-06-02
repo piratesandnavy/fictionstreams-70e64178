@@ -1,5 +1,7 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
+import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { TopBar } from "@/components/fs/TopBar";
 import { ContributorsRail } from "@/components/fs/ContributorsRail";
 import { CanonicalBranch } from "@/components/fs/CanonicalBranch";
@@ -13,10 +15,17 @@ import { YourPosition } from "@/components/fs/YourPosition";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useLocalState } from "@/lib/use-local-state";
 import { useWallet } from "@/lib/use-wallet";
-import { getStory } from "@/lib/mock-stories";
-import { proposalPool, type Branch, type Proposal } from "@/lib/mock-story";
+import { getStoryFn } from "@/lib/stories.functions";
+import { proposeBranchFn, markCanonFn } from "@/lib/story.functions";
+import type { Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
+import { toast } from "sonner";
 
+const storyQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["story", id],
+    queryFn: () => getStoryFn({ data: { id } }),
+  });
 
 type StorySearch = { beat?: string };
 
@@ -24,18 +33,20 @@ export const Route = createFileRoute("/s/$storyId")({
   validateSearch: (search: Record<string, unknown>): StorySearch => ({
     beat: typeof search.beat === "string" ? search.beat : undefined,
   }),
-  loader: ({ params }) => {
-    const story = getStory(params.storyId);
+  loader: async ({ params, context }) => {
+    const story = await context.queryClient.ensureQueryData(storyQuery(params.storyId));
     if (!story) throw notFound();
-    return { story };
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: `${loaderData?.story.title ?? "story"} — fictionstreams` },
-      { name: "description", content: loaderData?.story.tagline ?? "" },
-    ],
+  head: () => ({
+    meta: [{ title: "story — fictionstreams" }],
   }),
   component: StoryRoute,
+  errorComponent: ({ error }) => (
+    <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
+      <p className="font-serif text-2xl lowercase">couldn't load story.</p>
+      <p className="mt-2 text-[12px] text-foreground/50">{error.message}</p>
+    </div>
+  ),
   notFoundComponent: () => (
     <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
       <p className="font-serif text-2xl lowercase">story not found.</p>
@@ -47,16 +58,35 @@ export const Route = createFileRoute("/s/$storyId")({
 });
 
 function StoryRoute() {
-  const { story } = Route.useLoaderData();
+  const { storyId } = Route.useParams();
   const { beat } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { user, addNotification } = useFsUi();
-  const { settleRound, stake: stakeLedger } = useWallet();
-  const [activeSeasonId, setActiveSeasonId] = useState("s01");
-  const [canonical, setCanonical] = useState<Branch[]>(story.canonical ?? []);
+  const qc = useQueryClient();
+  const { stake: stakeLedger } = useWallet();
 
-  const [proposals, setProposals] = useState<Proposal[]>(story.proposals ?? []);
-  const [poolIdx, setPoolIdx] = useState(0);
+  const { data: story } = useSuspenseQuery(storyQuery(storyId));
+  if (!story) throw notFound();
+
+  const propose = useServerFn(proposeBranchFn);
+  const markCanon = useServerFn(markCanonFn);
+
+  const proposeMut = useMutation({
+    mutationFn: (input: { text: string; beat?: string; parentBranchId?: string }) =>
+      propose({ data: { storyId, ...input } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["story", storyId] }),
+  });
+  const canonMut = useMutation({
+    mutationFn: (winnerBranchId: string) =>
+      markCanon({ data: { storyId, winnerBranchId } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["story", storyId] });
+      qc.invalidateQueries({ queryKey: ["wallet"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const [activeSeasonId, setActiveSeasonId] = useState("s01");
   const [composerOpen, setComposerOpen] = useState(false);
   const [pinnedBeat, setPinnedBeat] = useLocalState<string | undefined>(
     `fs_pinned_${story.id}`,
@@ -68,6 +98,8 @@ function StoryRoute() {
   );
   const pendingRef = useRef<HTMLDivElement | null>(null);
 
+  const canonical = story.canonical ?? [];
+  const proposals = story.proposals ?? [];
   const parent = canonical[canonical.length - 1];
   const hasContent = canonical.length > 0;
   const isUpcoming = activeSeasonId !== "s01";
@@ -85,61 +117,36 @@ function StoryRoute() {
     const winner = forceWinnerId
       ? proposals.find((p) => p.id === forceWinnerId) ?? sorted[0]
       : sorted[0];
-    const losers = sorted.filter((p) => p.id !== winner.id);
-
-    const newBranch: Branch = {
-      id: `c-${Date.now()}`,
-      text: winner.text,
-      author: winner.author,
-      stakes: `${(winner.votePct * 0.1).toFixed(1)}k`,
-      weight: "low",
-      beat: winner.beat,
-      reactions: { chills: 0, gasp: 0, perfect: 0, dark: 0 },
-      alternates: losers.map((l) => ({
-        id: `${l.id}-alt`,
-        text: l.text,
-        author: l.author,
-        votePct: l.votePct,
-      })),
-    };
-
-    setCanonical((prev) => [...prev, newBranch]);
-    settleRound(story.id, winner.id);
-
-    addNotification({
-      type: "round_settled",
-      storyId: story.id,
-      text: `round settled on *${story.title}*. *${winner.author}*'s beat is canon.`,
+    canonMut.mutate(winner.id, {
+      onSuccess: () => {
+        addNotification({
+          type: "round_settled",
+          storyId: story.id,
+          text: `round settled on *${story.title}*. *${winner.author}*'s beat is canon.`,
+        });
+        setRoundClosed(false);
+      },
     });
-    if (user && user.handle === winner.author) {
-      addNotification({
-        type: "branch_won",
-        storyId: story.id,
-        text: `your branch won the round on *${story.title}*.`,
-      });
-    }
-
-    const next: Proposal[] = [];
-    for (let i = 0; i < 3; i++) {
-      const p = proposalPool[(poolIdx + i) % proposalPool.length];
-      next.push({ ...p, id: `${p.id}-${Date.now()}-${i}`, votePct: p.votePct });
-    }
-    setProposals(next);
-    setPoolIdx((i) => i + 3);
-    setRoundClosed(false);
   };
 
-
   const onProposalSubmit = (p: Proposal, stakeAmount: number) => {
-    setProposals((prev) => [p, ...prev]);
-    if (user && stakeAmount > 0) {
-      stakeLedger({ storyId: story.id, branchId: p.id, beatText: p.text, amount: stakeAmount });
-      addNotification({
-        type: "stake_placed",
-        storyId: story.id,
-        text: `staked ${stakeAmount} ★ on your own beat in *${story.title}*.`,
-      });
-    }
+    if (!user) return;
+    proposeMut.mutate(
+      { text: p.text, beat: p.beat, parentBranchId: parent?.id },
+      {
+        onSuccess: (res) => {
+          if (stakeAmount > 0) {
+            stakeLedger({ storyId: story.id, branchId: res.id, beatText: p.text, amount: stakeAmount });
+            addNotification({
+              type: "stake_placed",
+              storyId: story.id,
+              text: `staked ${stakeAmount} ★ on your own beat in *${story.title}*.`,
+            });
+          }
+        },
+        onError: (e: Error) => toast.error(e.message),
+      },
+    );
   };
 
   if (!hasContent && !isUpcoming) {
@@ -150,7 +157,7 @@ function StoryRoute() {
           <StoryHeader story={story} />
           <p className="font-serif text-sm text-foreground/55 italic mt-8 leading-relaxed">"{story.currentBeat}"</p>
           <div className="text-[12px] text-foreground/45 lowercase pt-6">
-            this story isn't open for live contributions in the prototype.
+            this story isn't open for live contributions yet.
           </div>
         </main>
       </div>
@@ -167,7 +174,6 @@ function StoryRoute() {
         readHref
         story={story}
       />
-
 
       {beatTag && (
         <div className="max-w-[480px] mx-auto px-6">
@@ -215,8 +221,6 @@ function StoryRoute() {
 
                 <YourPosition storyId={story.id} />
 
-
-
                 {pinnedBeat && (
                   <p className="text-[11px] text-foreground/45 lowercase italic">
                     next round pinned to {pinnedBeat}.
@@ -237,7 +241,6 @@ function StoryRoute() {
                       closed={roundClosed}
                     />
                   ))
-
                 )}
 
                 {!roundClosed && parent && (
