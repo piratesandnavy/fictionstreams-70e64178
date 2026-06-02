@@ -1,5 +1,6 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { getStory, stories } from "@/lib/mock-stories";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
 import { ChevronLeft, ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -7,28 +8,52 @@ import { cn } from "@/lib/utils";
 import { useShortcuts } from "@/lib/use-shortcuts";
 import { useBookmark } from "@/lib/use-bookmark";
 
+const storyQueryOptions = (id: string) =>
+  queryOptions({
+    queryKey: ["story", id],
+    queryFn: () => getStoryFn({ data: { id } }),
+  });
+
+const storiesListQueryOptions = queryOptions({
+  queryKey: ["stories"],
+  queryFn: () => listStoriesFn(),
+});
+
 export const Route = createFileRoute("/s/$storyId/read")({
   validateSearch: (search: Record<string, unknown>): { beat?: string } => ({
     beat: typeof search.beat === "string" ? search.beat : undefined,
   }),
-  loader: ({ params }) => {
-    const story = getStory(params.storyId);
+  loader: async ({ params, context }) => {
+    const story = await context.queryClient.ensureQueryData(storyQueryOptions(params.storyId));
     if (!story) throw notFound();
-    return { story };
+    context.queryClient.ensureQueryData(storiesListQueryOptions);
   },
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: `read: ${loaderData?.story.title ?? "story"}` },
-      { name: "description", content: loaderData?.story.tagline ?? "" },
-    ],
+  head: () => ({
+    meta: [{ title: "read — fictionstreams" }],
   }),
   component: ReaderRoute,
+  errorComponent: ({ error }) => (
+    <div className="min-h-screen flex items-center justify-center px-6 text-center">
+      <p className="text-sm text-foreground/60 lowercase">couldn't load story: {error.message}</p>
+    </div>
+  ),
+  notFoundComponent: () => (
+    <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
+      <p className="font-serif text-2xl lowercase">story not found.</p>
+      <Link to="/" className="mt-4 text-[12px] text-foreground/50 hover:text-foreground lowercase">
+        back to discovery →
+      </Link>
+    </div>
+  ),
 });
 
 type GateChoice = "resume" | "start" | "latest";
 
 function ReaderRoute() {
-  const { story } = Route.useLoaderData();
+  const { storyId } = Route.useParams();
+  const { data: storyMaybe } = useSuspenseQuery(storyQueryOptions(storyId));
+  const { data: stories } = useSuspenseQuery(storiesListQueryOptions);
+  const story = storyMaybe!;
   const { beat: deepLinkBeat } = Route.useSearch();
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
@@ -46,7 +71,7 @@ function ReaderRoute() {
         (s.canonical?.length ?? 0) > 0,
     );
     return candidates[0] ?? stories.find((s) => s.id !== story.id && (s.canonical?.length ?? 0) > 0);
-  }, [story.id]);
+  }, [story.id, stories]);
 
   const [revealed, setRevealed] = useState<string | null>(deepLinkBeat ?? null);
   const [ready, setReady] = useState(false);
