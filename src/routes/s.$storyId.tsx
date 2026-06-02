@@ -138,7 +138,7 @@ function StoryRoute() {
           if (stakeAmount > 0) {
             stakeLedger({ storyId: story.id, branchId: res.id, beatText: p.text, amount: stakeAmount });
             addNotification({
-              type: "stake_placed",
+              type: "system",
               storyId: story.id,
               text: `staked ${stakeAmount} ★ on your own beat in *${story.title}*.`,
             });

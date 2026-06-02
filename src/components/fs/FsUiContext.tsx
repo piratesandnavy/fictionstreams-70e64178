@@ -1,8 +1,15 @@
 import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
-import { notifications as initialNotifications, type Notification } from "@/lib/mock-notifications";
+import type { Notification, NotificationType } from "@/lib/mock-notifications";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile, upsertMyProfile } from "@/lib/profile.functions";
-import { getSocialFn, toggleFollowFn } from "@/lib/social.functions";
+import {
+  getSocialFn,
+  toggleFollowFn,
+  addNotificationFn,
+  markAllReadFn,
+  type NotificationKind,
+  type SocialState,
+} from "@/lib/social.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 
@@ -17,7 +24,6 @@ type FsUi = {
   closeWallet: () => void;
   user: User;
   authReady: boolean;
-  /** Update handle + hue. If signed in, persists to the profile; otherwise saves a pending choice that's applied right after sign-in. */
   signIn: (handle: string, hue: string) => void;
   signOut: () => void;
   signInOpen: boolean;
@@ -40,7 +46,6 @@ type FsUi = {
 
 const Ctx = createContext<FsUi | null>(null);
 
-const NOTIFS_KEY = "fs_notifs_v1";
 const PENDING_PROFILE_KEY = "fs_pending_profile";
 
 type PendingProfile = { handle?: string; hue?: string };
@@ -61,13 +66,60 @@ function writePending(p: PendingProfile) {
   else localStorage.setItem(PENDING_PROFILE_KEY, JSON.stringify(p));
 }
 
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const d = Math.floor(h / 24);
+  if (d === 1) return "yesterday";
+  if (d < 7) return `${d}d ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+const KIND_TO_TYPE: Record<NotificationKind, NotificationType> = {
+  branch_canon: "branch_canon",
+  follow: "follow",
+  reaction: "reaction",
+  reply: "reply",
+  round_settled: "round_settled",
+  stake_lost: "stake_lost",
+  stake_won: "stake_won",
+  system: "system",
+};
+
+const TYPE_TO_KIND: Record<NotificationType, NotificationKind> = {
+  branch_canon: "branch_canon",
+  follow: "follow",
+  reaction: "reaction",
+  reply: "reply",
+  round_settled: "round_settled",
+  stake_lost: "stake_lost",
+  stake_won: "stake_won",
+  system: "system",
+};
+
+function mapSocial(social: SocialState): Notification[] {
+  return social.notifications.map((n) => ({
+    id: n.id,
+    type: KIND_TO_TYPE[n.kind] ?? "system",
+    actor: n.actor ?? undefined,
+    storyId: n.storyId ?? undefined,
+    text: n.body ?? n.title,
+    when: timeAgo(n.createdAt),
+    unread: !n.readAt,
+  }));
+}
+
 export function FsUiProvider({ children }: { children: ReactNode }) {
   const [authorHandle, setAuthorHandle] = useState<string | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
   const [user, setUser] = useState<User>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [notifs, setNotifs] = useState<Notification[]>(initialNotifications);
+  const [notifs, setNotifs] = useState<Notification[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
   const [keymapOpen, setKeymapOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
@@ -76,15 +128,8 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   const upsertProfile = useServerFn(upsertMyProfile);
   const fetchSocial = useServerFn(getSocialFn);
   const flipFollow = useServerFn(toggleFollowFn);
-
-  // Hydrate notifications from localStorage (still client-side for now)
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const raw = localStorage.getItem(NOTIFS_KEY);
-      if (raw) setNotifs(JSON.parse(raw));
-    } catch { /* noop */ }
-  }, []);
+  const pushNotif = useServerFn(addNotificationFn);
+  const markRead = useServerFn(markAllReadFn);
 
   // Hydrate user from Supabase session + listen for changes.
   useEffect(() => {
@@ -92,7 +137,6 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
 
     const loadProfile = async (sessionUserId: string, fallbackHandle: string | null) => {
       try {
-        // Apply any pending intro choice first.
         const pending = readPending();
         if (pending.handle || pending.hue) {
           try {
@@ -113,10 +157,12 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         } else {
           setUser({ id: sessionUserId, handle: fallbackHandle ?? "@you", hue: "bg-amber-200" });
         }
-        // Load follows from DB.
         try {
           const social = await fetchSocial();
-          if (mounted) setFollowing(social.follows.map((f) => f.handle));
+          if (mounted) {
+            setFollowing(social.follows.map((f) => f.handle));
+            setNotifs(mapSocial(social));
+          }
         } catch (e) {
           console.warn("loadSocial failed", e);
         }
@@ -143,6 +189,8 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         );
       } else {
         setUser(null);
+        setNotifs([]);
+        setFollowing([]);
       }
     });
 
@@ -153,27 +201,16 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const persistNotifs = (next: Notification[]) => {
-    setNotifs(next);
-    if (typeof window !== "undefined") localStorage.setItem(NOTIFS_KEY, JSON.stringify(next));
-  };
-
   const signIn = useCallback(
     (handle: string, hue: string) => {
       const cleanHandle = handle.startsWith("@") ? handle : `@${handle}`;
-      // Optimistic local update so intro UI feels instant.
-      setUser((prev) =>
-        prev
-          ? { ...prev, handle: cleanHandle, hue }
-          : prev,
-      );
+      setUser((prev) => (prev ? { ...prev, handle: cleanHandle, hue } : prev));
       if (user) {
         upsertProfile({ data: { handle: cleanHandle, hue } }).catch((e) => {
           console.warn("upsertProfile failed", e);
           toast.error(e instanceof Error ? e.message : "couldn't save your handle");
         });
       } else {
-        // Not signed in yet — remember for after sign-up.
         writePending({ handle: cleanHandle, hue });
       }
     },
@@ -184,6 +221,7 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
     setUser(null);
     setFollowing([]);
+    setNotifs([]);
   }, []);
 
   const isFollowing = useCallback((handle: string) => following.includes(handle), [following]);
@@ -194,59 +232,57 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         return;
       }
       const willFollow = !following.includes(handle);
-      // Optimistic.
       setFollowing((prev) => (willFollow ? [...prev, handle] : prev.filter((h) => h !== handle)));
-      flipFollow({ data: { handle } }).then((res) => {
-        // Reconcile: server is source of truth.
-        setFollowing((prev) => {
-          const exists = prev.includes(res.handle);
-          if (res.following && !exists) return [...prev, res.handle];
-          if (!res.following && exists) return prev.filter((h) => h !== res.handle);
-          return prev;
-        });
-        if (res.following) {
-          const n: Notification = {
-            id: `nf-${Date.now()}`,
-            type: "author_followed",
-            actor: handle,
-            text: `you started backing *${handle}*.`,
-            when: "just now",
-            unread: true,
-          };
-          setNotifs((prev) => {
-            const next = [n, ...prev].slice(0, 30);
-            if (typeof window !== "undefined") localStorage.setItem(NOTIFS_KEY, JSON.stringify(next));
-            return next;
+      flipFollow({ data: { handle } })
+        .then((res) => {
+          setFollowing((prev) => {
+            const exists = prev.includes(res.handle);
+            if (res.following && !exists) return [...prev, res.handle];
+            if (!res.following && exists) return prev.filter((h) => h !== res.handle);
+            return prev;
           });
-        }
-      }).catch((e) => {
-        // Rollback.
-        setFollowing((prev) => (willFollow ? prev.filter((h) => h !== handle) : [...prev, handle]));
-        toast.error(e instanceof Error ? e.message : "couldn't update follow");
-      });
+        })
+        .catch((e) => {
+          setFollowing((prev) => (willFollow ? prev.filter((h) => h !== handle) : [...prev, handle]));
+          toast.error(e instanceof Error ? e.message : "couldn't update follow");
+        });
     },
     [user, following, flipFollow],
   );
 
   const addNotification = useCallback(
     (n: Omit<Notification, "id" | "when" | "unread">) => {
-      const full: Notification = {
+      // Optimistic insert.
+      const tempId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const optimistic: Notification = {
         ...n,
-        id: `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id: tempId,
         when: "just now",
         unread: true,
       };
-      setNotifs((prev) => {
-        const next = [full, ...prev].slice(0, 30);
-        if (typeof window !== "undefined") localStorage.setItem(NOTIFS_KEY, JSON.stringify(next));
-        return next;
+      setNotifs((prev) => [optimistic, ...prev].slice(0, 50));
+      if (!user) return;
+      pushNotif({
+        data: {
+          kind: TYPE_TO_KIND[n.type] ?? "system",
+          title: n.text,
+          body: n.text,
+          storyId: n.storyId,
+          actor: n.actor,
+        },
+      }).catch((e) => {
+        console.warn("addNotification failed", e);
       });
     },
-    [],
+    [user, pushNotif],
   );
 
   const unreadCount = notifs.filter((n) => n.unread).length;
-  const markAllRead = () => persistNotifs(notifs.map((n) => ({ ...n, unread: false })));
+  const markAllRead = useCallback(() => {
+    setNotifs((prev) => prev.map((n) => ({ ...n, unread: false })));
+    if (!user) return;
+    markRead({}).catch((e) => console.warn("markAllRead failed", e));
+  }, [user, markRead]);
 
   return (
     <Ctx.Provider

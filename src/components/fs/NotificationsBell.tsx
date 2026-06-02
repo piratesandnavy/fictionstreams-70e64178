@@ -7,14 +7,14 @@ import { cn } from "@/lib/utils";
 import type { NotificationType } from "@/lib/mock-notifications";
 
 const dotColor: Record<NotificationType, string> = {
-  branch_won: "bg-emerald-500",
-  branch_lost: "bg-foreground/30",
+  stake_won: "bg-emerald-500",
+  stake_lost: "bg-foreground/30",
   reply: "bg-sky-400",
-  closing_soon: "bg-accent",
-  new_season: "bg-violet-400",
-  author_followed: "bg-rose-400",
-  stake_placed: "bg-accent",
+  reaction: "bg-sky-400",
+  follow: "bg-rose-400",
   round_settled: "bg-emerald-500",
+  branch_canon: "bg-emerald-500",
+  system: "bg-accent",
 };
 
 function renderText(text: string) {
