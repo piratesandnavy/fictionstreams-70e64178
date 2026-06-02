@@ -1,12 +1,15 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { contributors } from "@/lib/mock-story";
-import { stories, getStory, getAllStories } from "@/lib/mock-stories";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { getAuthorProfileFn } from "@/lib/author.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { ChevronLeft, Pencil, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { upsertMyProfile } from "@/lib/profile.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/u/$handle")({
   head: ({ params }) => ({
@@ -28,25 +31,24 @@ const TABS: { id: TabId; label: string }[] = [
 
 function ProfileRoute() {
   const { handle } = Route.useParams();
-  const fullHandle = `@${handle}`;
-  const author = contributors.find((c) => c.handle === fullHandle);
+  const fullHandle = `@${handle.toLowerCase()}`;
+  const fetchAuthor = useServerFn(getAuthorProfileFn);
+  const upsert = useServerFn(upsertMyProfile);
+  const router = useRouter();
+
   const { user, isFollowing, toggleFollow } = useFsUi();
   const { ledger } = useWallet();
+
+  const { data: author, isLoading } = useQuery({
+    queryKey: ["author", fullHandle],
+    queryFn: () => fetchAuthor({ data: { handle: fullHandle } }),
+  });
+
   const isOwn = user?.handle === fullHandle;
   const following = author ? isFollowing(author.handle) : false;
-  const [bio, setBio] = useState(author?.bio ?? "");
+  const [bio, setBio] = useState("");
   const [editOpen, setEditOpen] = useState(false);
   const [tab, setTab] = useState<TabId>("written");
-
-  // include user-created stories from localStorage (client-only)
-  const [allStories, setAllStories] = useState<typeof stories>(stories);
-  useMemo(() => {
-    if (typeof window !== "undefined") setAllStories(getAllStories());
-  }, []);
-  const authoredStories = useMemo(
-    () => (author ? allStories.filter((s) => s.author === author.handle) : []),
-    [author, allStories],
-  );
 
   // for the *own* profile only — real staked-in rows from the wallet ledger
   const stakedRows = useMemo(() => {
@@ -62,6 +64,14 @@ function ProfileRoute() {
     return Array.from(byStory.values());
   }, [isOwn, ledger]);
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-[12px] text-foreground/40 lowercase">
+        loading…
+      </div>
+    );
+  }
+
   if (!author) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
@@ -72,6 +82,18 @@ function ProfileRoute() {
       </div>
     );
   }
+
+  const displayBio = bio || author.bio || "";
+
+  const saveBio = async () => {
+    try {
+      await upsert({ data: { bio: displayBio } });
+      setEditOpen(false);
+      router.invalidate();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "couldn't save");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -92,15 +114,20 @@ function ProfileRoute() {
           <div className={cn("size-16 rounded-full outline-1 -outline-offset-1 outline-black/5 shrink-0", author.hue)} />
           <div className="flex-1 min-w-0">
             <div className="font-serif text-3xl lowercase">{author.handle}</div>
-            <p className="text-[13px] text-foreground/55 lowercase mt-1 leading-snug">{bio}</p>
-            <p className="text-[10px] text-foreground/35 lowercase mt-1.5">joined season 00 · {authoredStories.length} stor{authoredStories.length === 1 ? "y" : "ies"}</p>
+            <p className="text-[13px] text-foreground/55 lowercase mt-1 leading-snug">{displayBio}</p>
+            <p className="text-[10px] text-foreground/35 lowercase mt-1.5">
+              {author.stories.length} stor{author.stories.length === 1 ? "y" : "ies"}
+            </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 mt-5">
           {isOwn ? (
             <button
-              onClick={() => setEditOpen(true)}
+              onClick={() => {
+                setBio(author.bio ?? "");
+                setEditOpen(true);
+              }}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
             >
               <Pencil className="size-3" />
@@ -123,7 +150,7 @@ function ProfileRoute() {
 
         <div className="grid grid-cols-3 gap-2 mt-8 pt-6 border-t border-foreground/5">
           <Stat label="accepted" value={String(author.accepted)} />
-          <Stat label="earned ★" value={author.earned} />
+          <Stat label="earned ★" value={author.earnedDisplay} />
           <Stat label="win rate" value={`${author.winRate}%`} />
         </div>
 
@@ -151,12 +178,14 @@ function ProfileRoute() {
             ) : (
               <div className="space-y-2">
                 {author.recent.map((r) => (
-                  <div key={r.id} className="p-4 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015]">
+                  <Link
+                    key={r.id}
+                    to="/s/$storyId"
+                    params={{ storyId: r.storyId }}
+                    className="block p-4 rounded-xl ring-1 ring-foreground/5 bg-foreground/[0.015] hover:ring-foreground/15 transition-colors"
+                  >
                     <p className="font-serif text-base leading-snug text-foreground/85">{r.text}</p>
-                    <div className="text-[10px] text-foreground/35 lowercase mt-2 tabular-nums">
-                      {r.stakes} ★
-                    </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
             )
@@ -168,8 +197,6 @@ function ProfileRoute() {
               ) : (
                 <div className="space-y-2">
                   {stakedRows.map((g) => {
-                    const s = getStory(g.storyId);
-                    if (!s) return null;
                     const active = g.rows.filter((r) => r.status === "active").length;
                     return (
                       <Link
@@ -180,7 +207,7 @@ function ProfileRoute() {
                       >
                         <div className="flex items-center justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="font-serif text-base lowercase truncate">{s.title}</div>
+                            <div className="font-serif text-base lowercase truncate">{g.storyId}</div>
                             <div className="text-[11px] text-foreground/45 lowercase mt-0.5">
                               {g.rows.length} beat{g.rows.length === 1 ? "" : "s"} · {active} live
                             </div>
@@ -213,9 +240,9 @@ function ProfileRoute() {
                   + new story
                 </Link>
               </div>
-              {authoredStories.length > 0 ? (
+              {author.stories.length > 0 ? (
                 <div className="space-y-2">
-                  {authoredStories.map((s) => (
+                  {author.stories.map((s) => (
                     <Link
                       key={s.id}
                       to="/s/$storyId"
@@ -245,15 +272,7 @@ function ProfileRoute() {
             </div>
           )}
           {tab === "activity" && (
-            <div className="space-y-3">
-              {author.recent.slice(0, 4).map((r, i) => (
-                <div key={r.id} className="text-[12px] text-foreground/55 lowercase leading-snug">
-                  <span className="text-foreground/35">{i === 0 ? "3h" : i === 1 ? "1d" : `${i + 1}d`} ago ·</span>{" "}
-                  branch accepted —{" "}
-                  <span className="font-serif italic text-foreground/75">"{r.text.slice(0, 60)}…"</span>
-                </div>
-              ))}
-            </div>
+            <Empty>activity feed coming soon.</Empty>
           )}
         </section>
       </main>
@@ -273,7 +292,7 @@ function ProfileRoute() {
             <button onClick={() => setEditOpen(false)} className="px-3 py-1.5 text-[12px] lowercase text-foreground/60">
               cancel
             </button>
-            <button onClick={() => setEditOpen(false)} className="px-4 py-1.5 text-[12px] lowercase bg-foreground text-background rounded-full">
+            <button onClick={saveBio} className="px-4 py-1.5 text-[12px] lowercase bg-foreground text-background rounded-full">
               save
             </button>
           </div>
