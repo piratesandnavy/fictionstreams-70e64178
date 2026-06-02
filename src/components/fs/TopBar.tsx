@@ -7,6 +7,8 @@ import { FastForward, BookOpen, ChevronLeft, Search, Trophy } from "lucide-react
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
+import type { Story } from "@/lib/mock-stories";
+
 
 export function TopBar({
   storyId,
