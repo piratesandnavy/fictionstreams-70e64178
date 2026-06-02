@@ -113,6 +113,13 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         } else {
           setUser({ id: sessionUserId, handle: fallbackHandle ?? "@you", hue: "bg-amber-200" });
         }
+        // Load follows from DB.
+        try {
+          const social = await fetchSocial();
+          if (mounted) setFollowing(social.follows.map((f) => f.handle));
+        } catch (e) {
+          console.warn("loadSocial failed", e);
+        }
       } catch (e) {
         console.warn("loadProfile failed", e);
         if (mounted) setUser({ id: sessionUserId, handle: fallbackHandle ?? "@you", hue: "bg-amber-200" });
