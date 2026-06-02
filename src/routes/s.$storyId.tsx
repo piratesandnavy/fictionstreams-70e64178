@@ -165,7 +165,9 @@ function StoryRoute() {
         onSeasonChange={setActiveSeasonId}
         onAdvanceTime={isUpcoming ? undefined : () => advanceRound()}
         readHref
+        story={story}
       />
+
 
       {beatTag && (
         <div className="max-w-[480px] mx-auto px-6">
