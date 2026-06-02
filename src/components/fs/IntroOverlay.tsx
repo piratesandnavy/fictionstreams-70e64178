@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { stories } from "@/lib/mock-stories";
 import { useFsUi } from "./FsUiContext";
-import { X, ChevronLeft, Check } from "lucide-react";
+import { X, ChevronLeft, Check, PenSquare, UserPlus, Coins } from "lucide-react";
 import { StepWelcome } from "./intro/StepWelcome";
 import { StepHook } from "./intro/StepHook";
 import { StepLoop } from "./intro/StepLoop";
@@ -179,6 +179,45 @@ export function IntroOverlay() {
                   })}
                 </div>
               </div>
+
+              {/* side-quests — optional detours off the main path */}
+              <div className="mt-4 pt-3 border-t border-foreground/5">
+                <div className="text-[9px] tracking-[0.3em] uppercase text-foreground/30 mb-2">
+                  side-quests
+                </div>
+                <div className="flex gap-1.5 flex-wrap">
+                  <SideQuest
+                    icon={<PenSquare className="size-3" />}
+                    label="start a story"
+                    onClick={() => {
+                      dismiss();
+                      navigate({ to: "/create" });
+                    }}
+                  />
+                  <SideQuest
+                    icon={<UserPlus className="size-3" />}
+                    label="back an author"
+                    onClick={() => {
+                      dismiss();
+                      navigate({ to: "/u/$handle", params: { handle: "mira" } });
+                    }}
+                  />
+                  <SideQuest
+                    icon={<Coins className="size-3" />}
+                    label="place a stake"
+                    onClick={() => {
+                      const live = stories.find(
+                        (s) => (s.proposals?.length ?? 0) > 0 && s.status !== "ended",
+                      );
+                      dismiss();
+                      navigate({
+                        to: "/s/$storyId",
+                        params: { storyId: live?.id ?? stories[0].id },
+                      });
+                    }}
+                  />
+                </div>
+              </div>
             </div>
           )}
 
@@ -234,5 +273,26 @@ export function IntroOverlay() {
         </div>
       </div>
     </div>
+  );
+}
+
+function SideQuest({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ring-1 ring-foreground/10 text-foreground/55 hover:text-foreground hover:ring-foreground/30 text-[10px] lowercase transition-colors"
+    >
+      {icon}
+      {label}
+    </button>
   );
 }

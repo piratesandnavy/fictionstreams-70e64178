@@ -1,0 +1,406 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { cn } from "@/lib/utils";
+import { saveUserStory, type Story, type StoryTag } from "@/lib/mock-stories";
+import { useFsUi } from "@/components/fs/FsUiContext";
+import { ChevronLeft, Sparkles, Wand2 } from "lucide-react";
+
+export const Route = createFileRoute("/create")({
+  head: () => ({
+    meta: [
+      { title: "start a story — fictionstreams" },
+      { name: "description", content: "open a new collaborative story. write the first beat. set the cadence." },
+    ],
+  }),
+  component: CreateStoryRoute,
+});
+
+const GRADIENTS: { id: string; label: string; gradient: string }[] = [
+  { id: "ember", label: "ember", gradient: "from-rose-300/50 via-amber-200/40 to-orange-200/40" },
+  { id: "ocean", label: "ocean", gradient: "from-sky-300/50 via-cyan-200/40 to-emerald-200/40" },
+  { id: "violet", label: "violet", gradient: "from-violet-300/50 via-fuchsia-200/40 to-rose-200/40" },
+  { id: "stone", label: "stone", gradient: "from-stone-300/50 via-neutral-200/40 to-zinc-200/40" },
+  { id: "forest", label: "forest", gradient: "from-emerald-300/50 via-teal-200/40 to-lime-200/30" },
+  { id: "noir", label: "noir", gradient: "from-zinc-700/40 via-slate-600/30 to-stone-700/40" },
+];
+
+const ALL_TAGS: { id: StoryTag; label: string }[] = [
+  { id: "noir", label: "noir" },
+  { id: "horror", label: "horror" },
+  { id: "sci-fi", label: "sci-fi" },
+  { id: "literary", label: "literary" },
+  { id: "mystery", label: "mystery" },
+  { id: "romance", label: "romance" },
+];
+
+const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
+  { id: "rapid", label: "rapid · 1h", hours: 1, desc: "for a live event. burns hot, ends fast." },
+  { id: "daily", label: "daily · 24h", hours: 24, desc: "a beat a day. casual readers stay caught up." },
+  { id: "weekly", label: "weekly · 7d", hours: 168, desc: "long arcs. seasonal cadence." },
+];
+
+// transparent 1x1 SVG so cards render the gradient cleanly without an image asset.
+const BLANK_COVER =
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/>";
+
+function slugify(s: string): string {
+  return s
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+function CreateStoryRoute() {
+  const navigate = useNavigate();
+  const { user, openSignIn, addNotification } = useFsUi();
+
+  const [step, setStep] = useState(0);
+  const [title, setTitle] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [tags, setTags] = useState<StoryTag[]>([]);
+  const [gradientId, setGradientId] = useState(GRADIENTS[0].id);
+  const [openingBeat, setOpeningBeat] = useState("");
+  const [cadenceId, setCadenceId] = useState(CADENCE[1].id);
+
+  const gradient = GRADIENTS.find((g) => g.id === gradientId)!;
+  const cadence = CADENCE.find((c) => c.id === cadenceId)!;
+  const beatLen = openingBeat.length;
+  const titleOk = title.trim().length >= 3 && tagline.trim().length >= 8;
+  const beatOk = beatLen >= 10 && beatLen <= 280;
+  const tagsOk = tags.length >= 1;
+
+  const canAdvance =
+    step === 0 ? titleOk && tagsOk : step === 1 ? beatOk : true;
+
+  const STEPS = ["the pitch", "the first beat", "cadence & launch"];
+
+  const toggleTag = (t: StoryTag) =>
+    setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].slice(0, 3)));
+
+  const id = useMemo(() => slugify(title) || `story-${Date.now()}`, [title]);
+
+  const launch = () => {
+    if (!user) {
+      openSignIn();
+      return;
+    }
+    const closesAt = new Date(Date.now() + cadence.hours * 3600_000).toISOString();
+    const branchId = `b-${Date.now()}`;
+    const story: Story = {
+      id,
+      title: title.trim().toLowerCase(),
+      tagline: tagline.trim().toLowerCase(),
+      synopsis: tagline.trim(),
+      author: user.handle,
+      gradient: gradient.gradient,
+      cover: BLANK_COVER,
+      currentBeat: openingBeat.trim(),
+      status: "new",
+      contributors: 1,
+      stakes: "0",
+      seasonsCount: 1,
+      closesAt,
+      tags,
+      canonical: [
+        {
+          id: branchId,
+          text: openingBeat.trim(),
+          author: user.handle,
+          stakes: "0",
+          weight: "high",
+        },
+      ],
+      proposals: [],
+    };
+    saveUserStory(story);
+    addNotification({
+      type: "round_settled",
+      storyId: id,
+      text: `you opened a new story: *${story.title}*.`,
+    });
+    navigate({ to: "/s/$storyId", params: { storyId: id } });
+  };
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
+        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3">
+          <Link
+            to="/"
+            className="p-1 -ml-1 rounded-full hover:bg-foreground/5 text-foreground/50 hover:text-foreground transition-colors"
+          >
+            <ChevronLeft className="size-4" />
+          </Link>
+          <span className="font-serif text-sm lowercase text-foreground/60">start a story</span>
+          <span className="ml-auto text-[10px] text-foreground/35 lowercase tabular-nums">
+            {step + 1} / {STEPS.length}
+          </span>
+        </div>
+      </header>
+
+      <main className="max-w-[520px] mx-auto px-6 pt-4 pb-32">
+        {/* mini map */}
+        <div className="flex items-center gap-2 mb-8">
+          {STEPS.map((label, i) => (
+            <div key={label} className="flex-1">
+              <div
+                className={cn(
+                  "h-0.5 rounded-full transition-colors",
+                  i < step ? "bg-foreground/70" : i === step ? "bg-accent" : "bg-foreground/10",
+                )}
+              />
+              <div
+                className={cn(
+                  "text-[9px] tracking-widest uppercase mt-1.5",
+                  i === step ? "text-accent" : "text-foreground/35",
+                )}
+              >
+                {label}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* live preview card */}
+        <div className="mb-8">
+          <div
+            className={cn(
+              "aspect-[16/10] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5",
+              gradient.gradient,
+            )}
+          >
+            <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent" />
+            <div className="absolute bottom-3 left-4 right-4">
+              <h2 className="font-serif text-2xl lowercase text-background drop-shadow-sm line-clamp-2 leading-tight">
+                {title.trim().toLowerCase() || "untitled story"}
+              </h2>
+              <p className="text-[11px] text-background/85 lowercase mt-1 line-clamp-2">
+                {tagline.trim().toLowerCase() || "a line that pulls a reader in."}
+              </p>
+            </div>
+            {tags.length > 0 && (
+              <div className="absolute top-3 left-3 flex gap-1.5">
+                {tags.map((t) => (
+                  <span
+                    key={t}
+                    className="text-[9px] text-background/95 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {step === 0 && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+            <Field label="title" hint="lowercase looks best. 3+ characters.">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="the long quiet"
+                maxLength={60}
+                className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2"
+              />
+            </Field>
+            <Field
+              label="tagline"
+              hint="one sentence. the line that makes a reader click."
+            >
+              <textarea
+                value={tagline}
+                onChange={(e) => setTagline(e.target.value)}
+                placeholder="every radio on earth stopped playing music at the same time."
+                rows={2}
+                maxLength={140}
+                className="w-full bg-transparent outline-none text-base font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none"
+              />
+              <div className="text-[10px] text-foreground/35 tabular-nums text-right">
+                {tagline.length}/140
+              </div>
+            </Field>
+            <Field label="genre · pick up to 3" hint={tagsOk ? " " : "pick at least one."}>
+              <div className="flex flex-wrap gap-1.5">
+                {ALL_TAGS.map((t) => {
+                  const on = tags.includes(t.id);
+                  return (
+                    <button
+                      key={t.id}
+                      onClick={() => toggleTag(t.id)}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                        on
+                          ? "bg-foreground text-background ring-foreground"
+                          : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
+                      )}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </Field>
+            <Field label="cover gradient">
+              <div className="grid grid-cols-3 gap-2">
+                {GRADIENTS.map((g) => {
+                  const active = g.id === gradientId;
+                  return (
+                    <button
+                      key={g.id}
+                      onClick={() => setGradientId(g.id)}
+                      className={cn(
+                        "aspect-[3/2] rounded-lg bg-gradient-to-br ring-1 transition-all",
+                        g.gradient,
+                        active ? "ring-foreground scale-[1.02]" : "ring-foreground/10 hover:ring-foreground/30",
+                      )}
+                      aria-label={g.label}
+                    />
+                  );
+                })}
+              </div>
+            </Field>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+            <Field
+              label="the opening beat"
+              hint="280 characters. set the world. leave a door open for everyone else."
+            >
+              <textarea
+                value={openingBeat}
+                onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
+                placeholder="the static on the radio didn't sound like noise anymore. it sounded like someone trying to remember a name."
+                rows={5}
+                className="w-full bg-foreground/[0.02] outline-none font-serif italic text-[15px] leading-snug placeholder:text-foreground/25 rounded-xl p-4 ring-1 ring-foreground/10 focus:ring-foreground/40 transition-colors resize-none"
+              />
+              <div
+                className={cn(
+                  "text-[10px] tabular-nums text-right",
+                  beatLen > 280
+                    ? "text-rose-500"
+                    : beatLen > 240
+                      ? "text-amber-500"
+                      : "text-foreground/35",
+                )}
+              >
+                {beatLen} / 280
+              </div>
+            </Field>
+            <div className="p-3 rounded-xl bg-accent/5 ring-1 ring-accent/20 flex items-start gap-2.5">
+              <Wand2 className="size-3.5 text-accent shrink-0 mt-0.5" />
+              <p className="text-[11px] text-foreground/60 lowercase leading-snug">
+                tip: end on a question, an object, or a sound. give the next reader something to
+                grab.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
+            <Field label="round cadence" hint="how often does a new beat become canon?">
+              <div className="space-y-2">
+                {CADENCE.map((c) => {
+                  const on = c.id === cadenceId;
+                  return (
+                    <button
+                      key={c.id}
+                      onClick={() => setCadenceId(c.id)}
+                      className={cn(
+                        "w-full text-left p-3 rounded-xl ring-1 transition-all",
+                        on
+                          ? "ring-accent/50 bg-accent/5"
+                          : "ring-foreground/10 hover:ring-foreground/30",
+                      )}
+                    >
+                      <div className="font-serif text-base lowercase">{c.label}</div>
+                      <div className="text-[11px] text-foreground/55 lowercase mt-0.5">
+                        {c.desc}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </Field>
+
+            <div className="p-4 rounded-2xl ring-1 ring-foreground/10 bg-foreground/[0.02] space-y-2">
+              <div className="text-[10px] tracking-widest uppercase text-foreground/35">
+                ready to open
+              </div>
+              <div className="font-serif text-lg lowercase">{title.trim().toLowerCase()}</div>
+              <p className="text-[11px] text-foreground/55 lowercase">
+                first round closes in {cadence.label.split("·")[1].trim()}. you're the author —
+                you can settle rounds and pin a season at any time.
+              </p>
+            </div>
+
+            {!user && (
+              <div className="p-3 rounded-xl bg-foreground/[0.04] text-[11px] text-foreground/70 lowercase">
+                you need a handle before launch. we'll prompt for one.
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* sticky bottom action bar */}
+        <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5">
+          <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center justify-between gap-3">
+            <button
+              onClick={() => (step === 0 ? navigate({ to: "/" }) : setStep((s) => s - 1))}
+              className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
+            >
+              {step === 0 ? "cancel" : "← back"}
+            </button>
+            {step < STEPS.length - 1 ? (
+              <button
+                onClick={() => canAdvance && setStep((s) => s + 1)}
+                disabled={!canAdvance}
+                className={cn(
+                  "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all",
+                  canAdvance
+                    ? "bg-foreground text-background hover:opacity-90"
+                    : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
+                )}
+              >
+                next →
+              </button>
+            ) : (
+              <button
+                onClick={launch}
+                className="px-5 py-2.5 rounded-full bg-accent text-background text-[12px] lowercase font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
+              >
+                <Sparkles className="size-3.5" />
+                open the season
+              </button>
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function Field({
+  label,
+  hint,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-baseline justify-between">
+        <label className="text-[10px] tracking-widest uppercase text-foreground/45">{label}</label>
+        {hint && <span className="text-[10px] text-foreground/35 lowercase">{hint}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}

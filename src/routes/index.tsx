@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo, useEffect } from "react";
 import { stories, type StoryTag, type Story } from "@/lib/mock-stories";
-import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle } from "lucide-react";
+import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle, PenSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
@@ -95,6 +95,14 @@ function Discovery() {
             </span>
           </div>
           <div className="flex items-center gap-0.5">
+            <Link
+              to="/create"
+              className="px-2 py-1 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors inline-flex items-center gap-1 text-[11px] lowercase"
+              aria-label="start a story"
+            >
+              <PenSquare className="size-3.5" />
+              start a story
+            </Link>
             <Link
               to="/search"
               className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
