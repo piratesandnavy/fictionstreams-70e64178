@@ -1,56 +1,67 @@
-# bugfix + author economy
+# Elevate Onboarding
 
-## 1. fix countdown hydration mismatch (small, do first)
+The current 3-step intro is too compressed: it tells users about beats, stake-to-back, and "pick a season" without ever explaining *why* this exists, what a round actually is, what ★ is, or what they get out of it. Copy is one-liners with no narrative. Let's turn it into a guided story.
 
-**root cause:** `useCountdown` initializes `now = target` on the server so every pill SSRs as "closed". on the client, `Date.now()` returns the real time and the pill rerenders to "2h 23m" — react flags it as a hydration mismatch and discards the subtree. visible everywhere `CountdownPill` is used: story header, season switcher, discovery cards.
+## New flow (5 steps + payoff)
 
-**fix:** in `useCountdown`, track a `hydrated` flag (false on SSR + first render, true after `useEffect`). return a stable `{ phase: "pending", label: "—" }` until hydrated. `CountdownPill` renders a neutral chip ("—" / "·") for the `pending` phase that matches the chip shape so layout doesn't jump. no use of `typeof window` during render.
+```text
+01 hook        → what fiction streams is, in one sentence + animated beat thread
+02 the loop    → rounds explained: propose · stake · canonize (animated diagram)
+03 stake demo  → interactive (kept, expanded with outcome reveal)
+04 the wallet  → what ★ is, how you earn, daily drip, why it matters
+05 your pick   → season picker (kept, richer cards w/ tags + activity)
+✓  payoff      → "you're in" screen: 50 ★ welcome grant, first prompt CTA
+```
 
-## 2. author economy
+## Step-by-step changes
 
-three coordinated surfaces, all mock data, all powered by one shared ledger module.
+**01 Hook** — replace bare h2 with a 2-line narrative: "Propose the next line in the story. Stake on it. The readers vote. Winner line becomes canon." Add a subtle auto-playing animation: three beats fade in stacked, then a fourth slot pulses with cursor — shows the contribution loop visually before any words explain it.
 
-### a) ledger module (`src/lib/use-wallet.ts` + extend `mock-wallet.ts`)
+**02 The loop (NEW)** — small annotated diagram of one round:
+`propose (24h) → stake (12h) → canonize (winner becomes canon)`
+Three pill-stages animate in sequence with captions. Resolves the biggest confusion: people don't know what a "round" is or how time works.
 
-- replace static `walletBalance / staked / earned / history` exports with a `useWallet()` hook backed by `useLocalState`.
-- ledger entry shape: `{ id, storyId, branchId, beatText, amount, status: "active" | "won" | "lost" | "earned", at: iso }`.
-- derived selectors: `balance`, `pending` (sum of active), `lifetimeEarned`, `winRate`, `positionFor(storyId)`.
-- actions: `stake({storyId, branchId, amount, beatText})`, `unstake(id)` (within 8s undo window — reuses existing pattern), `settleRound(storyId, winnerBranchId)` (marks winners earned, losers lost, called by `advanceRound`).
-- seeded with current mock rows so existing wallet drawer doesn't go empty.
+**03 Stake demo** — keep the interactive picker, but after pick:
 
-wire `PendingProposal` (existing staking UI) and `advanceRound` (in `s.$storyId.tsx`) to call into the ledger instead of just local state.
+- show a brief "round closes" animation
+- reveal outcome: "your beat won → +18 ★ earned" or "didn't win → stake returned, no penalty"
+- Teaches the actual economics, not just the gesture.
 
-### b) wallet drawer upgrades (`WalletDrawer.tsx`)
+**04 The wallet (NEW)** — explain ★ explicitly:
 
-- add a fourth "summary" block at the top: balance, pending stakes count, lifetime earned, win rate %. one row, no extra tab.
-- staked tab shows live `closesAt` on each active row via `CountdownPill variant="chip"` so the user sees their exposure decay.
-- earned/lost rows link to the story (`Link to="/s/$storyId"`) so the drawer becomes navigational, not just a log.
-- empty states per tab ("no active stakes — back a proposal to start") with a single CTA.
+- "★ is your stake. you start with 50."
+- "earn ★ by backing winning beats or writing canon."
+- "+5 ★ daily just for showing up."
+- Mini visual: animated balance counting up.
+- Removes the mystery — right now users see ★ in the topbar with no idea what it does.
 
-### c) "your position" card on story page (`src/components/fs/YourPosition.tsx`)
+**05 Season picker** — keep, but enrich each card: tag chips, live activity ("12 writing now"), round status pill ("round closes in 4h"). Makes the choice feel alive, not arbitrary.
 
-- new card rendered above pending proposals in `s.$storyId.tsx`.
-- if user has no position: compact prompt — "you haven't staked this round. pick a proposal below."
-- if user has position(s): list each active stake with branch text preview, amount, live progress bar (their stake / total stake on that proposal), and a projected payout estimate (`amount * (totalRoundStake / proposalStake)` style — fake formula, label as "est.").
-- only renders when signed in; signed-out shows nothing (sign-in nudge already exists elsewhere).
+**Payoff screen (NEW)** — after picking:
 
-### d) season leaderboard (`src/components/fs/Leaderboard.tsx`)
+- "welcome. here's 50 ★ to start."
+- single primary CTA → opens picked story
+- secondary: "browse all stories"
+- This is the moment of commitment; right now it just dumps you on a story page.
 
-- small sheet/drawer opened from a new "leaderboard" link in `TopBar` (next to notifications bell) or in `SeasonSwitcher`.
-- ranks contributors by `earned` from the existing `contributors` mock, top 10.
-- each row: rank, avatar, handle (links to profile), earned ★, win rate %, delta arrow (mock).
-- "you" row pinned at bottom if signed in, with rank.
+## UX upgrades across all steps
 
-## technical details
+- **Back button** on steps 2–5 (currently no way to revisit). Bottom-left, mirrors "skip".
+- **Progress dots** show step labels on hover, not just bars.
+- **Persistent "what's this?" link** in topbar after dismissal → re-opens intro (already wired via `openIntro`, just needs a visible entry point — small `?` button near the wallet).
+- **Slower transitions** (400→600ms) and proper `slide-in-from-right` per step so it feels like a story, not a form.
+- **Mobile pass**: current modal is fine on desktop but cramped on mobile; use full-bleed with bottom-sheet action bar.
 
-- new files: `src/lib/use-wallet.ts`, `src/components/fs/YourPosition.tsx`, `src/components/fs/Leaderboard.tsx`.
-- edited: `src/lib/use-countdown.ts` (pending phase), `src/components/fs/CountdownPill.tsx` (pending render), `src/lib/mock-wallet.ts` (seed-only, exports become hook-based), `src/components/fs/WalletDrawer.tsx` (summary + nav links + countdowns), `src/components/fs/PendingProposal.tsx` (call ledger on stake), `src/routes/s.$storyId.tsx` (mount `YourPosition`, settle ledger on `advanceRound`), `src/components/fs/TopBar.tsx` (leaderboard entry).
-- persistence: ledger persists to `localStorage` under `fs_wallet_v1` via existing `useLocalState`. SSR-safe (no module-scope `window` reads — initial value is the seeded array, replaced after hydration).
-- no new dependencies. no backend.
+## Technical notes
 
-## out of scope
+- Stays in `src/components/fs/IntroOverlay.tsx`. Split each step into its own component file under `src/components/fs/intro/` (`StepHook.tsx`, `StepLoop.tsx`, `StepStake.tsx`, `StepWallet.tsx`, `StepPick.tsx`, `Payoff.tsx`) — current file will grow past 400 lines otherwise.
+- Bump storage key to `fs_intro_v3` so existing users see the new flow once.
+- Wire payoff's "50 ★ grant" to `useWallet` (set initial balance if first-run).
+- Add `?` re-open button to `TopBar.tsx` (small, between notifications and wallet).
+- No new deps; reuse `lucide-react`, existing tailwind animations.
 
-- real payouts, real currency, real wallets.
-- cross-story leaderboards (season-only).
-- ledger reconciliation across browsers (it's local-only mock).
-- editing the existing intro overlay / onboarding (separate next-up).
+## Out of scope
+
+- Video / Lottie animations (use CSS only).
+- Personalization beyond season pick (no genre quiz — that's a separate feature).
+- A/B testing harness.
