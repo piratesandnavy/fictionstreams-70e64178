@@ -69,6 +69,10 @@ export const stories: Story[] = [
     tags: ["literary", "mystery"],
     canonical: extraStoryData["saltwater-gospel"].canonical,
     proposals: extraStoryData["saltwater-gospel"].proposals,
+    seasons: [
+      { id: "s01", number: "01", title: "the wrong tide", status: "live", contributors: 47, branches: 12, stakes: "1.2k" },
+      { id: "s02", number: "02", title: "the preacher's name", status: "upcoming", contributors: 0, branches: 0, stakes: "—" },
+    ],
   },
   {
     id: "the-long-quiet",
@@ -87,6 +91,12 @@ export const stories: Story[] = [
     tags: ["sci-fi", "mystery"],
     canonical: extraStoryData["the-long-quiet"].canonical,
     proposals: extraStoryData["the-long-quiet"].proposals,
+    seasons: [
+      { id: "s01", number: "01", title: "the first silence", status: "ended", contributors: 88, branches: 31, stakes: "5.2k" },
+      { id: "s02", number: "02", title: "frequencies of grief", status: "ended", contributors: 71, branches: 26, stakes: "4.8k" },
+      { id: "s03", number: "03", title: "what the dial wants", status: "live", contributors: 59, branches: 18, stakes: "4.6k" },
+      { id: "s04", number: "04", title: "the broadcast back", status: "upcoming", contributors: 0, branches: 0, stakes: "—" },
+    ],
   },
   {
     id: "low-orbit",
@@ -105,6 +115,11 @@ export const stories: Story[] = [
     tags: ["sci-fi", "romance"],
     canonical: extraStoryData["low-orbit"].canonical,
     proposals: extraStoryData["low-orbit"].proposals,
+    seasons: [
+      { id: "s01", number: "01", title: "first contact, again", status: "ended", contributors: 54, branches: 21, stakes: "3.1k" },
+      { id: "s02", number: "02", title: "the loop tightens", status: "live", contributors: 42, branches: 14, stakes: "2.7k" },
+      { id: "s03", number: "03", title: "splashdown", status: "upcoming", contributors: 0, branches: 0, stakes: "—" },
+    ],
   },
   {
     id: "before-the-static",
@@ -122,7 +137,14 @@ export const stories: Story[] = [
     tags: ["horror", "literary"],
     canonical: extraStoryData["before-the-static"].canonical,
     proposals: extraStoryData["before-the-static"].proposals,
+    seasons: [
+      { id: "s01", number: "01", title: "the dial moves alone", status: "ended", contributors: 92, branches: 38, stakes: "6.4k" },
+      { id: "s02", number: "02", title: "rooms with no doors", status: "ended", contributors: 84, branches: 33, stakes: "5.9k" },
+      { id: "s03", number: "03", title: "the second listener", status: "ended", contributors: 73, branches: 29, stakes: "5.2k" },
+      { id: "s04", number: "04", title: "white noise, goodbye", status: "ended", contributors: 63, branches: 24, stakes: "4.9k" },
+    ],
   },
+
 ];
 
 const USER_STORIES_KEY = "fs_user_stories";
