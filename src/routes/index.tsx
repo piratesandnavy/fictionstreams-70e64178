@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { stories, type StoryTag, type Story } from "@/lib/mock-stories";
 import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
