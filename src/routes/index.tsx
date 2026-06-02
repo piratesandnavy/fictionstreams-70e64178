@@ -287,15 +287,21 @@ function Rail({
             : { to: "/s/$storyId" as const, params: { storyId: s.id } };
           return (
             <Link key={s.id} {...linkProps} className="shrink-0 w-[180px] group">
-              <div className={cn("aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-2", s.gradient)}>
-                <div className="absolute inset-0 bg-gradient-to-t from-foreground/30 via-transparent to-transparent" />
+              <div className={cn("aspect-[3/4] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-2 ring-1 ring-foreground/5", s.gradient)}>
+                <img
+                  src={s.cover}
+                  alt=""
+                  loading="lazy"
+                  className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-transparent to-transparent" />
                 {s.closesAt && s.status !== "ended" && (
                   <div className="absolute top-2 left-2">
                     <CountdownPill closesAt={s.closesAt} variant="chip" />
                   </div>
                 )}
                 <div className="absolute bottom-2 left-2 right-2">
-                  <div className="font-serif text-[15px] leading-tight lowercase text-background line-clamp-2 group-hover:opacity-90 transition-opacity">
+                  <div className="font-serif text-[15px] leading-tight lowercase text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
                     {s.title}
                   </div>
                 </div>
