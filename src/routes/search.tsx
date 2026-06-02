@@ -128,15 +128,16 @@ function SearchRoute() {
                 {results.branches.map((b, i) => (
                   <Link
                     key={i}
-                    to="/s/$storyId"
+                    to="/s/$storyId/read"
                     params={{ storyId: b.storyId }}
+                    search={{ beat: b.branchId }}
                     className="block p-3 rounded-xl ring-1 ring-foreground/5 hover:bg-foreground/[0.03] transition-colors"
                   >
                     <p className="font-serif text-sm leading-snug text-foreground/80 line-clamp-2">
                       <Highlight text={b.text} q={query} />
                     </p>
                     <div className="text-[10px] text-foreground/35 lowercase mt-1.5">
-                      from {b.storyTitle}
+                      from {b.storyTitle} · jump to beat
                     </div>
                   </Link>
                 ))}
