@@ -1,8 +1,11 @@
 import { useCallback, useMemo } from "react";
-import { useLocalState } from "./use-local-state";
-import { seededLedger, STARTING_BALANCE, type WalletRow } from "./mock-wallet";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useFsUi } from "@/components/fs/FsUiContext";
+import { getWalletFn, placeStakeFn, cancelStakeFn } from "./wallet.functions";
+import type { LedgerRow, WalletState } from "./wallet.server";
 
-const LEDGER_KEY = "fs_wallet_v1";
+export type WalletRow = LedgerRow;
 
 export type StakeInput = {
   storyId: string;
@@ -11,84 +14,93 @@ export type StakeInput = {
   amount: number;
 };
 
+const EMPTY: WalletState = {
+  balance: 0,
+  pending: 0,
+  lifetimeEarned: 0,
+  lifetimeLost: 0,
+  winRate: 0,
+  ledger: [],
+};
+
 export function useWallet() {
-  const [ledger, setLedger] = useLocalState<WalletRow[]>(LEDGER_KEY, seededLedger);
+  const { user } = useFsUi();
+  const qc = useQueryClient();
+  const getWallet = useServerFn(getWalletFn);
+  const placeStake = useServerFn(placeStakeFn);
+  const cancelStake = useServerFn(cancelStakeFn);
 
-  const pending = useMemo(
-    () => ledger.filter((r) => r.status === "active").reduce((s, r) => s + r.amount, 0),
-    [ledger],
-  );
-  const lifetimeEarned = useMemo(
-    () => ledger.filter((r) => r.status === "earned" || r.status === "won").reduce((s, r) => s + r.amount, 0),
-    [ledger],
-  );
-  const lifetimeLost = useMemo(
-    () => ledger.filter((r) => r.status === "lost").reduce((s, r) => s + r.amount, 0),
-    [ledger],
-  );
-  const settled = useMemo(
-    () => ledger.filter((r) => r.status === "earned" || r.status === "won" || r.status === "lost"),
-    [ledger],
-  );
-  const wins = settled.filter((r) => r.status === "earned" || r.status === "won").length;
-  const winRate = settled.length === 0 ? 0 : Math.round((wins / settled.length) * 100);
-  const balance = STARTING_BALANCE - pending + lifetimeEarned - lifetimeLost;
+  const { data } = useQuery({
+    queryKey: ["wallet", user?.id ?? "anon"],
+    queryFn: () => getWallet(),
+    enabled: !!user,
+    staleTime: 10_000,
+  });
 
-  const positionFor = useCallback(
-    (storyId: string) => ledger.filter((r) => r.storyId === storyId && r.status === "active"),
-    [ledger],
-  );
+  const state = data ?? EMPTY;
+
+  const placeMut = useMutation({
+    mutationFn: (input: StakeInput) =>
+      placeStake({ data: { storyId: input.storyId, branchId: input.branchId, amount: input.amount } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["wallet"] }),
+  });
+
+  const cancelMut = useMutation({
+    mutationFn: (stakeId: string) => cancelStake({ data: { stakeId } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["wallet"] }),
+  });
 
   const stake = useCallback(
     (input: StakeInput) => {
-      const row: WalletRow = {
-        id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        text: input.beatText,
-        amount: input.amount,
-        status: "active",
-        when: "now",
-        storyId: input.storyId,
-        branchId: input.branchId,
-      };
-      setLedger((prev) => [row, ...prev]);
-      return row.id;
+      // Optimistic: return a placeholder id; real id arrives async.
+      const tempId = `temp-${Date.now()}`;
+      placeMut.mutate(input, {
+        onSuccess: (res) => {
+          // Stash mapping so unstake by tempId can resolve to real id.
+          tempMap.set(tempId, res.id);
+        },
+      });
+      return tempId;
     },
-    [setLedger],
+    [placeMut],
   );
 
   const unstake = useCallback(
     (id: string) => {
-      setLedger((prev) => prev.filter((r) => r.id !== id));
+      const realId = tempMap.get(id) ?? id;
+      cancelMut.mutate(realId);
     },
-    [setLedger],
+    [cancelMut],
+  );
+
+  const positionFor = useCallback(
+    (storyId: string) => state.ledger.filter((r) => r.storyId === storyId && r.status === "active"),
+    [state.ledger],
   );
 
   const settleRound = useCallback(
-    (storyId: string, winnerBranchId: string) => {
-      setLedger((prev) =>
-        prev.map((r) => {
-          if (r.storyId !== storyId || r.status !== "active") return r;
-          return {
-            ...r,
-            status: r.branchId === winnerBranchId ? "earned" : "lost",
-            when: "just now",
-            amount: r.branchId === winnerBranchId ? r.amount * 2 : r.amount,
-          };
-        }),
-      );
+    (_storyId: string, _winnerBranchId: string) => {
+      // Settlement is server-side; client just refetches.
+      qc.invalidateQueries({ queryKey: ["wallet"] });
     },
-    [setLedger],
+    [qc],
   );
 
-  return {
-    ledger,
-    balance,
-    pending,
-    lifetimeEarned,
-    winRate,
-    positionFor,
-    stake,
-    unstake,
-    settleRound,
-  };
+  return useMemo(
+    () => ({
+      ledger: state.ledger,
+      balance: state.balance,
+      pending: state.pending,
+      lifetimeEarned: state.lifetimeEarned,
+      winRate: state.winRate,
+      positionFor,
+      stake,
+      unstake,
+      settleRound,
+    }),
+    [state, positionFor, stake, unstake, settleRound],
+  );
 }
+
+// Module-scoped temp-id → real-id map for the brief undo window.
+const tempMap = new Map<string, string>();
