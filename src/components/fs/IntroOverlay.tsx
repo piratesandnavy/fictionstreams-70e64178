@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { stories } from "@/lib/mock-stories";
 import { useFsUi } from "./FsUiContext";
-import { X, ChevronLeft, Check } from "lucide-react";
+import { X, ChevronLeft, Check, PenSquare, UserPlus, Coins } from "lucide-react";
 import { StepWelcome } from "./intro/StepWelcome";
 import { StepHook } from "./intro/StepHook";
 import { StepLoop } from "./intro/StepLoop";
