@@ -145,7 +145,7 @@ function StoryRoute() {
   if (!hasContent && !isUpcoming) {
     return (
       <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
-        <TopBar storyId={story.id} activeSeasonId={activeSeasonId} onSeasonChange={setActiveSeasonId} />
+        <TopBar storyId={story.id} activeSeasonId={activeSeasonId} onSeasonChange={setActiveSeasonId} story={story} />
         <main className="max-w-[480px] mx-auto px-6 pt-8 pb-32">
           <StoryHeader story={story} />
           <p className="font-serif text-sm text-foreground/55 italic mt-8 leading-relaxed">"{story.currentBeat}"</p>
