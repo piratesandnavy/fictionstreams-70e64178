@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { seasons, story, type Season } from "@/lib/mock-story";
+import { seasons as defaultSeasons, story as defaultStory, type Season } from "@/lib/mock-story";
+import type { Story } from "@/lib/mock-stories";
 import { Bookmark, BookmarkCheck, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -26,14 +27,26 @@ function StatusPill({ status }: { status: Season["status"] }) {
 export function SeasonSwitcher({
   activeId,
   onChange,
+  story,
 }: {
   activeId: string;
   onChange: (id: string) => void;
+  story?: Story;
 }) {
   const [bookmarked, setBookmarked] = useState(false);
   const [open, setOpen] = useState(false);
+
+  const seasons = story?.seasons ?? defaultSeasons;
   const active = seasons.find((s) => s.id === activeId) ?? seasons[0];
   const isLive = active.status === "live";
+
+  const previewTitle = story?.title ?? defaultStory.title;
+  const previewTagline = story?.tagline ?? defaultStory.tagline;
+  const previewSeasonsCount = story?.seasonsCount ?? defaultStory.seasonsCount;
+  const previewStakes = story?.stakes ?? defaultStory.totalStakes;
+  const previewContributors = story?.contributors ?? defaultStory.totalContributors;
+  const previewCover = story?.cover;
+  const previewGradient = story?.gradient ?? "from-accent/30 via-rose-200/40 to-violet-300/40";
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -104,24 +117,32 @@ export function SeasonSwitcher({
         <div className="h-px bg-gradient-to-r from-transparent via-foreground/10 to-transparent" />
 
         <div className="p-4 bg-foreground/[0.015]">
-          <div className="aspect-[16/9] w-full rounded-lg bg-gradient-to-br from-accent/30 via-rose-200/40 to-violet-300/40 mb-3 relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-t from-foreground/20 to-transparent" />
+          <div className={cn("aspect-[16/9] w-full rounded-lg bg-gradient-to-br mb-3 relative overflow-hidden ring-1 ring-foreground/5", previewGradient)}>
+            {previewCover && (
+              <img
+                src={previewCover}
+                alt=""
+                loading="lazy"
+                className="absolute inset-0 size-full object-cover"
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-foreground/55 via-foreground/10 to-transparent" />
             <div className="absolute bottom-2 left-3 text-[10px] tracking-wider text-background/90 lowercase font-mono">
-              {story.seasonsCount} seasons
+              {previewSeasonsCount} season{previewSeasonsCount !== 1 ? "s" : ""}
             </div>
           </div>
           <h3 className="font-serif text-xl lowercase leading-tight">
-            {story.title}
+            {previewTitle}
           </h3>
           <p className="text-[12px] text-foreground/50 lowercase mt-0.5">
-            {story.tagline}
+            {previewTagline}
           </p>
           <div className="flex items-center gap-2 mt-2 text-[10px] text-foreground/40 tabular-nums lowercase">
-            <span>{story.seasonsCount} seasons</span>
+            <span>{previewSeasonsCount} season{previewSeasonsCount !== 1 ? "s" : ""}</span>
             <span>·</span>
-            <span>{story.totalStakes} ★</span>
+            <span>{previewStakes} ★</span>
             <span>·</span>
-            <span>{story.totalContributors} authors</span>
+            <span>{previewContributors} authors</span>
           </div>
           <div className="flex items-center gap-2 mt-3">
             <button
