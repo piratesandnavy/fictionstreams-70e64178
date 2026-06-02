@@ -121,12 +121,14 @@ export const addNotificationFn = createServerFn({ method: "POST" })
     z
       .object({
         kind: z.enum([
-          "branch_won",
-          "branch_lost",
+          "branch_canon",
+          "follow",
+          "reaction",
+          "reply",
           "round_settled",
-          "stake_placed",
-          "author_followed",
-          "story_followed",
+          "stake_lost",
+          "stake_won",
+          "system",
         ]),
         title: z.string().min(1).max(200),
         body: z.string().max(500).optional(),
