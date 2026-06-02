@@ -38,9 +38,14 @@ function ProfileRoute() {
   const [editOpen, setEditOpen] = useState(false);
   const [tab, setTab] = useState<TabId>("written");
 
+  // include user-created stories from localStorage (client-only)
+  const [allStories, setAllStories] = useState<typeof stories>(stories);
+  useMemo(() => {
+    if (typeof window !== "undefined") setAllStories(getAllStories());
+  }, []);
   const authoredStories = useMemo(
-    () => (author ? stories.filter((s) => s.author === author.handle) : []),
-    [author],
+    () => (author ? allStories.filter((s) => s.author === author.handle) : []),
+    [author, allStories],
   );
 
   // for the *own* profile only — real staked-in rows from the wallet ledger
