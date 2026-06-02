@@ -124,13 +124,19 @@ function Discovery() {
 
       <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
         <section className="mb-8">
-          <h2 className="font-serif text-3xl leading-tight lowercase text-pretty">
-            collaborative micro-fiction.
+          <h2 className="font-serif italic text-[64px] sm:text-[72px] leading-[0.95] tracking-tight text-foreground text-balance">
+            280 Char.
+            <br />
+            <span className="text-foreground/85">Only.</span>
           </h2>
-          <p className="text-[13px] text-foreground/55 mt-1 lowercase">
+          <p className="font-serif text-[15px] text-foreground/55 mt-4 lowercase tracking-wide">
+            collaborative micro-fiction.
+          </p>
+          <p className="text-[12px] text-foreground/45 mt-1 lowercase">
             stories written by everyone, 280 characters at a time.
           </p>
         </section>
+
 
         {/* rails */}
         {showRails && (
