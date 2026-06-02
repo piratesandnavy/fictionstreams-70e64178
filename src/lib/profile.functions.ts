@@ -45,7 +45,7 @@ export const upsertMyProfile = createServerFn({ method: "POST" })
 
     if (data.handle) {
       // Pre-check uniqueness for a friendly error message
-      const wanted = patch.handle;
+      const wanted = patch.handle!;
       const { data: existing } = await supabase
         .from("profiles")
         .select("id")
