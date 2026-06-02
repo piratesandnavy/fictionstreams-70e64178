@@ -73,10 +73,10 @@ export function StepPick({
 
 function ClosesIn({ iso }: { iso: string }) {
   const c = useCountdown(iso);
-  if (c.expired) return null;
+  if (c.phase === "closed" || c.phase === "pending") return null;
   return (
     <span className="inline-flex items-center gap-1 text-[9px] text-accent/80 lowercase tabular-nums">
-      <Clock className="size-2.5" /> closes {c.short}
+      <Clock className="size-2.5" /> closes {c.label}
     </span>
   );
 }
