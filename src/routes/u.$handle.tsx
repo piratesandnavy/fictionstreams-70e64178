@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { contributors } from "@/lib/mock-story";
-import { stories } from "@/lib/mock-stories";
+import { stories, getStory } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { ChevronLeft, Pencil } from "lucide-react";
+import { useWallet } from "@/lib/use-wallet";
+import { ChevronLeft, Pencil, Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 
@@ -30,6 +31,7 @@ function ProfileRoute() {
   const fullHandle = `@${handle}`;
   const author = contributors.find((c) => c.handle === fullHandle);
   const { user, isFollowing, toggleFollow } = useFsUi();
+  const { ledger } = useWallet();
   const isOwn = user?.handle === fullHandle;
   const following = author ? isFollowing(author.handle) : false;
   const [bio, setBio] = useState(author?.bio ?? "");
@@ -40,6 +42,20 @@ function ProfileRoute() {
     () => (author ? stories.filter((s) => s.author === author.handle) : []),
     [author],
   );
+
+  // for the *own* profile only — real staked-in rows from the wallet ledger
+  const stakedRows = useMemo(() => {
+    if (!isOwn) return [];
+    const byStory = new Map<string, { storyId: string; total: number; rows: typeof ledger }>();
+    ledger.forEach((r) => {
+      if (!r.storyId) return;
+      const cur = byStory.get(r.storyId) ?? { storyId: r.storyId, total: 0, rows: [] };
+      cur.total += r.amount;
+      cur.rows.push(r);
+      byStory.set(r.storyId, cur);
+    });
+    return Array.from(byStory.values());
+  }, [isOwn, ledger]);
 
   if (!author) {
     return (
