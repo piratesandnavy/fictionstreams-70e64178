@@ -64,7 +64,14 @@ function ReaderRoute() {
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
   const isEnded = story.status === "ended";
-  const { bookmark, setBookmark, clear } = useBookmark(story.id);
+  const {
+    bookmark,
+    setBookmark,
+    clear,
+    highlights,
+    addHighlight,
+    removeHighlight,
+  } = useReaderState(story.id);
 
   // Pick the "next" story for end-of-reader continuity: prefer live or ending-soon
   // stories that have canonical content, excluding the current one.
