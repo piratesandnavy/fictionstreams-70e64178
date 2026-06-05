@@ -213,12 +213,23 @@ function ReaderRoute() {
     paragraphRefs.current[clamped]?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const bumpSize = (dir: 1 | -1) => {
+    const order: ReaderSize[] = ["s", "m", "l"];
+    const i = order.indexOf(prefs.size);
+    const next = order[Math.max(0, Math.min(order.length - 1, i + dir))];
+    if (next !== prefs.size) updatePref("size", next);
+  };
+
   useShortcuts(
     {
       j: () => jumpTo(activeChapter + 1),
       k: () => jumpTo(activeChapter - 1),
+      r: () => setSettingsOpen((o) => !o),
+      "+": () => bumpSize(1),
+      "=": () => bumpSize(1),
+      "-": () => bumpSize(-1),
     },
-    [activeChapter, paragraphs.length],
+    [activeChapter, paragraphs.length, prefs.size],
   );
 
   // Empty story → no gate needed
