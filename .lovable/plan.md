@@ -1,104 +1,124 @@
-# Real backend
 
-Move fictionStreams off mocks: enable Lovable Cloud, set up auth that "just works" and stays signed in, and back every screen with real Postgres data. Done in three phases so the app keeps working end‑to‑end at every step.
+# Reader Mode — Chunks 1 & 2
 
-## Phase 1 — Cloud + auth
+Two sequential implementation passes on `src/routes/s.$storyId.read.tsx`. Chunk 1 is pure frontend/presentation. Chunk 2 adds a small DB-backed layer for cross-device reading state.
 
-### Enable
-- Turn on Lovable Cloud (provisions Postgres, Auth, Storage).
-- Configure social auth: **Google** (one‑tap-style consent) via the managed provider.
+---
 
-### Sign‑in options (offered side by side)
-1. **Continue with Google** — one click, no form. Default primary button.
-2. **Email + password** — fallback. Used for both sign‑up and sign‑in (same form, "create account" toggles to set a password the first time).
-3. **Magic link by email** — passwordless, sent via Supabase Auth, lands back on the app via deep link.
+## Chunk 1 — Reader settings, progress, live beat counter
 
-The current `@handle + hue` localStorage flow stays as the *first‑time profile setup* (step 05 of the treasure map), but after auth: handle/hue are persisted to a `profiles` row keyed to `auth.uid()`.
+Goal: make the article more comfortable to read and always tell the reader where they are.
 
-### Stay signed in on the device
-- Use Supabase Auth's default `persistSession: true` + `autoRefreshToken: true` against `localStorage` — survives refresh and browser restart on the same device.
-- Wire `onAuthStateChange` once at `__root.tsx` to invalidate router + react‑query caches on `SIGNED_IN`/`SIGNED_OUT`/`TOKEN_REFRESHED`.
-- New `/login` route + `/auth/callback` route for OAuth return. `_authenticated` layout route protects anything that requires login (create story, wallet writes, notifications, profile edit). Public surface (discovery, reader, search, public profiles) stays anonymous‑readable.
+### What the user sees
+- **Reader settings popover** in the header (gear icon) with:
+  - Type size: S / M / L (3 steps)
+  - Measure: narrow / wide (max-width 560 / 720)
+  - Theme: default / sepia / dark
+  - Serif / sans toggle for body text
+  - "Reduce motion" toggle (respects OS preference by default)
+- **Thin top progress bar** under the sticky header, filling as you scroll through the canonical beats (not raw document scroll — uses observed beat index).
+- **Live beat counter** in the header replaces the static "X beats": shows `beat 14 / 32 · ~3 min left` based on current visible beat and remaining word count.
+- **Improved chapter rhythm**: drop-cap only on the very first beat of the story (not after gate re-mounts), proper scene-break glyph for high-weight transitions.
+- **Reader shortcut wiring**: `r` now actually toggles the settings panel (it's already advertised in `KeymapOverlay` but does nothing today). Add `+` / `-` for type size.
+- **Reduced motion**: all fade/slide animations gated on the toggle + `prefers-reduced-motion`.
 
-### Email/password polish
-- Show "forgot password?" → calls `resetPasswordForEmail` with `redirectTo: origin + "/reset-password"`.
-- Build `/reset-password` page (required, public route).
-- Enable HIBP leaked‑password check.
+### Technical details
+- New file `src/lib/use-reader-prefs.ts` — small hook around `useLocalState` storing `{ size, measure, theme, family, reduceMotion }` under `fs_reader_prefs`. Pure client, no backend.
+- New file `src/components/fs/ReaderSettings.tsx` — popover triggered from the reader header.
+- New file `src/components/fs/ReaderProgress.tsx` — thin bar + counter; receives `currentBeatIndex`, `totalBeats`, `remainingWords` from the route.
+- In `s.$storyId.read.tsx`:
+  - Track `currentBeatIndex` via the existing IntersectionObserver (already computes `lastSet`), lifted into state.
+  - Compute `remainingWords` from `canonical.slice(currentBeatIndex).map(b => b.text)` once per change; estimate at 230 wpm.
+  - Apply prefs as inline CSS variables on `<article>` (font-size, max-width, font-family) and a `data-theme` attribute consumed by a small CSS block in `src/styles.css` for sepia.
+  - Move the drop-cap to only apply when `pIdx === 0 && gateChoice !== 'resume'` so it doesn't appear on resumed mid-story reads.
+- Extend `useShortcuts` registration in the route to include `r`, `+`, `-`.
+- Sepia theme tokens added to `src/styles.css` as a `[data-reader-theme="sepia"]` scope (does not touch global `--background`).
 
-## Phase 2 — Schema
+### Files touched
+- new: `src/lib/use-reader-prefs.ts`
+- new: `src/components/fs/ReaderSettings.tsx`
+- new: `src/components/fs/ReaderProgress.tsx`
+- edit: `src/routes/s.$storyId.read.tsx`
+- edit: `src/styles.css` (sepia scope only)
+- edit: `src/components/fs/KeymapOverlay.tsx` (add `+`/`-` rows)
 
-All tables in `public`, RLS enabled, explicit GRANTs. Roles in a separate `user_roles` table (no role columns on profiles).
+---
 
+## Chunk 2 — DB-backed bookmarks, highlights, shareable beat links
+
+Goal: reading state follows the user across devices, and any beat can be shared as a deep link with a copy button.
+
+### What the user sees
+- Bookmarks now persist server-side when signed in (falls back to localStorage when signed out, then migrates on first sign-in).
+- Selecting text in a beat shows a small floating action bar: **Highlight** · **Copy link** · **Note** (note is optional plain-text).
+- Highlights render with a soft accent background and persist; clicking one re-opens the action bar with Remove.
+- Each beat has a **"link to this beat"** icon that appears on hover (desktop) / long-press (mobile) and copies `…/s/:storyId/read?beat=:branchId` to the clipboard with a toast.
+- The existing `?beat=` deep link already scrolls; we just expose it.
+- "Resume" in the gate now reflects server bookmark when available.
+
+### Database
+New migration adds two tables, both RLS-scoped to `auth.uid()`:
+
+```text
+reader_bookmarks
+  user_id uuid (fk auth.users, cascade)
+  story_id text
+  branch_id text
+  updated_at timestamptz
+  primary key (user_id, story_id)
+
+reader_highlights
+  id uuid pk
+  user_id uuid (fk auth.users, cascade)
+  story_id text
+  branch_id text
+  selected_text text  -- exact substring within the beat
+  start_offset int    -- char offset within branch text
+  end_offset int
+  note text null
+  created_at timestamptz
 ```
-profiles            id (=auth.uid) · handle uniq · hue · bio · created_at
-user_roles          user_id · role (admin|moderator|user)
 
-stories             id · slug uniq · title · tagline · synopsis · author_id
-                    gradient · cover_url · status · tags text[]
-                    cadence_seconds · seasons_count · current_round_id · created_at
-seasons             id · story_id · number · title · status
+Standard GRANTs (`authenticated` full CRUD, `service_role` all), RLS policies `user_id = auth.uid()` for select/insert/update/delete on both. Index on `(user_id, story_id)` for highlights.
 
-rounds              id · story_id · season_id · number · status
-                    (open|locking|settling|settled)
-                    opens_at · closes_at · settled_at · parent_branch_id
-branches            id · round_id · story_id · author_id · text(280)
-                    beat_label · weight (high|mid|low)
-                    is_canon · is_proposal · created_at
-                    (canon beats: is_canon=true; proposals: is_proposal=true;
-                     alternates after settlement: both false)
+### Server functions
+New `src/lib/reader.functions.ts` (client-safe) + `src/lib/reader.server.ts`:
+- `getReaderStateFn({ storyId })` → `{ bookmark: { branchId, updatedAt } | null, highlights: Highlight[] }`. Uses `requireSupabaseAuth`.
+- `setBookmarkFn({ storyId, branchId })` → upserts.
+- `clearBookmarkFn({ storyId })` → deletes.
+- `addHighlightFn({ storyId, branchId, selectedText, startOffset, endOffset, note? })` → returns inserted row.
+- `removeHighlightFn({ id })`.
+- `updateHighlightNoteFn({ id, note })`.
 
-stakes              id · user_id · round_id · branch_id · amount
-                    status (active|won|lost|refunded) · created_at · settled_at
-branch_notes        id · branch_id · user_id · text · created_at
-branch_reactions    branch_id · user_id · emoji   (PK composite)
+All protected. Called from components via `useServerFn` + TanStack Query (not from the public route's loader, so SSR/prerender stays safe).
 
-follows             follower_id · followee_id     (PK composite)
-notifications       id · user_id · type · payload jsonb · read_at · created_at
-wallet_balances     user_id (PK) · balance · lifetime_earned   (cache)
-```
+### Client integration
+- Replace the localStorage-only `useBookmark` with a new hook `useReaderState(storyId)` that:
+  - On mount (and on auth change), if signed in, calls `getReaderStateFn` via `useQuery`.
+  - If signed out, reads/writes `fs_bookmark_${storyId}` exactly like today.
+  - On first sign-in with a local bookmark and no server bookmark, calls `setBookmarkFn` once to migrate, then clears local.
+  - Returns `{ bookmark, setBookmark, clear, highlights, addHighlight, removeHighlight, updateHighlightNote }` with optimistic updates and rollback on error.
+- New `src/components/fs/BeatSelectionBar.tsx`: shows on `selectionchange` when the selection is fully inside a single beat span; computes char offsets from the beat's plain text. Three actions: highlight, copy link, add note.
+- Render highlights by wrapping the selected substring in a `<mark>` inside the beat span at render time.
+- "Link to this beat" hover button on each beat (uses `navigator.clipboard.writeText` with the absolute URL + `?beat=`).
 
-Derived/computed: `votePct` per branch from `sum(stakes.amount)` in that round; wallet `pending` from `stakes where status='active'`; `winRate` from settled stakes. `wallet_balances` is maintained by triggers on `stakes` to avoid recompute on every read.
+### Files touched
+- new: migration adding `reader_bookmarks` and `reader_highlights` with RLS + GRANTs
+- new: `src/lib/reader.functions.ts`
+- new: `src/lib/reader.server.ts`
+- new: `src/lib/use-reader-state.ts`
+- new: `src/components/fs/BeatSelectionBar.tsx`
+- edit: `src/routes/s.$storyId.read.tsx` (swap `useBookmark`, render highlights, mount selection bar, add per-beat copy-link button)
+- edit: `src/lib/use-bookmark.ts` — keep for signed-out fallback, called from the new hook (no public API breakage)
 
-### RLS sketch
-- `profiles`: anyone authenticated can SELECT; users UPDATE only their row.
-- `stories`, `seasons`, `rounds`, `branches`, `branch_notes`, `branch_reactions`: public SELECT (the app is a reading app). INSERT/UPDATE restricted: author can write their own story; any authenticated user can INSERT a `branches` row scoped to an open `round_id`; notes/reactions scoped to `auth.uid()`.
-- `stakes`: user SELECT own + aggregates exposed via a `public_round_totals` view; INSERT only own with `auth.uid() = user_id` and `amount <= wallet_balances.balance`.
-- `notifications`, `follows`, `wallet_balances`: owner‑only.
-- `user_roles`: read via `public.has_role()` security‑definer function (no recursion).
+### Safety checks
+- All new serverFns use `requireSupabaseAuth`; none are called from a loader on this public route.
+- `attachSupabaseAuth` is already registered in `src/start.ts` (verified during earlier work) — re-confirm before shipping.
+- Selection offsets are recomputed against the live beat text on render, so highlights tolerate exact-text changes only; if a beat's text changes (rare for canonical), highlight is hidden instead of misaligned.
 
-### Seed
-Port the existing `mock-stories.ts` + `mock-stories-data.ts` content into a one‑off SQL seed so the app launches with the same 5 stories, seasons, canon beats, and current proposals — under a `@ghost_` system author. Cover assets continue to ship from `src/assets/covers`.
+---
 
-## Phase 3 — Wire the app to the DB
+## Sequencing
+Ship chunk 1 first (no DB, low risk), then chunk 2 (migration → serverFns → UI swap). Each chunk is independently verifiable in the preview.
 
-Read path uses TanStack Query + `createServerFn` (loader → `ensureQueryData` → component `useSuspenseQuery`). Public reads use `supabaseAdmin` server fns scoped by slug/id with safe column projection; user‑scoped reads use `requireSupabaseAuth`.
-
-| Screen | Server fn |
-|---|---|
-| `/` discovery rails | `listStoriesForDiscovery({ rail })` |
-| `/search` | `searchStories(q)` (Postgres `ilike` + tag filter; later: `pg_trgm`) |
-| `/s/$slug` reader | `getStoryWithRound(slug)` |
-| `/s/$slug/read` | same + pagination over canon |
-| `/u/$handle` | `getProfile(handle)` + their stories/contributions |
-| `/create` | `createStory(input)` (auth) |
-| Wallet drawer | `getWallet()` + `listLedger()` (auth) |
-| Notifications bell | `listNotifications()` + `markRead(id)` (auth) |
-| Stake action | `placeStake({ branchId, amount })` (auth) |
-| Compose proposal | `proposeBranch({ roundId, text })` (auth) |
-| Note / reaction | `addNote`, `toggleReaction` (auth) |
-
-`PendingProposal`, `Composer`, `WalletDrawer`, `NotificationsBell`, `FsUiContext` swap their localStorage shims for `useMutation` against these server fns with optimistic updates so the existing snappy UX is preserved.
-
-Mock files (`mock-stories*.ts`, `mock-wallet.ts`, `mock-notifications.ts`, `mock-story.ts`) are deleted after the migration; their TypeScript types move into `src/lib/types.ts` and are regenerated from Supabase via the generated `database.types.ts`.
-
-## Out of scope (next steps after this lands)
-
-- "Live the loop" auto‑settlement ticker (now trivial — just a server fn called from a cron / on read with `closes_at < now()`).
-- Realtime subscriptions on rounds + notifications (Supabase channels).
-- Author cockpit `/studio`.
-- Storage bucket for user cover uploads (currently using bundled assets).
-- Apple sign‑in, SMS, SSO.
-
-## Verification
-
-After each phase: discovery loads from DB, a logged‑in user can stake → see the row in their wallet → see a notification → refresh and still be signed in with state intact. RLS verified by signing out and confirming every write fails while public reads succeed.
+Say **"go"** to start with chunk 1, or **"go chunk 2"** to skip ahead.
