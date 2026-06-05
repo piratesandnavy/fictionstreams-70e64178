@@ -236,7 +236,6 @@ function ReaderRoute() {
   const showGate = ready && !gateChoice && canonical.length > 0;
   const showArticle = ready && (gateChoice !== null || canonical.length === 0);
 
-  return (
   // Word-count for remaining beats, computed lazily on index change.
   const remainingWords = useMemo(() => {
     return canonical
