@@ -7,6 +7,9 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { cn } from "@/lib/utils";
 import { useShortcuts } from "@/lib/use-shortcuts";
 import { useBookmark } from "@/lib/use-bookmark";
+import { useReaderPrefs, SIZE_PX, MEASURE_PX, type ReaderSize } from "@/lib/use-reader-prefs";
+import { ReaderSettings } from "@/components/fs/ReaderSettings";
+import { ReaderProgress, readerCounterLabel } from "@/components/fs/ReaderProgress";
 
 const storyQueryOptions = (id: string) =>
   queryOptions({
