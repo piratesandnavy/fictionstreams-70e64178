@@ -352,11 +352,20 @@ function ReaderRoute() {
 
       {/* ====== ARTICLE ====== */}
       {showArticle && (
-        <main className="max-w-[640px] mx-auto px-8 py-8 pb-32">
+        <main
+          className="mx-auto px-8 py-8 pb-32"
+          style={{ maxWidth: `${measurePx}px` }}
+        >
           {!ready ? null : (
             <article
               ref={articleRef}
-              className="font-serif text-[19px] leading-[1.7] text-foreground/85 space-y-7"
+              data-reader-theme={prefs.theme}
+              className={cn(
+                "leading-[1.7] space-y-7 transition-colors",
+                prefs.family === "serif" ? "font-serif" : "font-sans",
+                prefs.theme === "default" && "text-foreground/85",
+              )}
+              style={{ fontSize: `${sizePx}px` }}
             >
               {paragraphs.map((para, pIdx) => {
                 const prevHigh = pIdx > 0 && paragraphs[pIdx - 1][0].weight === "high";
