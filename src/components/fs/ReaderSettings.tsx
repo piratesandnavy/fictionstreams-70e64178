@@ -9,12 +9,12 @@ import {
   type ReaderTheme,
   useReaderPrefs,
 } from "@/lib/use-reader-prefs";
-import { useEffect } from "react";
-import { useFsUi } from "./FsUiContext";
 
 type Props = {
   prefs: ReaderPrefs;
   update: ReturnType<typeof useReaderPrefs>["update"];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
 const SIZES: { v: ReaderSize; label: string }[] = [
@@ -36,16 +36,9 @@ const FAMILIES: { v: ReaderFamily; label: string }[] = [
   { v: "sans", label: "sans" },
 ];
 
-export function ReaderSettings({ prefs, update }: Props) {
-  const { readerSettingsOpen, setReaderSettingsOpen } = useFsUi();
-
-  // close on escape handled by Popover
-  useEffect(() => {
-    if (!readerSettingsOpen) return;
-  }, [readerSettingsOpen]);
-
+export function ReaderSettings({ prefs, update, open, onOpenChange }: Props) {
   return (
-    <Popover open={readerSettingsOpen} onOpenChange={setReaderSettingsOpen}>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
         <button
           className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/50 hover:text-foreground transition-colors"
@@ -59,36 +52,21 @@ export function ReaderSettings({ prefs, update }: Props) {
         className="w-[260px] rounded-2xl bg-popover border-foreground/10 p-4 space-y-4"
       >
         <Row label="type size">
-          <Segmented
-            options={SIZES}
-            value={prefs.size}
-            onChange={(v) => update("size", v)}
-          />
+          <Segmented options={SIZES} value={prefs.size} onChange={(v) => update("size", v)} />
         </Row>
         <Row label="measure">
-          <Segmented
-            options={MEASURES}
-            value={prefs.measure}
-            onChange={(v) => update("measure", v)}
-          />
+          <Segmented options={MEASURES} value={prefs.measure} onChange={(v) => update("measure", v)} />
         </Row>
         <Row label="family">
-          <Segmented
-            options={FAMILIES}
-            value={prefs.family}
-            onChange={(v) => update("family", v)}
-          />
+          <Segmented options={FAMILIES} value={prefs.family} onChange={(v) => update("family", v)} />
         </Row>
         <Row label="theme">
-          <Segmented
-            options={THEMES}
-            value={prefs.theme}
-            onChange={(v) => update("theme", v)}
-          />
+          <Segmented options={THEMES} value={prefs.theme} onChange={(v) => update("theme", v)} />
         </Row>
-        <label className="flex items-center justify-between gap-3 pt-1">
+        <label className="flex items-center justify-between gap-3 pt-1 cursor-pointer">
           <span className="text-[11px] text-foreground/55 lowercase">reduce motion</span>
           <button
+            type="button"
             role="switch"
             aria-checked={prefs.reduceMotion}
             onClick={() => update("reduceMotion", !prefs.reduceMotion)}
