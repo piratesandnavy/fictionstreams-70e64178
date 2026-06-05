@@ -173,7 +173,10 @@ function ReaderRoute() {
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
         if (!visible) return;
         const id = (visible.target as HTMLElement).dataset.bid;
-        if (!id || id === lastSet) return;
+        if (!id) return;
+        const idx = canonical.findIndex((b: Branch) => b.id === id);
+        if (idx >= 0) setCurrentBeatIndex(idx);
+        if (id === lastSet) return;
         lastSet = id;
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => setBookmark(id), 500);
