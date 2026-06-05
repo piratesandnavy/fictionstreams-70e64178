@@ -2,14 +2,17 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ChevronLeft, ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight } from "lucide-react";
+import { ChevronLeft, ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight, Link2 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useShortcuts } from "@/lib/use-shortcuts";
-import { useBookmark } from "@/lib/use-bookmark";
+import { useReaderState } from "@/lib/use-reader-state";
 import { useReaderPrefs, SIZE_PX, MEASURE_PX, type ReaderSize } from "@/lib/use-reader-prefs";
 import { ReaderSettings } from "@/components/fs/ReaderSettings";
 import { ReaderProgress, readerCounterLabel } from "@/components/fs/ReaderProgress";
+import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionBar";
+import type { Highlight } from "@/lib/reader.functions";
 
 const storyQueryOptions = (id: string) =>
   queryOptions({
