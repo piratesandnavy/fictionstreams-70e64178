@@ -82,7 +82,10 @@ function ReaderRoute() {
     deepLinkBeat ? "resume" : null,
   );
   const [activeChapter, setActiveChapter] = useState(0);
+  const [currentBeatIndex, setCurrentBeatIndex] = useState(0);
   const [bookmarkOffscreen, setBookmarkOffscreen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { prefs, update: updatePref } = useReaderPrefs();
   const paragraphRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const branchRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const dividerRef = useRef<HTMLDivElement | null>(null);
