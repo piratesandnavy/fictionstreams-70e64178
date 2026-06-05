@@ -237,9 +237,27 @@ function ReaderRoute() {
   const showArticle = ready && (gateChoice !== null || canonical.length === 0);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+  // Word-count for remaining beats, computed lazily on index change.
+  const remainingWords = useMemo(() => {
+    return canonical
+      .slice(currentBeatIndex)
+      .reduce((acc: number, b: Branch) => acc + (b.text?.split(/\s+/).length ?? 0), 0);
+  }, [canonical, currentBeatIndex]);
+
+  const inArticle = showArticle && canonical.length > 0;
+  const measurePx = MEASURE_PX[prefs.measure];
+  const sizePx = SIZE_PX[prefs.size];
+
+  return (
+    <div
+      className="min-h-screen bg-background text-foreground"
+      data-reader-reduce-motion={prefs.reduceMotion ? "true" : "false"}
+    >
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
-        <div className="max-w-[640px] mx-auto px-6 py-3 flex items-center gap-3">
+        <div
+          className="mx-auto px-6 py-3 flex items-center gap-3"
+          style={{ maxWidth: `${measurePx}px` }}
+        >
           <Link
             to="/s/$storyId"
             params={{ storyId: story.id }}
@@ -250,10 +268,25 @@ function ReaderRoute() {
           <span className="font-serif text-sm lowercase text-foreground/60 truncate">
             {story.title}
           </span>
-          <span className="ml-auto text-[10px] text-foreground/35 lowercase tabular-nums">
-            {canonical.length} beats
+          <span className="ml-auto text-[10px] text-foreground/40 lowercase tabular-nums">
+            {inArticle
+              ? readerCounterLabel({
+                  current: currentBeatIndex,
+                  total: canonical.length,
+                  remainingWords,
+                })
+              : `${canonical.length} beats`}
           </span>
+          <ReaderSettings
+            prefs={prefs}
+            update={updatePref}
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+          />
         </div>
+        {inArticle && (
+          <ReaderProgress current={currentBeatIndex} total={canonical.length} />
+        )}
       </header>
 
       {/* ====== GATE ====== */}
