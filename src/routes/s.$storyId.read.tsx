@@ -258,6 +258,117 @@ function ReaderRoute() {
   const measurePx = MEASURE_PX[prefs.measure];
   const sizePx = SIZE_PX[prefs.size];
 
+  // Group highlights by branch for cheap lookup at render.
+  const highlightsByBranch = useMemo(() => {
+    const m = new Map<string, Highlight[]>();
+    for (const h of highlights) {
+      const arr = m.get(h.branchId) ?? [];
+      arr.push(h);
+      m.set(h.branchId, arr);
+    }
+    return m;
+  }, [highlights]);
+
+  // Detect a selection that is fully inside one beat span and surface the toolbar.
+  useEffect(() => {
+    if (!showArticle) return;
+    const onSelect = () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        setSelection(null);
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      const startEl =
+        range.startContainer.nodeType === Node.ELEMENT_NODE
+          ? (range.startContainer as Element)
+          : range.startContainer.parentElement;
+      const endEl =
+        range.endContainer.nodeType === Node.ELEMENT_NODE
+          ? (range.endContainer as Element)
+          : range.endContainer.parentElement;
+      const startBeat = startEl?.closest("[data-bid]") as HTMLElement | null;
+      const endBeat = endEl?.closest("[data-bid]") as HTMLElement | null;
+      if (!startBeat || startBeat !== endBeat) {
+        setSelection(null);
+        return;
+      }
+      const branchId = startBeat.dataset.bid!;
+      const branch = canonical.find((b: Branch) => b.id === branchId);
+      if (!branch) {
+        setSelection(null);
+        return;
+      }
+      const selected = sel.toString();
+      if (!selected || selected.length < 2) {
+        setSelection(null);
+        return;
+      }
+      const start = branch.text.indexOf(selected);
+      if (start < 0) {
+        setSelection(null);
+        return;
+      }
+      const rect = range.getBoundingClientRect();
+      setSelection({
+        branchId,
+        text: selected,
+        startOffset: start,
+        endOffset: start + selected.length,
+        rect: { top: rect.top, left: rect.left + rect.width / 2 },
+      });
+    };
+    document.addEventListener("selectionchange", onSelect);
+    return () => document.removeEventListener("selectionchange", onSelect);
+  }, [showArticle, canonical]);
+
+  const copyBeatLink = useCallback(
+    (branchId: string) => {
+      const url = `${window.location.origin}/s/${story.id}/read?beat=${encodeURIComponent(branchId)}`;
+      navigator.clipboard
+        .writeText(url)
+        .then(() => toast.success("link copied"))
+        .catch(() => toast.error("couldn't copy link"));
+    },
+    [story.id],
+  );
+
+  const handleHighlightSelection = useCallback(() => {
+    if (!selection) return;
+    addHighlight({
+      branchId: selection.branchId,
+      selectedText: selection.text,
+      startOffset: selection.startOffset,
+      endOffset: selection.endOffset,
+    });
+    window.getSelection()?.removeAllRanges();
+    setSelection(null);
+  }, [selection, addHighlight]);
+
+  const handleSelectionCopyLink = useCallback(() => {
+    if (!selection) return;
+    copyBeatLink(selection.branchId);
+    setSelection(null);
+  }, [selection, copyBeatLink]);
+
+  const handleSelectionNote = useCallback(
+    (note: string) => {
+      if (!selection) return;
+      addHighlight({
+        branchId: selection.branchId,
+        selectedText: selection.text,
+        startOffset: selection.startOffset,
+        endOffset: selection.endOffset,
+        note,
+      });
+      window.getSelection()?.removeAllRanges();
+      setSelection(null);
+    },
+    [selection, addHighlight],
+  );
+
+
+
   return (
     <div
       className="min-h-screen bg-background text-foreground"
