@@ -301,6 +301,66 @@ export type Database = {
         }
         Relationships: []
       }
+      reader_bookmarks: {
+        Row: {
+          branch_id: string
+          story_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          branch_id: string
+          story_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          story_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reader_highlights: {
+        Row: {
+          branch_id: string
+          created_at: string
+          end_offset: number
+          id: string
+          note: string | null
+          selected_text: string
+          start_offset: number
+          story_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          branch_id: string
+          created_at?: string
+          end_offset: number
+          id?: string
+          note?: string | null
+          selected_text: string
+          start_offset: number
+          story_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          end_offset?: number
+          id?: string
+          note?: string | null
+          selected_text?: string
+          start_offset?: number
+          story_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       seasons: {
         Row: {
           created_at: string

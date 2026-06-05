@@ -4,7 +4,9 @@ import { useFsUi } from "./FsUiContext";
 const ROWS: { keys: string[]; label: string }[] = [
   { keys: ["j"], label: "next chapter break" },
   { keys: ["k"], label: "previous chapter break" },
-  { keys: ["r"], label: "toggle reader mode" },
+  { keys: ["r"], label: "toggle reader settings" },
+  { keys: ["+"], label: "increase type size" },
+  { keys: ["-"], label: "decrease type size" },
   { keys: ["/"], label: "open search" },
   { keys: ["?"], label: "show this keymap" },
   { keys: ["esc"], label: "close" },

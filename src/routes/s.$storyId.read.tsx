@@ -2,11 +2,17 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ChevronLeft, ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight } from "lucide-react";
+import { ChevronLeft, ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight, Link2 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useShortcuts } from "@/lib/use-shortcuts";
-import { useBookmark } from "@/lib/use-bookmark";
+import { useReaderState } from "@/lib/use-reader-state";
+import { useReaderPrefs, SIZE_PX, MEASURE_PX, type ReaderSize } from "@/lib/use-reader-prefs";
+import { ReaderSettings } from "@/components/fs/ReaderSettings";
+import { ReaderProgress, readerCounterLabel } from "@/components/fs/ReaderProgress";
+import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionBar";
+import type { Highlight } from "@/lib/reader.functions";
 
 const storyQueryOptions = (id: string) =>
   queryOptions({
@@ -58,7 +64,14 @@ function ReaderRoute() {
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
   const isEnded = story.status === "ended";
-  const { bookmark, setBookmark, clear } = useBookmark(story.id);
+  const {
+    bookmark,
+    setBookmark,
+    clear,
+    highlights,
+    addHighlight,
+    removeHighlight,
+  } = useReaderState(story.id);
 
   // Pick the "next" story for end-of-reader continuity: prefer live or ending-soon
   // stories that have canonical content, excluding the current one.
@@ -79,7 +92,11 @@ function ReaderRoute() {
     deepLinkBeat ? "resume" : null,
   );
   const [activeChapter, setActiveChapter] = useState(0);
+  const [currentBeatIndex, setCurrentBeatIndex] = useState(0);
   const [bookmarkOffscreen, setBookmarkOffscreen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const { prefs, update: updatePref } = useReaderPrefs();
   const paragraphRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const branchRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const dividerRef = useRef<HTMLDivElement | null>(null);
@@ -167,7 +184,10 @@ function ReaderRoute() {
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
         if (!visible) return;
         const id = (visible.target as HTMLElement).dataset.bid;
-        if (!id || id === lastSet) return;
+        if (!id) return;
+        const idx = canonical.findIndex((b: Branch) => b.id === id);
+        if (idx >= 0) setCurrentBeatIndex(idx);
+        if (id === lastSet) return;
         lastSet = id;
         if (timer) clearTimeout(timer);
         timer = setTimeout(() => setBookmark(id), 500);
@@ -204,22 +224,161 @@ function ReaderRoute() {
     paragraphRefs.current[clamped]?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const bumpSize = (dir: 1 | -1) => {
+    const order: ReaderSize[] = ["s", "m", "l"];
+    const i = order.indexOf(prefs.size);
+    const next = order[Math.max(0, Math.min(order.length - 1, i + dir))];
+    if (next !== prefs.size) updatePref("size", next);
+  };
+
   useShortcuts(
     {
       j: () => jumpTo(activeChapter + 1),
       k: () => jumpTo(activeChapter - 1),
+      r: () => setSettingsOpen((o) => !o),
+      "+": () => bumpSize(1),
+      "=": () => bumpSize(1),
+      "-": () => bumpSize(-1),
     },
-    [activeChapter, paragraphs.length],
+    [activeChapter, paragraphs.length, prefs.size],
   );
 
   // Empty story → no gate needed
   const showGate = ready && !gateChoice && canonical.length > 0;
   const showArticle = ready && (gateChoice !== null || canonical.length === 0);
 
+  // Word-count for remaining beats, computed lazily on index change.
+  const remainingWords = useMemo(() => {
+    return canonical
+      .slice(currentBeatIndex)
+      .reduce((acc: number, b: Branch) => acc + (b.text?.split(/\s+/).length ?? 0), 0);
+  }, [canonical, currentBeatIndex]);
+
+  const inArticle = showArticle && canonical.length > 0;
+  const measurePx = MEASURE_PX[prefs.measure];
+  const sizePx = SIZE_PX[prefs.size];
+
+  // Group highlights by branch for cheap lookup at render.
+  const highlightsByBranch = useMemo(() => {
+    const m = new Map<string, Highlight[]>();
+    for (const h of highlights) {
+      const arr = m.get(h.branchId) ?? [];
+      arr.push(h);
+      m.set(h.branchId, arr);
+    }
+    return m;
+  }, [highlights]);
+
+  // Detect a selection that is fully inside one beat span and surface the toolbar.
+  useEffect(() => {
+    if (!showArticle) return;
+    const onSelect = () => {
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
+        setSelection(null);
+        return;
+      }
+      const range = sel.getRangeAt(0);
+      const startEl =
+        range.startContainer.nodeType === Node.ELEMENT_NODE
+          ? (range.startContainer as Element)
+          : range.startContainer.parentElement;
+      const endEl =
+        range.endContainer.nodeType === Node.ELEMENT_NODE
+          ? (range.endContainer as Element)
+          : range.endContainer.parentElement;
+      const startBeat = startEl?.closest("[data-bid]") as HTMLElement | null;
+      const endBeat = endEl?.closest("[data-bid]") as HTMLElement | null;
+      if (!startBeat || startBeat !== endBeat) {
+        setSelection(null);
+        return;
+      }
+      const branchId = startBeat.dataset.bid!;
+      const branch = canonical.find((b: Branch) => b.id === branchId);
+      if (!branch) {
+        setSelection(null);
+        return;
+      }
+      const selected = sel.toString();
+      if (!selected || selected.length < 2) {
+        setSelection(null);
+        return;
+      }
+      const start = branch.text.indexOf(selected);
+      if (start < 0) {
+        setSelection(null);
+        return;
+      }
+      const rect = range.getBoundingClientRect();
+      setSelection({
+        branchId,
+        text: selected,
+        startOffset: start,
+        endOffset: start + selected.length,
+        rect: { top: rect.top, left: rect.left + rect.width / 2 },
+      });
+    };
+    document.addEventListener("selectionchange", onSelect);
+    return () => document.removeEventListener("selectionchange", onSelect);
+  }, [showArticle, canonical]);
+
+  const copyBeatLink = useCallback(
+    (branchId: string) => {
+      const url = `${window.location.origin}/s/${story.id}/read?beat=${encodeURIComponent(branchId)}`;
+      navigator.clipboard
+        .writeText(url)
+        .then(() => toast.success("link copied"))
+        .catch(() => toast.error("couldn't copy link"));
+    },
+    [story.id],
+  );
+
+  const handleHighlightSelection = useCallback(() => {
+    if (!selection) return;
+    addHighlight({
+      branchId: selection.branchId,
+      selectedText: selection.text,
+      startOffset: selection.startOffset,
+      endOffset: selection.endOffset,
+    });
+    window.getSelection()?.removeAllRanges();
+    setSelection(null);
+  }, [selection, addHighlight]);
+
+  const handleSelectionCopyLink = useCallback(() => {
+    if (!selection) return;
+    copyBeatLink(selection.branchId);
+    setSelection(null);
+  }, [selection, copyBeatLink]);
+
+  const handleSelectionNote = useCallback(
+    (note: string) => {
+      if (!selection) return;
+      addHighlight({
+        branchId: selection.branchId,
+        selectedText: selection.text,
+        startOffset: selection.startOffset,
+        endOffset: selection.endOffset,
+        note,
+      });
+      window.getSelection()?.removeAllRanges();
+      setSelection(null);
+    },
+    [selection, addHighlight],
+  );
+
+
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div
+      className="min-h-screen bg-background text-foreground"
+      data-reader-reduce-motion={prefs.reduceMotion ? "true" : "false"}
+    >
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
-        <div className="max-w-[640px] mx-auto px-6 py-3 flex items-center gap-3">
+        <div
+          className="mx-auto px-6 py-3 flex items-center gap-3"
+          style={{ maxWidth: `${measurePx}px` }}
+        >
           <Link
             to="/s/$storyId"
             params={{ storyId: story.id }}
@@ -230,10 +389,25 @@ function ReaderRoute() {
           <span className="font-serif text-sm lowercase text-foreground/60 truncate">
             {story.title}
           </span>
-          <span className="ml-auto text-[10px] text-foreground/35 lowercase tabular-nums">
-            {canonical.length} beats
+          <span className="ml-auto text-[10px] text-foreground/40 lowercase tabular-nums">
+            {inArticle
+              ? readerCounterLabel({
+                  current: currentBeatIndex,
+                  total: canonical.length,
+                  remainingWords,
+                })
+              : `${canonical.length} beats`}
           </span>
+          <ReaderSettings
+            prefs={prefs}
+            update={updatePref}
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+          />
         </div>
+        {inArticle && (
+          <ReaderProgress current={currentBeatIndex} total={canonical.length} />
+        )}
       </header>
 
       {/* ====== GATE ====== */}
@@ -300,11 +474,20 @@ function ReaderRoute() {
 
       {/* ====== ARTICLE ====== */}
       {showArticle && (
-        <main className="max-w-[640px] mx-auto px-8 py-8 pb-32">
+        <main
+          className="mx-auto px-8 py-8 pb-32"
+          style={{ maxWidth: `${measurePx}px` }}
+        >
           {!ready ? null : (
             <article
               ref={articleRef}
-              className="font-serif text-[19px] leading-[1.7] text-foreground/85 space-y-7"
+              data-reader-theme={prefs.theme}
+              className={cn(
+                "leading-[1.7] space-y-7 transition-colors",
+                prefs.family === "serif" ? "font-serif" : "font-sans",
+                prefs.theme === "default" && "text-foreground/85",
+              )}
+              style={{ fontSize: `${sizePx}px` }}
             >
               {paragraphs.map((para, pIdx) => {
                 const prevHigh = pIdx > 0 && paragraphs[pIdx - 1][0].weight === "high";
@@ -318,39 +501,59 @@ function ReaderRoute() {
                       ref={(el) => { paragraphRefs.current[pIdx] = el; }}
                       className={cn(
                         "scroll-mt-20 transition-opacity",
-                        pIdx === 0 && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1",
+                        pIdx === 0 && gateChoice === "start" && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1",
                       )}
                     >
-                      {para.map((b, bIdx) => (
-                        <span
-                          key={b.id}
-                          ref={(el) => { branchRefs.current[b.id] = el; }}
-                          data-bid={b.id}
-                        >
-                          <button
-                            onClick={() => {
+                      {para.map((b, bIdx) => {
+                        const beatHls = highlightsByBranch.get(b.id) ?? [];
+                        return (
+                          <span
+                            key={b.id}
+                            ref={(el) => { branchRefs.current[b.id] = el; }}
+                            data-bid={b.id}
+                            className={cn(
+                              "group/beat rounded px-0.5 transition-colors",
+                              revealed === b.id
+                                ? "bg-accent/10"
+                                : bookmark?.branchId === b.id
+                                  ? "bg-accent/[0.06]"
+                                  : "hover:bg-foreground/[0.03]",
+                            )}
+                            onClick={(e) => {
+                              // Don't fire when user is selecting text.
+                              if (window.getSelection()?.toString()) return;
+                              // Ignore clicks coming from in-beat affordances.
+                              if ((e.target as HTMLElement).closest("[data-beat-action]")) return;
                               setRevealed((r) => (r === b.id ? null : b.id));
                               setBookmark(b.id);
                             }}
-                            className={cn(
-                              "text-left transition-colors",
-                              revealed === b.id
-                                ? "bg-accent/10 rounded px-0.5"
-                                : bookmark?.branchId === b.id
-                                  ? "bg-accent/[0.06] rounded px-0.5"
-                                  : "hover:bg-foreground/[0.03] rounded px-0.5",
-                            )}
                           >
-                            {b.text}
-                          </button>
-                          {revealed === b.id && (
-                            <span className="text-[12px] text-foreground/40 lowercase ml-2 font-sans">
-                              — {b.author}, {b.stakes} ★
-                            </span>
-                          )}
-                          {bIdx < para.length - 1 && " "}
-                        </span>
-                      ))}
+                            <BeatText
+                              text={b.text}
+                              highlights={beatHls}
+                              onHighlightClick={(id) => removeHighlight(id)}
+                            />
+                            <button
+                              type="button"
+                              data-beat-action="copy"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyBeatLink(b.id);
+                              }}
+                              aria-label="copy link to beat"
+                              className="ml-1 inline-flex items-center align-middle opacity-0 group-hover/beat:opacity-60 hover:!opacity-100 transition-opacity"
+                            >
+                              <Link2 className="size-3" />
+                            </button>
+                            {revealed === b.id && (
+                              <span className="text-[12px] text-foreground/40 lowercase ml-2 font-sans">
+                                — {b.author}, {b.stakes} ★
+                              </span>
+                            )}
+                            {bIdx < para.length - 1 && " "}
+                          </span>
+                        );
+                      })}
                     </p>
                   </Fragment>
                 );
@@ -462,9 +665,75 @@ function ReaderRoute() {
           jump to beat {bookmarkIndex + 1}
         </button>
       )}
+
+      <BeatSelectionBar
+        selection={selection}
+        onHighlight={handleHighlightSelection}
+        onCopyLink={handleSelectionCopyLink}
+        onAddNote={handleSelectionNote}
+        onDismiss={() => {
+          window.getSelection()?.removeAllRanges();
+          setSelection(null);
+        }}
+      />
     </div>
   );
 }
+
+function BeatText({
+  text,
+  highlights,
+  onHighlightClick,
+}: {
+  text: string;
+  highlights: Highlight[];
+  onHighlightClick: (id: string) => void;
+}) {
+  // Merge non-overlapping, in-bounds highlights into segmented render.
+  const segments = useMemo(() => {
+    const valid = highlights
+      .filter((h) => h.startOffset >= 0 && h.endOffset <= text.length && h.endOffset > h.startOffset)
+      // Only keep highlights whose stored text still matches (tolerate beat-text edits).
+      .filter((h) => text.slice(h.startOffset, h.endOffset) === h.selectedText)
+      .sort((a, b) => a.startOffset - b.startOffset);
+    const out: Array<{ type: "text" | "hl"; text: string; id?: string; note?: string | null }> = [];
+    let cursor = 0;
+    for (const h of valid) {
+      if (h.startOffset < cursor) continue; // skip overlap
+      if (h.startOffset > cursor) out.push({ type: "text", text: text.slice(cursor, h.startOffset) });
+      out.push({ type: "hl", text: text.slice(h.startOffset, h.endOffset), id: h.id, note: h.note });
+      cursor = h.endOffset;
+    }
+    if (cursor < text.length) out.push({ type: "text", text: text.slice(cursor) });
+    return out;
+  }, [text, highlights]);
+
+  if (segments.length === 0) return <>{text}</>;
+
+  return (
+    <>
+      {segments.map((s, i) =>
+        s.type === "text" ? (
+          <Fragment key={i}>{s.text}</Fragment>
+        ) : (
+          <mark
+            key={i}
+            data-beat-action="highlight"
+            title={s.note ? `note: ${s.note} — click to remove` : "click to remove highlight"}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (s.id) onHighlightClick(s.id);
+            }}
+            className="bg-accent/30 text-inherit rounded-sm px-0.5 cursor-pointer hover:bg-accent/50 transition-colors"
+          >
+            {s.text}
+          </mark>
+        ),
+      )}
+    </>
+  );
+}
+
 
 function GateButton({
   icon,
