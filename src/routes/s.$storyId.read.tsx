@@ -504,36 +504,56 @@ function ReaderRoute() {
                         pIdx === 0 && gateChoice === "start" && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1",
                       )}
                     >
-                      {para.map((b, bIdx) => (
-                        <span
-                          key={b.id}
-                          ref={(el) => { branchRefs.current[b.id] = el; }}
-                          data-bid={b.id}
-                        >
-                          <button
-                            onClick={() => {
+                      {para.map((b, bIdx) => {
+                        const beatHls = highlightsByBranch.get(b.id) ?? [];
+                        return (
+                          <span
+                            key={b.id}
+                            ref={(el) => { branchRefs.current[b.id] = el; }}
+                            data-bid={b.id}
+                            className={cn(
+                              "group/beat rounded px-0.5 transition-colors",
+                              revealed === b.id
+                                ? "bg-accent/10"
+                                : bookmark?.branchId === b.id
+                                  ? "bg-accent/[0.06]"
+                                  : "hover:bg-foreground/[0.03]",
+                            )}
+                            onClick={(e) => {
+                              // Don't fire when user is selecting text.
+                              if (window.getSelection()?.toString()) return;
+                              // Ignore clicks coming from in-beat affordances.
+                              if ((e.target as HTMLElement).closest("[data-beat-action]")) return;
                               setRevealed((r) => (r === b.id ? null : b.id));
                               setBookmark(b.id);
                             }}
-                            className={cn(
-                              "text-left transition-colors",
-                              revealed === b.id
-                                ? "bg-accent/10 rounded px-0.5"
-                                : bookmark?.branchId === b.id
-                                  ? "bg-accent/[0.06] rounded px-0.5"
-                                  : "hover:bg-foreground/[0.03] rounded px-0.5",
-                            )}
                           >
-                            {b.text}
-                          </button>
-                          {revealed === b.id && (
-                            <span className="text-[12px] text-foreground/40 lowercase ml-2 font-sans">
-                              — {b.author}, {b.stakes} ★
-                            </span>
-                          )}
-                          {bIdx < para.length - 1 && " "}
-                        </span>
-                      ))}
+                            <BeatText
+                              text={b.text}
+                              highlights={beatHls}
+                              onHighlightClick={(id) => removeHighlight(id)}
+                            />
+                            <button
+                              type="button"
+                              data-beat-action="copy"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyBeatLink(b.id);
+                              }}
+                              aria-label="copy link to beat"
+                              className="ml-1 inline-flex items-center align-middle opacity-0 group-hover/beat:opacity-60 hover:!opacity-100 transition-opacity"
+                            >
+                              <Link2 className="size-3" />
+                            </button>
+                            {revealed === b.id && (
+                              <span className="text-[12px] text-foreground/40 lowercase ml-2 font-sans">
+                                — {b.author}, {b.stakes} ★
+                              </span>
+                            )}
+                            {bIdx < para.length - 1 && " "}
+                          </span>
+                        );
+                      })}
                     </p>
                   </Fragment>
                 );
