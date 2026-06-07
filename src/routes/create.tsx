@@ -1,9 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { saveUserStory, type Story, type StoryTag } from "@/lib/mock-stories";
+import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { ChevronLeft, Sparkles, Wand2 } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { createStoryFn } from "@/lib/story.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/create")({
   head: () => ({
@@ -42,19 +46,26 @@ const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
 // transparent 1x1 SVG so cards render the gradient cleanly without an image asset.
 const BLANK_COVER =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/>";
+void BLANK_COVER;
 
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-}
+
 
 function CreateStoryRoute() {
   const navigate = useNavigate();
   const { user, openSignIn, addNotification } = useFsUi();
+  const qc = useQueryClient();
+  const create = useServerFn(createStoryFn);
+  const createMut = useMutation({
+    mutationFn: (input: {
+      title: string;
+      tagline: string;
+      synopsis?: string;
+      gradient: string;
+      openingBeat: string;
+      tags: StoryTag[];
+      cadenceHours: number;
+    }) => create({ data: input }),
+  });
 
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState("");
@@ -79,48 +90,41 @@ function CreateStoryRoute() {
   const toggleTag = (t: StoryTag) =>
     setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].slice(0, 3)));
 
-  const id = useMemo(() => slugify(title) || `story-${Date.now()}`, [title]);
+  
 
   const launch = () => {
     if (!user) {
       openSignIn();
       return;
     }
-    const closesAt = new Date(Date.now() + cadence.hours * 3600_000).toISOString();
-    const branchId = `b-${Date.now()}`;
-    const story: Story = {
-      id,
-      title: title.trim().toLowerCase(),
-      tagline: tagline.trim().toLowerCase(),
-      synopsis: tagline.trim(),
-      author: user.handle,
-      gradient: gradient.gradient,
-      cover: BLANK_COVER,
-      currentBeat: openingBeat.trim(),
-      status: "new",
-      contributors: 1,
-      stakes: "0",
-      seasonsCount: 1,
-      closesAt,
-      tags,
-      canonical: [
-        {
-          id: branchId,
-          text: openingBeat.trim(),
-          author: user.handle,
-          stakes: "0",
-          weight: "high",
+    if (!user.handle || user.handle === "@you") {
+      toast.error("pick a handle before opening a story.");
+      openSignIn();
+      return;
+    }
+    createMut.mutate(
+      {
+        title: title.trim(),
+        tagline: tagline.trim(),
+        synopsis: tagline.trim(),
+        gradient: gradient.gradient,
+        openingBeat: openingBeat.trim(),
+        tags,
+        cadenceHours: cadence.hours,
+      },
+      {
+        onSuccess: (res) => {
+          qc.invalidateQueries({ queryKey: ["stories"] });
+          addNotification({
+            type: "round_settled",
+            storyId: res.id,
+            text: `you opened a new story: *${title.trim().toLowerCase()}*.`,
+          });
+          navigate({ to: "/s/$storyId", params: { storyId: res.id } });
         },
-      ],
-      proposals: [],
-    };
-    saveUserStory(story);
-    addNotification({
-      type: "round_settled",
-      storyId: id,
-      text: `you opened a new story: *${story.title}*.`,
-    });
-    navigate({ to: "/s/$storyId", params: { storyId: id } });
+        onError: (e: Error) => toast.error(e.message),
+      },
+    );
   };
 
   return (

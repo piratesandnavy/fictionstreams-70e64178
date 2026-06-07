@@ -1,124 +1,71 @@
 
-# Reader Mode — Chunks 1 & 2
+# Make-and-Vote MVP — what's missing to test-drive
 
-Two sequential implementation passes on `src/routes/s.$storyId.read.tsx`. Chunk 1 is pure frontend/presentation. Chunk 2 adds a small DB-backed layer for cross-device reading state.
-
----
-
-## Chunk 1 — Reader settings, progress, live beat counter
-
-Goal: make the article more comfortable to read and always tell the reader where they are.
-
-### What the user sees
-- **Reader settings popover** in the header (gear icon) with:
-  - Type size: S / M / L (3 steps)
-  - Measure: narrow / wide (max-width 560 / 720)
-  - Theme: default / sepia / dark
-  - Serif / sans toggle for body text
-  - "Reduce motion" toggle (respects OS preference by default)
-- **Thin top progress bar** under the sticky header, filling as you scroll through the canonical beats (not raw document scroll — uses observed beat index).
-- **Live beat counter** in the header replaces the static "X beats": shows `beat 14 / 32 · ~3 min left` based on current visible beat and remaining word count.
-- **Improved chapter rhythm**: drop-cap only on the very first beat of the story (not after gate re-mounts), proper scene-break glyph for high-weight transitions.
-- **Reader shortcut wiring**: `r` now actually toggles the settings panel (it's already advertised in `KeymapOverlay` but does nothing today). Add `+` / `-` for type size.
-- **Reduced motion**: all fade/slide animations gated on the toggle + `prefers-reduced-motion`.
-
-### Technical details
-- New file `src/lib/use-reader-prefs.ts` — small hook around `useLocalState` storing `{ size, measure, theme, family, reduceMotion }` under `fs_reader_prefs`. Pure client, no backend.
-- New file `src/components/fs/ReaderSettings.tsx` — popover triggered from the reader header.
-- New file `src/components/fs/ReaderProgress.tsx` — thin bar + counter; receives `currentBeatIndex`, `totalBeats`, `remainingWords` from the route.
-- In `s.$storyId.read.tsx`:
-  - Track `currentBeatIndex` via the existing IntersectionObserver (already computes `lastSet`), lifted into state.
-  - Compute `remainingWords` from `canonical.slice(currentBeatIndex).map(b => b.text)` once per change; estimate at 230 wpm.
-  - Apply prefs as inline CSS variables on `<article>` (font-size, max-width, font-family) and a `data-theme` attribute consumed by a small CSS block in `src/styles.css` for sepia.
-  - Move the drop-cap to only apply when `pIdx === 0 && gateChoice !== 'resume'` so it doesn't appear on resumed mid-story reads.
-- Extend `useShortcuts` registration in the route to include `r`, `+`, `-`.
-- Sepia theme tokens added to `src/styles.css` as a `[data-reader-theme="sepia"]` scope (does not touch global `--background`).
-
-### Files touched
-- new: `src/lib/use-reader-prefs.ts`
-- new: `src/components/fs/ReaderSettings.tsx`
-- new: `src/components/fs/ReaderProgress.tsx`
-- edit: `src/routes/s.$storyId.read.tsx`
-- edit: `src/styles.css` (sepia scope only)
-- edit: `src/components/fs/KeymapOverlay.tsx` (add `+`/`-` rows)
+Right now the app *looks* end-to-end, but the two flows you want testers to exercise — **starting a story** and **voting on the next beat** — still run on mock/local data. Three focused chunks close the gap. Each one is independently shippable and verifiable in the preview.
 
 ---
 
-## Chunk 2 — DB-backed bookmarks, highlights, shareable beat links
+## Chunk A — Story creation goes to the database (highest priority)
 
-Goal: reading state follows the user across devices, and any beat can be shared as a deep link with a copy button.
+**Problem.** `src/routes/create.tsx` calls `saveUserStory()`, which writes to `localStorage`. New stories don't appear for other users, don't survive a different browser, and can't be opened by the canonical `getStoryFn` (which reads from the `stories` table). Testers can't share a story they made.
 
-### What the user sees
-- Bookmarks now persist server-side when signed in (falls back to localStorage when signed out, then migrates on first sign-in).
-- Selecting text in a beat shows a small floating action bar: **Highlight** · **Copy link** · **Note** (note is optional plain-text).
-- Highlights render with a soft accent background and persist; clicking one re-opens the action bar with Remove.
-- Each beat has a **"link to this beat"** icon that appears on hover (desktop) / long-press (mobile) and copies `…/s/:storyId/read?beat=:branchId` to the clipboard with a toast.
-- The existing `?beat=` deep link already scrolls; we just expose it.
-- "Resume" in the gate now reflects server bookmark when available.
+**Build.**
+- New serverFn `createStoryFn` in `src/lib/story.functions.ts` (`requireSupabaseAuth`): validates input with Zod, inserts into `stories` (author_id = userId, status `new`, slug-checked id with collision suffix), then inserts the opening beat into `branches` (is_canon=true, ord=1, weight=high), and an `s01` row into `seasons`.
+- `create.tsx` swaps `saveUserStory` for `useServerFn(createStoryFn)` + `useMutation`, invalidates `["stories"]`, then navigates to `/s/$storyId`.
+- Drop the `saveUserStory` shim and the localStorage merge logic in `stories.server.ts`/`mock-stories.ts` (or keep behind a `if (import.meta.env.DEV)` toggle if you want to preserve seed mocks for now).
+- Handle the "no handle yet" case: if `profiles.handle` is null, route through the existing handle-prompt sheet before the insert (the DB has a `validate_handle` trigger that will throw otherwise).
 
-### Database
-New migration adds two tables, both RLS-scoped to `auth.uid()`:
+**Acceptance.** Sign in on two browsers → user A creates a story → it appears in user B's discovery feed and `/s/:id` loads with the opening beat as canon.
 
-```text
-reader_bookmarks
-  user_id uuid (fk auth.users, cascade)
-  story_id text
-  branch_id text
-  updated_at timestamptz
-  primary key (user_id, story_id)
+---
 
-reader_highlights
-  id uuid pk
-  user_id uuid (fk auth.users, cascade)
-  story_id text
-  branch_id text
-  selected_text text  -- exact substring within the beat
-  start_offset int    -- char offset within branch text
-  end_offset int
-  note text null
-  created_at timestamptz
-```
+## Chunk B — Voting actually counts
 
-Standard GRANTs (`authenticated` full CRUD, `service_role` all), RLS policies `user_id = auth.uid()` for select/insert/update/delete on both. Index on `(user_id, story_id)` for highlights.
+**Problem.** `branches.vote_pct` is a static column written at insert time. `PendingProposal` shows it as a local `useState` that only animates the bar after a stake. Author "settle round" picks the highest `vote_pct`, which is meaningless. Testers stake but nothing changes.
 
-### Server functions
-New `src/lib/reader.functions.ts` (client-safe) + `src/lib/reader.server.ts`:
-- `getReaderStateFn({ storyId })` → `{ bookmark: { branchId, updatedAt } | null, highlights: Highlight[] }`. Uses `requireSupabaseAuth`.
-- `setBookmarkFn({ storyId, branchId })` → upserts.
-- `clearBookmarkFn({ storyId })` → deletes.
-- `addHighlightFn({ storyId, branchId, selectedText, startOffset, endOffset, note? })` → returns inserted row.
-- `removeHighlightFn({ id })`.
-- `updateHighlightNoteFn({ id, note })`.
+**Build.**
+- New serverFn `getProposalTalliesFn({ storyId })` (public — uses `supabaseAdmin` with explicit column projection): sums `stakes.amount` grouped by `branch_id` where `status='pending'` and `story_id=…`, returns `{ branchId, totalStake, stakerCount }[]`.
+- Wire it into the `s.$storyId` route via TanStack Query alongside the existing story query; recompute `votePct` client-side as `branchTotal / sumOfAllProposalTotals` (fallback to 1/N when no stakes yet).
+- After `placeStakeFn` / `cancelStakeFn` succeed, `invalidateQueries(["proposalTallies", storyId])` so the bars move for everyone on next poll (add a 10s `refetchInterval` for live feel; cheap, no realtime needed yet).
+- Update `markCanonFn` to pick the winner by *server-computed* total stake (currently it trusts the caller's `winnerBranchId`; keep the param but verify it matches the top branch unless the author explicitly overrides). Actually simpler: add an `autoPick` mode where the server picks the top-staked branch.
+- Optional small touch: contributor and stake counts on `StoryHeader` derive from the same tallies + a distinct-author count.
 
-All protected. Called from components via `useServerFn` + TanStack Query (not from the public route's loader, so SSR/prerender stays safe).
+**Acceptance.** Two testers stake on different proposals → both see the bar shift within ~10s → author settles → top-staked branch becomes canon → winners' `wallet_balances.available` goes up (the existing `apply_stake_to_wallet` trigger already handles this).
 
-### Client integration
-- Replace the localStorage-only `useBookmark` with a new hook `useReaderState(storyId)` that:
-  - On mount (and on auth change), if signed in, calls `getReaderStateFn` via `useQuery`.
-  - If signed out, reads/writes `fs_bookmark_${storyId}` exactly like today.
-  - On first sign-in with a local bookmark and no server bookmark, calls `setBookmarkFn` once to migrate, then clears local.
-  - Returns `{ bookmark, setBookmark, clear, highlights, addHighlight, removeHighlight, updateHighlightNote }` with optimistic updates and rollback on error.
-- New `src/components/fs/BeatSelectionBar.tsx`: shows on `selectionchange` when the selection is fully inside a single beat span; computes char offsets from the beat's plain text. Three actions: highlight, copy link, add note.
-- Render highlights by wrapping the selected substring in a `<mark>` inside the beat span at render time.
-- "Link to this beat" hover button on each beat (uses `navigator.clipboard.writeText` with the absolute URL + `?beat=`).
+---
 
-### Files touched
-- new: migration adding `reader_bookmarks` and `reader_highlights` with RLS + GRANTs
-- new: `src/lib/reader.functions.ts`
-- new: `src/lib/reader.server.ts`
-- new: `src/lib/use-reader-state.ts`
-- new: `src/components/fs/BeatSelectionBar.tsx`
-- edit: `src/routes/s.$storyId.read.tsx` (swap `useBookmark`, render highlights, mount selection bar, add per-beat copy-link button)
-- edit: `src/lib/use-bookmark.ts` — keep for signed-out fallback, called from the new hook (no public API breakage)
+## Chunk C — Round close + notifications close the loop
 
-### Safety checks
-- All new serverFns use `requireSupabaseAuth`; none are called from a loader on this public route.
-- `attachSupabaseAuth` is already registered in `src/start.ts` (verified during earlier work) — re-confirm before shipping.
-- Selection offsets are recomputed against the live beat text on render, so highlights tolerate exact-text changes only; if a beat's text changes (rare for canonical), highlight is hidden instead of misaligned.
+**Problem.** Rounds only "close" when the author manually clicks settle. `closesAt` is decorative. Testers won't see the satisfying "round settled → here's canon → here's your payout" moment unless someone happens to be the author and active.
+
+**Build.**
+- Add a server route `src/routes/api/public/cron/settle-rounds.ts` that:
+  - Selects stories where `closes_at < now()` and have ≥1 pending proposal,
+  - Picks the top-staked branch (reuses the helper from Chunk B),
+  - Runs the same canon flip + stake settlement logic as `markCanonFn`,
+  - Inserts `notifications` rows for each staker (`round_settled` for winners, `round_lost` for losers) and the author.
+- Protect it with a `CRON_SECRET` header check (new secret).
+- Wire pg_cron to hit `https://project--{id}.lovable.app/api/public/cron/settle-rounds` every minute. (One-time SQL; I'll generate it.)
+- Frontend: the existing `NotificationsBell` already renders these — just make sure `round_lost` has a copy variant. The countdown pill on `s.$storyId` already exists; flip it to "settling…" once `closesAt` passes.
+
+**Acceptance.** Set a story to a 2-min cadence → walk away → come back to a settled round, a new canon beat, and a notification with your win/loss.
+
+---
+
+## What I'm intentionally *not* doing yet
+
+- Realtime subscriptions for proposal tallies (poll-every-10s is fine for a test drive).
+- Moderation / report flow (testers are trusted).
+- Push/email notifications (in-app bell is enough).
+- Story cover image upload (the gradient covers ship today).
+- Mobile-specific composer polish.
+
+These are all worth doing after testers tell us what hurts.
 
 ---
 
 ## Sequencing
-Ship chunk 1 first (no DB, low risk), then chunk 2 (migration → serverFns → UI swap). Each chunk is independently verifiable in the preview.
 
-Say **"go"** to start with chunk 1, or **"go chunk 2"** to skip ahead.
+Ship **A** first (unblocks "I made a story and shared the link"), then **B** (unblocks "my vote moved the bar and changed canon"), then **C** (unblocks "the round closed itself and I got paid"). Each chunk is ~1 turn of work and independently testable.
+
+Say **"go a"**, **"go b"**, or **"go a+b"** (recommended first pass). I'll skip C until you confirm A/B feel right.

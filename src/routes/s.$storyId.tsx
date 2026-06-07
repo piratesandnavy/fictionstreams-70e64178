@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { TopBar } from "@/components/fs/TopBar";
 import { ContributorsRail } from "@/components/fs/ContributorsRail";
@@ -16,7 +16,7 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { useLocalState } from "@/lib/use-local-state";
 import { useWallet } from "@/lib/use-wallet";
 import { getStoryFn } from "@/lib/stories.functions";
-import { proposeBranchFn, markCanonFn } from "@/lib/story.functions";
+import { proposeBranchFn, markCanonFn, getProposalTalliesFn } from "@/lib/story.functions";
 import type { Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -25,6 +25,14 @@ const storyQuery = (id: string) =>
   queryOptions({
     queryKey: ["story", id],
     queryFn: () => getStoryFn({ data: { id } }),
+  });
+
+const talliesQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["proposalTallies", id],
+    queryFn: () => getProposalTalliesFn({ data: { storyId: id } }),
+    refetchInterval: 10_000,
+    staleTime: 5_000,
   });
 
 type StorySearch = { beat?: string };
@@ -106,6 +114,17 @@ function StoryRoute() {
   const beatTag = beat ? `#${beat}` : undefined;
   const isOwner = user?.handle === story.author;
 
+  const { data: tallies } = useQuery(talliesQuery(storyId));
+  const talliesByBranch = useMemo(() => {
+    const m = new Map<string, { totalStake: number; stakerCount: number }>();
+    for (const t of tallies ?? []) m.set(t.branchId, t);
+    return m;
+  }, [tallies]);
+  const totalStakeAll = useMemo(
+    () => (tallies ?? []).reduce((sum, t) => sum + t.totalStake, 0),
+    [tallies],
+  );
+
   const filteredProposals = useMemo(
     () => (beatTag ? proposals.filter((p) => p.beat === beatTag) : proposals),
     [proposals, beatTag],
@@ -113,18 +132,24 @@ function StoryRoute() {
 
   const advanceRound = (forceWinnerId?: string) => {
     if (proposals.length === 0) return;
-    const sorted = [...proposals].sort((a, b) => b.votePct - a.votePct);
-    const winner = forceWinnerId
-      ? proposals.find((p) => p.id === forceWinnerId) ?? sorted[0]
-      : sorted[0];
+    // Pick winner by server-computed total stake when available, fall back to provided id, then first.
+    let winner = forceWinnerId ? proposals.find((p) => p.id === forceWinnerId) : undefined;
+    if (!winner) {
+      const ranked = [...proposals].sort(
+        (a, b) => (talliesByBranch.get(b.id)?.totalStake ?? 0) - (talliesByBranch.get(a.id)?.totalStake ?? 0),
+      );
+      winner = ranked[0];
+    }
+    if (!winner) return;
     canonMut.mutate(winner.id, {
       onSuccess: () => {
         addNotification({
           type: "round_settled",
           storyId: story.id,
-          text: `round settled on *${story.title}*. *${winner.author}*'s beat is canon.`,
+          text: `round settled on *${story.title}*. *${winner!.author}*'s beat is canon.`,
         });
         setRoundClosed(false);
+        qc.invalidateQueries({ queryKey: ["proposalTallies", storyId] });
       },
     });
   };
@@ -232,15 +257,26 @@ function StoryRoute() {
                     {beatTag ? `no ${beatTag} proposals right now.` : "voting closed. new round opens shortly."}
                   </div>
                 ) : (
-                  filteredProposals.map((p) => (
-                    <PendingProposal
-                      key={p.id}
-                      proposal={p}
-                      storyId={story.id}
-                      closesAt={story.closesAt}
-                      closed={roundClosed}
-                    />
-                  ))
+                  filteredProposals.map((p) => {
+                    const t = talliesByBranch.get(p.id);
+                    const totalStake = t?.totalStake ?? 0;
+                    const sharePct =
+                      totalStakeAll > 0
+                        ? Math.round((totalStake / totalStakeAll) * 100)
+                        : Math.round(100 / Math.max(filteredProposals.length, 1));
+                    return (
+                      <PendingProposal
+                        key={p.id}
+                        proposal={p}
+                        storyId={story.id}
+                        closesAt={story.closesAt}
+                        closed={roundClosed}
+                        sharePct={sharePct}
+                        totalStake={totalStake}
+                        stakerCount={t?.stakerCount ?? 0}
+                      />
+                    );
+                  })
                 )}
 
                 {!roundClosed && parent && (

@@ -42,12 +42,18 @@ export function useWallet() {
   const placeMut = useMutation({
     mutationFn: (input: StakeInput) =>
       placeStake({ data: { storyId: input.storyId, branchId: input.branchId, amount: input.amount } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["wallet"] }),
+    onSuccess: (_res, vars) => {
+      qc.invalidateQueries({ queryKey: ["wallet"] });
+      qc.invalidateQueries({ queryKey: ["proposalTallies", vars.storyId] });
+    },
   });
 
   const cancelMut = useMutation({
     mutationFn: (stakeId: string) => cancelStake({ data: { stakeId } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["wallet"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["wallet"] });
+      qc.invalidateQueries({ queryKey: ["proposalTallies"] });
+    },
   });
 
   const stake = useCallback(
