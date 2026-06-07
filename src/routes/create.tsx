@@ -96,7 +96,7 @@ function CreateStoryRoute() {
   const toggleTag = (t: StoryTag) =>
     setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].slice(0, 3)));
 
-  const id = useMemo(() => slugify(title) || `story-${Date.now()}`, [title]);
+  
 
   const launch = () => {
     if (!user) {
