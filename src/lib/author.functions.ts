@@ -12,7 +12,7 @@ export type AuthorProfile = {
   winRate: number;
   earnedDisplay: string;
   recent: { id: string; text: string; storyId: string }[];
-  stories: { id: string; title: string; status: string; contributors: number }[];
+  stories: { id: string; title: string; status: string; contributors: number; archived: boolean }[];
   canonizedWords: number;
   biggestWonStake: number;
   lifetimeWon: number;
