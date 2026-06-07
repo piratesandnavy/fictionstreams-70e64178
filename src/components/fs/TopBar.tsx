@@ -25,7 +25,7 @@ export function TopBar({
   readHref?: boolean;
   story?: Story;
 }) {
-  const { openWallet, openSignIn, user } = useFsUi();
+  const { openSignIn, user } = useFsUi();
   const { balance } = useWallet();
   const [boardOpen, setBoardOpen] = useState(false);
 
