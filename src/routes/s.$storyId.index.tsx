@@ -115,9 +115,21 @@ function StoryRoute() {
   useRealtimeStory(storyId);
   const { data: story } = useSuspenseQuery(storyQuery(storyId));
   if (!story) throw notFound();
+  const isAuthor = !!user?.id && user.id === story.authorId;
+  if (story.archived && !isAuthor) throw notFound();
 
   const propose = useServerFn(proposeBranchFn);
   const markCanon = useServerFn(markCanonFn);
+  const archive = useServerFn(archiveStoryFn);
+  const unarchiveMut = useMutation({
+    mutationFn: () => archive({ data: { storyId, archived: false } }),
+    onSuccess: () => {
+      toast.success("story restored");
+      qc.invalidateQueries({ queryKey: ["story", storyId] });
+      qc.invalidateQueries({ queryKey: ["stories"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const proposeMut = useMutation({
     mutationFn: (input: { text: string; beat?: string; parentBranchId?: string }) =>
