@@ -168,6 +168,23 @@ function Discovery() {
 
       <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}>
         <AlertDialogContent className="bg-background border-foreground/10 sm:max-w-[380px] rounded-2xl">
+          {user && (
+            <div className="flex items-center gap-3">
+              <div
+                className={cn(
+                  "size-10 rounded-full flex items-center justify-center font-serif text-base text-foreground/80 shrink-0",
+                  user.hue || "bg-amber-200",
+                )}
+                aria-hidden
+              >
+                {(user.handle?.replace(/^@/, "")[0] ?? "y").toLowerCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[13px] lowercase truncate">{user.handle}</p>
+                <p className="text-[10px] text-foreground/45 lowercase">signed in</p>
+              </div>
+            </div>
+          )}
           <AlertDialogHeader>
             <AlertDialogTitle className="font-serif text-xl lowercase font-normal">
               sign out?
@@ -176,6 +193,16 @@ function Discovery() {
               you can sign back in any time. your stakes, bookmarks, and proposals stay safe.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {user && (
+            <Link
+              to="/u/$handle"
+              params={{ handle: user.handle }}
+              onClick={() => setSignOutOpen(false)}
+              className="block w-full text-center ring-1 ring-foreground/15 rounded-full py-2 text-[12px] lowercase hover:bg-foreground/5 transition-colors"
+            >
+              go to profile
+            </Link>
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel className="text-[12px] lowercase">cancel</AlertDialogCancel>
             <AlertDialogAction
@@ -188,6 +215,7 @@ function Discovery() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
 
       <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
         <section className="mb-8">
