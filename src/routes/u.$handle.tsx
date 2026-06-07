@@ -3,7 +3,8 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAuthorProfileFn, getAuthorRankFn } from "@/lib/author.functions";
-import { archiveStoryFn } from "@/lib/stories.functions";
+import { archiveStoryFn, updateStoryCoverFn } from "@/lib/stories.functions";
+import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { Pencil, MoreHorizontal } from "lucide-react";
@@ -51,20 +52,37 @@ function ProfileRoute() {
   const fetchRank = useServerFn(getAuthorRankFn);
   const upsert = useServerFn(upsertMyProfile);
   const archive = useServerFn(archiveStoryFn);
+  const updateCover = useServerFn(updateStoryCoverFn);
   const queryClient = useQueryClient();
   const router = useRouter();
+  const [coverEditFor, setCoverEditFor] = useState<string | null>(null);
+
+  const invalidateStoryQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ["author", fullHandle] });
+    queryClient.invalidateQueries({ queryKey: ["stories"] });
+    queryClient.invalidateQueries({ queryKey: ["story"] });
+  };
 
   const archiveMutation = useMutation({
     mutationFn: (vars: { storyId: string; archived: boolean }) =>
       archive({ data: vars }),
     onSuccess: (res) => {
       toast.success(res.archived ? "story archived" : "story restored");
-      queryClient.invalidateQueries({ queryKey: ["author", fullHandle] });
-      queryClient.invalidateQueries({ queryKey: ["stories"] });
-      queryClient.invalidateQueries({ queryKey: ["story"] });
+      invalidateStoryQueries();
     },
     onError: (e) =>
       toast.error(e instanceof Error ? e.message : "couldn't update story"),
+  });
+
+  const coverMutation = useMutation({
+    mutationFn: (vars: { storyId: string; coverUrl: string | null }) =>
+      updateCover({ data: vars }),
+    onSuccess: () => {
+      toast.success("cover updated");
+      invalidateStoryQueries();
+    },
+    onError: (e) =>
+      toast.error(e instanceof Error ? e.message : "couldn't update cover"),
   });
 
   const { user, isFollowing, toggleFollow, openWallet } = useFsUi();
@@ -277,6 +295,12 @@ function ProfileRoute() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="min-w-[160px]">
                       <DropdownMenuItem
+                        onSelect={() => setCoverEditFor(s.id)}
+                        className="text-xs lowercase"
+                      >
+                        change cover
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
                         disabled={archiveMutation.isPending}
                         onSelect={() =>
                           archiveMutation.mutate({ storyId: s.id, archived: !s.archived })
@@ -323,6 +347,24 @@ function ProfileRoute() {
           </div>
         </SheetContent>
       </Sheet>
+
+      {(() => {
+        const activeStory = author.stories.find((s) => s.id === coverEditFor);
+        if (!activeStory) return null;
+        return (
+          <CoverPickerDialog
+            open={!!coverEditFor}
+            onOpenChange={(v) => !v && setCoverEditFor(null)}
+            current={activeStory.cover}
+            title={activeStory.title}
+            tagline={activeStory.tagline ?? ""}
+            onPick={(url) => {
+              coverMutation.mutate({ storyId: activeStory.id, coverUrl: url });
+              setCoverEditFor(null);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

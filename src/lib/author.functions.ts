@@ -12,7 +12,7 @@ export type AuthorProfile = {
   winRate: number;
   earnedDisplay: string;
   recent: { id: string; text: string; storyId: string }[];
-  stories: { id: string; title: string; status: string; contributors: number; archived: boolean }[];
+  stories: { id: string; title: string; status: string; contributors: number; archived: boolean; cover: string | null; tagline: string | null }[];
   canonizedWords: number;
   biggestWonStake: number;
   lifetimeWon: number;
@@ -50,7 +50,7 @@ export const getAuthorProfileFn = createServerFn({ method: "GET" })
         .limit(200),
       supabaseAdmin
         .from("stories")
-        .select("id,title,status,contributors_count,archived_at")
+        .select("id,title,status,contributors_count,archived_at,cover_url,tagline")
         .eq("author_id", prof.id)
         .order("updated_at", { ascending: false }),
       supabaseAdmin
@@ -103,6 +103,8 @@ export const getAuthorProfileFn = createServerFn({ method: "GET" })
         status: s.status,
         contributors: s.contributors_count,
         archived: !!s.archived_at,
+        cover: s.cover_url ?? null,
+        tagline: s.tagline ?? null,
       })),
       canonizedWords,
       biggestWonStake,
