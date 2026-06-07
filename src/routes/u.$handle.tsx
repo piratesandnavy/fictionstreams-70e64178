@@ -198,7 +198,7 @@ function ProfileRoute() {
               balance={wallet.balance}
               pending={wallet.pending}
               lifetimeEarned={wallet.lifetimeEarned}
-              lifetimeLost={Math.max(0, wallet.lifetimeEarned - author.lifetimeWon)}
+              lifetimeLost={wallet.lifetimeLost}
               onAddCredits={openWallet}
             />
           ) : (
