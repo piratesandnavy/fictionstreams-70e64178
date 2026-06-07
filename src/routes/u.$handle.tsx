@@ -1,14 +1,21 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAuthorProfileFn, getAuthorRankFn } from "@/lib/author.functions";
+import { archiveStoryFn } from "@/lib/stories.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
-import { Pencil } from "lucide-react";
+import { Pencil, MoreHorizontal } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { upsertMyProfile } from "@/lib/profile.functions";
 import { toast } from "sonner";
 import { Sigil } from "@/components/fs/profile/Sigil";
