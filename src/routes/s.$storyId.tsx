@@ -114,6 +114,17 @@ function StoryRoute() {
   const beatTag = beat ? `#${beat}` : undefined;
   const isOwner = user?.handle === story.author;
 
+  const { data: tallies } = useQuery(talliesQuery(storyId));
+  const talliesByBranch = useMemo(() => {
+    const m = new Map<string, { totalStake: number; stakerCount: number }>();
+    for (const t of tallies ?? []) m.set(t.branchId, t);
+    return m;
+  }, [tallies]);
+  const totalStakeAll = useMemo(
+    () => (tallies ?? []).reduce((sum, t) => sum + t.totalStake, 0),
+    [tallies],
+  );
+
   const filteredProposals = useMemo(
     () => (beatTag ? proposals.filter((p) => p.beat === beatTag) : proposals),
     [proposals, beatTag],
@@ -121,18 +132,24 @@ function StoryRoute() {
 
   const advanceRound = (forceWinnerId?: string) => {
     if (proposals.length === 0) return;
-    const sorted = [...proposals].sort((a, b) => b.votePct - a.votePct);
-    const winner = forceWinnerId
-      ? proposals.find((p) => p.id === forceWinnerId) ?? sorted[0]
-      : sorted[0];
+    // Pick winner by server-computed total stake when available, fall back to provided id, then first.
+    let winner = forceWinnerId ? proposals.find((p) => p.id === forceWinnerId) : undefined;
+    if (!winner) {
+      const ranked = [...proposals].sort(
+        (a, b) => (talliesByBranch.get(b.id)?.totalStake ?? 0) - (talliesByBranch.get(a.id)?.totalStake ?? 0),
+      );
+      winner = ranked[0];
+    }
+    if (!winner) return;
     canonMut.mutate(winner.id, {
       onSuccess: () => {
         addNotification({
           type: "round_settled",
           storyId: story.id,
-          text: `round settled on *${story.title}*. *${winner.author}*'s beat is canon.`,
+          text: `round settled on *${story.title}*. *${winner!.author}*'s beat is canon.`,
         });
         setRoundClosed(false);
+        qc.invalidateQueries({ queryKey: ["proposalTallies", storyId] });
       },
     });
   };
