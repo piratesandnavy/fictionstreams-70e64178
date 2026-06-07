@@ -5,7 +5,7 @@ export function StepWelcome({ onStart, onSkip }: { onStart: () => void; onSkip: 
     <div className="space-y-10 animate-in fade-in zoom-in-95 duration-500 text-center">
       <div className="inline-flex items-center gap-2 text-[10px] tracking-[0.3em] text-foreground/40 lowercase">
         <span className="size-1.5 rounded-full bg-accent animate-pulse" />
-        fictionstreams
+        <span className="font-semibold text-foreground/60">fiction</span>streams
       </div>
 
       <div className="space-y-5">
