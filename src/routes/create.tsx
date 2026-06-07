@@ -3,10 +3,11 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { ChevronLeft, Sparkles, Wand2 } from "lucide-react";
+import { ChevronLeft, Sparkles, Wand2, ImageIcon } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { createStoryFn } from "@/lib/story.functions";
+import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/create")({
@@ -61,6 +62,7 @@ function CreateStoryRoute() {
       tagline: string;
       synopsis?: string;
       gradient: string;
+      coverUrl?: string;
       openingBeat: string;
       tags: StoryTag[];
       cadenceHours: number;
@@ -72,6 +74,8 @@ function CreateStoryRoute() {
   const [tagline, setTagline] = useState("");
   const [tags, setTags] = useState<StoryTag[]>([]);
   const [gradientId, setGradientId] = useState(GRADIENTS[0].id);
+  const [coverUrl, setCoverUrl] = useState<string | null>(null);
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [openingBeat, setOpeningBeat] = useState("");
   const [cadenceId, setCadenceId] = useState(CADENCE[1].id);
 
@@ -108,6 +112,7 @@ function CreateStoryRoute() {
         tagline: tagline.trim(),
         synopsis: tagline.trim(),
         gradient: gradient.gradient,
+        coverUrl: coverUrl ?? undefined,
         openingBeat: openingBeat.trim(),
         tags,
         cadenceHours: cadence.hours,
@@ -169,13 +174,27 @@ function CreateStoryRoute() {
 
         {/* live preview card */}
         <div className="mb-8">
-          <div
+          <button
+            type="button"
+            onClick={() => setCoverPickerOpen(true)}
             className={cn(
-              "aspect-[16/10] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5",
+              "aspect-[16/10] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5 group block text-left",
               gradient.gradient,
             )}
+            aria-label="change cover image"
           >
+            {coverUrl && (
+              <img
+                src={coverUrl}
+                alt=""
+                className="absolute inset-0 size-full object-cover"
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent" />
+            <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 px-2 py-1 rounded-full bg-foreground/60 backdrop-blur-sm text-[10px] lowercase text-background">
+              <ImageIcon className="size-3" />
+              change cover
+            </div>
             <div className="absolute bottom-3 left-4 right-4">
               <h2 className="font-serif text-2xl lowercase text-background drop-shadow-sm line-clamp-2 leading-tight">
                 {title.trim().toLowerCase() || "untitled story"}
@@ -196,8 +215,18 @@ function CreateStoryRoute() {
                 ))}
               </div>
             )}
-          </div>
+          </button>
+          <p className="text-[10px] text-foreground/35 lowercase mt-1.5 text-center">
+            tap the cover to choose an image
+          </p>
         </div>
+
+        <CoverPickerDialog
+          open={coverPickerOpen}
+          onOpenChange={setCoverPickerOpen}
+          current={coverUrl}
+          onPick={setCoverUrl}
+        />
 
         {step === 0 && (
           <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
