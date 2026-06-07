@@ -50,7 +50,22 @@ function ProfileRoute() {
   const fetchAuthor = useServerFn(getAuthorProfileFn);
   const fetchRank = useServerFn(getAuthorRankFn);
   const upsert = useServerFn(upsertMyProfile);
+  const archive = useServerFn(archiveStoryFn);
+  const queryClient = useQueryClient();
   const router = useRouter();
+
+  const archiveMutation = useMutation({
+    mutationFn: (vars: { storyId: string; archived: boolean }) =>
+      archive({ data: vars }),
+    onSuccess: (res) => {
+      toast.success(res.archived ? "story archived" : "story restored");
+      queryClient.invalidateQueries({ queryKey: ["author", fullHandle] });
+      queryClient.invalidateQueries({ queryKey: ["stories"] });
+      queryClient.invalidateQueries({ queryKey: ["story"] });
+    },
+    onError: (e) =>
+      toast.error(e instanceof Error ? e.message : "couldn't update story"),
+  });
 
   const { user, isFollowing, toggleFollow, openWallet } = useFsUi();
   const wallet = useWallet();
