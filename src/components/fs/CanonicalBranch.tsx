@@ -15,6 +15,27 @@ const weightClass: Record<Branch["weight"], string> = {
   low: "text-base leading-relaxed opacity-70",
 };
 
+async function shareBranch(storyId: string, branch: Branch) {
+  if (typeof window === "undefined") return;
+  const url = `${window.location.origin}/s/${storyId}/read?beat=${encodeURIComponent(branch.id)}`;
+  const snippet = branch.text.length > 80 ? branch.text.slice(0, 80).trim() + "…" : branch.text;
+  const shareData = { title: "fictionstreams", text: `"${snippet}"`, url };
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      await navigator.share(shareData);
+      return;
+    }
+  } catch {
+    // user cancelled or share failed; fall through to copy
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("link copied");
+  } catch {
+    toast.error("couldn't share");
+  }
+}
+
 export function CanonicalBranch({
   branch,
   storyId,
