@@ -15,6 +15,7 @@ import { Route as CreateRouteImport } from './routes/create'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UHandleRouteImport } from './routes/u.$handle'
 import { Route as SStoryIdRouteImport } from './routes/s.$storyId'
+import { Route as ApiGenerateCoverRouteImport } from './routes/api/generate-cover'
 import { Route as SStoryIdReadRouteImport } from './routes/s.$storyId.read'
 import { Route as ApiPublicCronSettleRoundsRouteImport } from './routes/api/public/cron/settle-rounds'
 
@@ -48,6 +49,11 @@ const SStoryIdRoute = SStoryIdRouteImport.update({
   path: '/s/$storyId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiGenerateCoverRoute = ApiGenerateCoverRouteImport.update({
+  id: '/api/generate-cover',
+  path: '/api/generate-cover',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SStoryIdReadRoute = SStoryIdReadRouteImport.update({
   id: '/read',
   path: '/read',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/create': typeof CreateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/create': typeof CreateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/create': typeof CreateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/reset-password'
     | '/search'
+    | '/api/generate-cover'
     | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
@@ -108,6 +118,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/reset-password'
     | '/search'
+    | '/api/generate-cover'
     | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/reset-password'
     | '/search'
+    | '/api/generate-cover'
     | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
@@ -129,6 +141,7 @@ export interface RootRouteChildren {
   CreateRoute: typeof CreateRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
+  ApiGenerateCoverRoute: typeof ApiGenerateCoverRoute
   SStoryIdRoute: typeof SStoryIdRouteWithChildren
   UHandleRoute: typeof UHandleRoute
   ApiPublicCronSettleRoundsRoute: typeof ApiPublicCronSettleRoundsRoute
@@ -178,6 +191,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SStoryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/generate-cover': {
+      id: '/api/generate-cover'
+      path: '/api/generate-cover'
+      fullPath: '/api/generate-cover'
+      preLoaderRoute: typeof ApiGenerateCoverRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$storyId/read': {
       id: '/s/$storyId/read'
       path: '/read'
@@ -212,6 +232,7 @@ const rootRouteChildren: RootRouteChildren = {
   CreateRoute: CreateRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
+  ApiGenerateCoverRoute: ApiGenerateCoverRoute,
   SStoryIdRoute: SStoryIdRouteWithChildren,
   UHandleRoute: UHandleRoute,
   ApiPublicCronSettleRoundsRoute: ApiPublicCronSettleRoundsRoute,
@@ -219,3 +240,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
