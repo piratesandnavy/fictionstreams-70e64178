@@ -62,7 +62,15 @@ function CreateStoryRoute() {
   const qc = useQueryClient();
   const create = useServerFn(createStoryFn);
   const createMut = useMutation({
-    mutationFn: (input: Parameters<typeof create>[0]["data"]) => create({ data: input }),
+    mutationFn: (input: {
+      title: string;
+      tagline: string;
+      synopsis?: string;
+      gradient: string;
+      openingBeat: string;
+      tags: StoryTag[];
+      cadenceHours: number;
+    }) => create({ data: input }),
   });
 
   const [step, setStep] = useState(0);
