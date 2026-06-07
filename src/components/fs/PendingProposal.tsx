@@ -135,6 +135,11 @@ export function PendingProposal({
           </span>
           {closesAt && !closed && <CountdownPill closesAt={closesAt} />}
           {closed && <span className="text-[10px] text-foreground/40 lowercase">closed</span>}
+          {totalStake > 0 && (
+            <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
+              {totalStake}★ · {stakerCount} {stakerCount === 1 ? "backer" : "backers"}
+            </span>
+          )}
           {myStake > 0 && (
             <span className="text-[10px] text-accent lowercase tabular-nums">
               you: {myStake} ★
