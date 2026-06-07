@@ -71,11 +71,6 @@ export function PendingProposal({
     setPulse(true);
     setTimeout(() => setPulse(false), 400);
     setUndoUntil(Date.now() + 8000);
-    addNotification({
-      type: "system",
-      storyId,
-      text: `staked ${amount} ★ on *${proposal.author}*'s beat.`,
-    });
   };
 
   const undo = () => {

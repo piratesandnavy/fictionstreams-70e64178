@@ -110,7 +110,7 @@ export function ComposerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-foreground/10 sm:max-w-[440px] rounded-2xl">
+      <DialogContent className="bg-background border-foreground/10 sm:max-w-[440px] rounded-2xl max-h-[85dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-xl lowercase font-normal text-foreground/80">
             propose a branch
@@ -164,9 +164,8 @@ export function ComposerDialog({
                 <textarea
                   value={text}
                   onChange={(e) => setText(e.target.value.slice(0, MAX))}
-                  placeholder={user ? "write the next beat..." : "sign in to write the next beat..."}
+                  placeholder={user ? "tap to write the next beat..." : "sign in to write the next beat..."}
                   rows={5}
-                  autoFocus
                   className="w-full bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 pb-7 text-[15px] font-serif resize-none focus:outline-none focus:ring-foreground/30 placeholder:text-foreground/25 leading-snug"
                 />
               )}
@@ -275,7 +274,7 @@ export function ComposerDialog({
               <button
                 onClick={submit}
                 disabled={!text.trim() || (!!user && stake > balance)}
-                className="bg-foreground text-background px-4 py-1.5 rounded-full text-[12px] font-medium lowercase hover:opacity-90 transition-opacity disabled:opacity-30"
+                className="bg-foreground text-background px-4 py-1.5 rounded-full text-[12px] font-medium lowercase hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 {user ? "propose" : "sign in"}
               </button>

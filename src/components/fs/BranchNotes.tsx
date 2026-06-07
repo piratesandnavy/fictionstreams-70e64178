@@ -82,7 +82,6 @@ export function BranchNotes({
             {replyTo === n.id && (
               <div className="mt-1 pl-3 border-l border-foreground/10 flex items-center gap-2">
                 <input
-                  autoFocus
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value.slice(0, 140))}
                   onKeyDown={(e) => e.key === "Enter" && postReply(n.id)}
