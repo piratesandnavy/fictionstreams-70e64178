@@ -132,6 +132,25 @@ function Discovery() {
             >
               <HelpCircle className="size-4" />
             </button>
+            {user ? (
+              <button
+                onClick={signOut}
+                className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+                aria-label="sign out"
+                title="sign out"
+              >
+                <LogOut className="size-4" />
+              </button>
+            ) : (
+              <button
+                onClick={openSignIn}
+                className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+                aria-label="sign in"
+                title="sign in"
+              >
+                <LogIn className="size-4" />
+              </button>
+            )}
           </div>
         </div>
       </header>
