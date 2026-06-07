@@ -28,7 +28,7 @@ const ANON_KEY =
   "sb_publishable_NokY-ut42XY9En8ES31UYg_j7hn6MPy";
 const BASE_URL =
   process.env.BASE_URL ??
-  "https://id-preview--ed6c3840-63ab-48a9-9830-e38c16d2756a.lovable.app";
+  "https://project--ed6c3840-63ab-48a9-9830-e38c16d2756a-dev.lovable.app";
 
 if (!SERVICE_KEY) {
   console.error("Missing SUPABASE_SERVICE_ROLE_KEY env");
@@ -127,7 +127,7 @@ async function main() {
   // two proposals
   const p1 = `${storyId}-p1`;
   const p2 = `${storyId}-p2`;
-  await admin.from("branches").insert([
+  const propIns = await admin.from("branches").insert([
     {
       id: p1,
       story_id: storyId,
@@ -135,7 +135,7 @@ async function main() {
       parent_branch_id: openingId,
       text: "proposal one",
       author_id: S1.id,
-      weight: "medium",
+      weight: "mid",
       is_canon: false,
       is_proposal: true,
       ord: 0,
@@ -147,18 +147,20 @@ async function main() {
       parent_branch_id: openingId,
       text: "proposal two",
       author_id: S2.id,
-      weight: "medium",
+      weight: "mid",
       is_canon: false,
       is_proposal: true,
       ord: 0,
     },
   ]);
+  if (propIns.error) throw new Error(`proposals insert: ${propIns.error.message}`);
 
   // stakes (trigger moves available → pending)
-  await admin.from("stakes").insert([
+  const stakeIns = await admin.from("stakes").insert([
     { user_id: S1.id, story_id: storyId, branch_id: p1, amount: 30, status: "pending" },
     { user_id: S2.id, story_id: storyId, branch_id: p2, amount: 50, status: "pending" },
   ]);
+  if (stakeIns.error) throw new Error(`stakes insert: ${stakeIns.error.message}`);
 
   // snapshot wallets after stake
   const wBefore = await admin
