@@ -10,8 +10,20 @@ export const Route = createFileRoute("/search")({
   head: () => ({
     meta: [
       { title: "search — fictionstreams" },
-      { name: "description", content: "search stories, branches, and authors." },
+      {
+        name: "description",
+        content:
+          "Search across every collaborative story on fictionstreams — find stories, individual beats, and authors by name or by what's inside the prose.",
+      },
+      { property: "og:title", content: "search fictionstreams" },
+      {
+        property: "og:description",
+        content:
+          "Search across every collaborative story on fictionstreams — find stories, individual beats, and authors by name or by what's inside the prose.",
+      },
+      { property: "og:url", content: "https://fictionstreams.com/search" },
     ],
+    links: [{ rel: "canonical", href: "https://fictionstreams.com/search" }],
   }),
   component: SearchRoute,
 });
