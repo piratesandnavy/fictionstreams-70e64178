@@ -67,12 +67,13 @@ function SearchRoute() {
         <div className="max-w-[480px] mx-auto px-6 py-3 flex items-center gap-3">
           <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <div className="flex-1 flex items-center gap-2">
-            <SearchIcon className="size-4 text-foreground/40" />
+            <SearchIcon className="size-4 text-foreground/40" aria-hidden="true" />
             <input
               autoFocus
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="search stories, branches, authors..."
+              aria-label="search stories, branches, and authors"
               className="flex-1 bg-transparent outline-none text-sm placeholder:text-foreground/30"
             />
           </div>
@@ -80,6 +81,7 @@ function SearchRoute() {
       </header>
 
       <main className="max-w-[480px] mx-auto px-6 py-6 pb-20 space-y-8">
+        <h1 className="sr-only">search fictionstreams</h1>
         {!query ? (
           <div className="space-y-6">
             <div className="text-center text-[12px] text-foreground/40 lowercase pt-8">
