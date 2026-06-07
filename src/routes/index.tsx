@@ -8,6 +8,16 @@ import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
 import { useBookmark } from "@/lib/use-bookmark";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const storiesQueryOptions = queryOptions({
   queryKey: ["stories"],
@@ -63,6 +73,7 @@ function Discovery() {
   const [filter, setFilter] = useState<FilterId>("all");
   const [tag, setTag] = useState<StoryTag | "any">("any");
   const [mounted, setMounted] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
   const { following, user, openIntro, openSignIn, signOut } = useFsUi();
 
   // closesAt is now() + offset in DB → can drift across SSR/client.
@@ -134,7 +145,7 @@ function Discovery() {
             </button>
             {user ? (
               <button
-                onClick={signOut}
+                onClick={() => setSignOutOpen(true)}
                 className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
                 aria-label="sign out"
                 title="sign out"
@@ -154,6 +165,29 @@ function Discovery() {
           </div>
         </div>
       </header>
+
+      <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}>
+        <AlertDialogContent className="bg-background border-foreground/10 sm:max-w-[380px] rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-serif text-xl lowercase font-normal">
+              sign out?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-[12px] text-foreground/55 lowercase">
+              you can sign back in any time. your stakes, bookmarks, and proposals stay safe.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="text-[12px] lowercase">cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => signOut()}
+              className="text-[12px] lowercase bg-foreground text-background hover:opacity-90"
+              title="really sign out"
+            >
+              sign out
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
         <section className="mb-8">
