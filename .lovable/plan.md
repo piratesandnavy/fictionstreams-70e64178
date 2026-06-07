@@ -1,18 +1,31 @@
 ## Plan
 
-1. **Restore the route shape for story pages**
-   - Replace the current `s.$storyId.index.tsx` route with a normal `/s/$storyId` leaf route.
-   - Remove the trailing-slash route id (`/s/$storyId/`), which is likely causing the router to hydrate with only the root match and show the 404.
+Two changes to the Reader gate only (`src/routes/s.$storyId.read.tsx` + a small effect in `s.$storyId.index.tsx`). No backend changes.
 
-2. **Avoid parent/child shadowing**
-   - Move the reader from `s.$storyId.read.tsx` to a nested route file under a real parent folder shape if needed, so `/s/$storyId` and `/s/$storyId/read` are both valid without the story page swallowing the reader.
-   - If a parent route is required by the router, make it render `<Outlet />` only, and keep the full story UI in the index leaf.
+### 1. "Pick up where you left off" as a real gate option
 
-3. **Regenerate/refresh route registration properly**
-   - Do not manually edit `routeTree.gen.ts`; let the route plugin regenerate it from the route files.
-   - Restart the dev server only if the route plugin stays stale after the file move.
+The gate already conditionally renders a "resume where you left off" button when a bookmark exists for the story. In your screenshot it's missing because this story has no bookmark yet (you've never scrolled past the first beat, so nothing was saved).
 
-4. **Verify the fix**
-   - Open `/s/symphonie-7eme/read` in preview and confirm the actual reader UI appears.
-   - Open `/s/symphonie-7eme` and confirm the normal story page still works.
-   - Check console/runtime errors for the SPA hydration invariant.
+Changes:
+- Always render the "pick up where you left off" option in the gate, in the same visual style as the other two.
+  - When a bookmark exists: behave as today — `meta` shows `beat N of M`, preview shows the bookmarked beat, click resumes there.
+  - When no bookmark yet: render the same card in a muted/disabled state with meta text `no saved position yet` so users see the feature exists. Click is a no-op (or falls back to "start from the beginning").
+- Keep the existing "clear bookmark and start over" link only when a bookmark exists.
+- Order in the gate stays: **pick up where you left off → start from the beginning → jump to the live round**.
+
+### 2. "Jump to the live round" leaves reader → regular voting view
+
+Today the third option scrolls inside the reader (to the divider). Change it so it navigates out of reader mode to the regular story page at the live voting section.
+
+Changes:
+- In the gate, when the user clicks "jump to the live round" / "jump to the latest beat":
+  - Call `navigate({ to: "/s/$storyId", params: { storyId }, hash: "pending" })` instead of `pickGate("latest")`.
+  - Remove the in-reader "scroll to divider" branch for this option (it's now an external navigation).
+- In `src/routes/s.$storyId.index.tsx`, add a one-shot effect: when `window.location.hash === "#pending"` on mount, scroll `pendingRef.current` into view smoothly. This makes the hash a real deep-link target on the regular page.
+
+### Out of scope
+
+- The bookmarking pipeline itself (`useReaderState`, `reader_bookmarks` table, localStorage fallback) — already works as-is.
+- The "start from the beginning" option — unchanged.
+- Highlights, settings, in-article behavior — unchanged.
+- No new CTA on the regular story page header.
