@@ -265,6 +265,24 @@ function StoryRoute() {
         story={story}
       />
 
+      {story.archived && isAuthor && (
+        <div className="max-w-[480px] mx-auto px-6 pt-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-foreground/[0.04] ring-1 ring-foreground/10 px-3 py-2">
+            <span className="text-[11px] lowercase text-foreground/60">
+              archived — only you can see this story.
+            </span>
+            <button
+              onClick={() => unarchiveMut.mutate()}
+              disabled={unarchiveMut.isPending}
+              className="text-[11px] lowercase text-accent hover:opacity-80 disabled:opacity-40"
+            >
+              unarchive
+            </button>
+          </div>
+        </div>
+      )}
+
+
       {beatTag && (
         <div className="max-w-[480px] mx-auto px-6">
           <button
