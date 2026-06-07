@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { Sparkles, Upload, ImageIcon, Check } from "lucide-react";
+import { Sparkles, Upload, ImageIcon, Check, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import beforeStatic from "@/assets/covers/before-static.jpg.asset.json";
 import longQuiet from "@/assets/covers/long-quiet.jpg.asset.json";
 import lowOrbit from "@/assets/covers/low-orbit.jpg.asset.json";
@@ -17,6 +19,9 @@ const GALLERY: { id: string; label: string; url: string }[] = [
   { id: "before-static", label: "before static", url: beforeStatic.url },
 ];
 
+const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
+const MAX_BYTES = 5 * 1024 * 1024;
+
 export function CoverPickerDialog({
   open,
   onOpenChange,
@@ -29,10 +34,45 @@ export function CoverPickerDialog({
   onPick: (url: string | null) => void;
 }) {
   const [aiPrompt, setAiPrompt] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const pick = (url: string | null) => {
     onPick(url);
     onOpenChange(false);
+  };
+
+  const handleFile = async (file: File) => {
+    if (!ACCEPTED.includes(file.type)) {
+      toast.error("png, jpeg, or webp only");
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      toast.error("max 5 mb");
+      return;
+    }
+    setUploading(true);
+    try {
+      const { data: userRes, error: userErr } = await supabase.auth.getUser();
+      if (userErr || !userRes.user) {
+        toast.error("sign in to upload");
+        return;
+      }
+      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const path = `${userRes.user.id}/${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("story-covers")
+        .upload(path, file, { contentType: file.type, upsert: false });
+      if (upErr) {
+        toast.error(upErr.message || "upload failed");
+        return;
+      }
+      const { data } = supabase.storage.from("story-covers").getPublicUrl(path);
+      pick(data.publicUrl);
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
@@ -97,16 +137,52 @@ export function CoverPickerDialog({
           </TabsContent>
 
           <TabsContent value="upload" className="mt-3">
-            <div className="rounded-xl ring-1 ring-dashed ring-foreground/15 p-8 text-center bg-foreground/[0.02] space-y-2">
-              <Upload className="size-5 mx-auto text-foreground/30" />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ACCEPTED.join(",")}
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void handleFile(f);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => !uploading && fileInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                const f = e.dataTransfer.files?.[0];
+                if (f) void handleFile(f);
+              }}
+              disabled={uploading}
+              className={cn(
+                "w-full rounded-xl ring-1 ring-dashed p-8 text-center bg-foreground/[0.02] space-y-2 transition-colors",
+                dragOver ? "ring-accent bg-accent/5" : "ring-foreground/15 hover:ring-foreground/30",
+                uploading && "opacity-60 cursor-wait",
+              )}
+            >
+              {uploading ? (
+                <Loader2 className="size-5 mx-auto text-foreground/50 animate-spin" />
+              ) : (
+                <Upload className="size-5 mx-auto text-foreground/30" />
+              )}
               <p className="text-[12px] text-foreground/55 lowercase">
-                upload your own cover
+                {uploading ? "uploading…" : "tap or drop an image"}
               </p>
               <p className="text-[10px] text-foreground/35 lowercase italic">
-                coming soon — pick from the gallery for now.
+                png · jpeg · webp · up to 5 mb
               </p>
-            </div>
+            </button>
           </TabsContent>
+
 
           <TabsContent value="ai" className="mt-3 space-y-2">
             <textarea
