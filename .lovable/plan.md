@@ -1,71 +1,67 @@
 
-# Make-and-Vote MVP — what's missing to test-drive
+# Chunk D — Realtime + Chunk E — Settlement e2e
 
-Right now the app *looks* end-to-end, but the two flows you want testers to exercise — **starting a story** and **voting on the next beat** — still run on mock/local data. Three focused chunks close the gap. Each one is independently shippable and verifiable in the preview.
+Realtime migration is already applied (`branches`, `stakes`, `notifications` are now in `supabase_realtime` with `REPLICA IDENTITY FULL`). Below is the code I'll write the moment you approve build mode.
 
----
+## D1 — New hook `src/lib/use-realtime-story.ts`
 
-## Chunk A — Story creation goes to the database (highest priority)
+Subscribes to `branches` and `stakes` changes filtered by `story_id`, invalidates `["story", id]` and `["proposalTallies", id]`. Cleans up on unmount.
 
-**Problem.** `src/routes/create.tsx` calls `saveUserStory()`, which writes to `localStorage`. New stories don't appear for other users, don't survive a different browser, and can't be opened by the canonical `getStoryFn` (which reads from the `stories` table). Testers can't share a story they made.
+## D2 — Wire into `src/routes/s.$storyId.tsx`
 
-**Build.**
-- New serverFn `createStoryFn` in `src/lib/story.functions.ts` (`requireSupabaseAuth`): validates input with Zod, inserts into `stories` (author_id = userId, status `new`, slug-checked id with collision suffix), then inserts the opening beat into `branches` (is_canon=true, ord=1, weight=high), and an `s01` row into `seasons`.
-- `create.tsx` swaps `saveUserStory` for `useServerFn(createStoryFn)` + `useMutation`, invalidates `["stories"]`, then navigates to `/s/$storyId`.
-- Drop the `saveUserStory` shim and the localStorage merge logic in `stories.server.ts`/`mock-stories.ts` (or keep behind a `if (import.meta.env.DEV)` toggle if you want to preserve seed mocks for now).
-- Handle the "no handle yet" case: if `profiles.handle` is null, route through the existing handle-prompt sheet before the insert (the DB has a `validate_handle` trigger that will throw otherwise).
+One import + one call inside `StoryRoute`:
+```tsx
+useRealtimeStory(storyId);
+```
+That's it — existing queries refetch and the canon paragraph, proposal bars, and "settling" pill all update without a refresh.
 
-**Acceptance.** Sign in on two browsers → user A creates a story → it appears in user B's discovery feed and `/s/:id` loads with the opening beat as canon.
+## D3 — Realtime wallet in `src/lib/use-wallet.ts`
 
----
+Add a `useEffect` that, when `user` exists, opens `wallet:${user.id}` and listens for `UPDATE` events on `stakes` filtered by `user_id=eq.${user.id}`. On any event, invalidate `["wallet"]`. The DB trigger `apply_stake_to_wallet` already moves balances on `pending → won/lost`, so the UI just needs the refetch.
 
-## Chunk B — Voting actually counts
+## D4 — Realtime notifications in `src/components/fs/FsUiContext.tsx`
 
-**Problem.** `branches.vote_pct` is a static column written at insert time. `PendingProposal` shows it as a local `useState` that only animates the bar after a stake. Author "settle round" picks the highest `vote_pct`, which is meaningless. Testers stake but nothing changes.
+Inside the existing user-load effect, after `loadProfile`, open `notif:${userId}` listening for `INSERT` on `notifications` filtered by `user_id=eq.${userId}`. On insert, call `fetchSocial()` and `setNotifs(mapSocial(...))`. The bell dot lights immediately.
 
-**Build.**
-- New serverFn `getProposalTalliesFn({ storyId })` (public — uses `supabaseAdmin` with explicit column projection): sums `stakes.amount` grouped by `branch_id` where `status='pending'` and `story_id=…`, returns `{ branchId, totalStake, stakerCount }[]`.
-- Wire it into the `s.$storyId` route via TanStack Query alongside the existing story query; recompute `votePct` client-side as `branchTotal / sumOfAllProposalTotals` (fallback to 1/N when no stakes yet).
-- After `placeStakeFn` / `cancelStakeFn` succeed, `invalidateQueries(["proposalTallies", storyId])` so the bars move for everyone on next poll (add a 10s `refetchInterval` for live feel; cheap, no realtime needed yet).
-- Update `markCanonFn` to pick the winner by *server-computed* total stake (currently it trusts the caller's `winnerBranchId`; keep the param but verify it matches the top branch unless the author explicitly overrides). Actually simpler: add an `autoPick` mode where the server picks the top-staked branch.
-- Optional small touch: contributor and stake counts on `StoryHeader` derive from the same tallies + a distinct-author count.
+## E1 — Script `scripts/e2e-settle-round.ts`
 
-**Acceptance.** Two testers stake on different proposals → both see the bar shift within ~10s → author settles → top-staked branch becomes canon → winners' `wallet_balances.available` goes up (the existing `apply_stake_to_wallet` trigger already handles this).
+Standalone Bun script. Requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in env (already in project secrets). Steps:
 
----
+1. Create three throwaway auth users via `auth.admin.createUser` (author A, stakers S1, S2). Set their `profiles.handle`.
+2. Seed `wallet_balances.available = 1000` for S1 and S2.
+3. Insert one story (slug `e2e-test-<rand>`, `closes_at = now() - 1 minute`, `author_id = A.id`), one `seasons` row, one opening canon branch.
+4. Insert two pending proposal branches `P1` (by S1) and `P2` (by S2).
+5. Insert stakes: S1 → 30★ on P1, S2 → 50★ on P2. Snapshot both wallets.
+6. `POST /api/public/cron/settle-rounds` with `apikey` header (uses preview URL by default, configurable via `BASE_URL` env).
+7. Assert:
+   - cron returned `settled: true`, `winnerBranchId === P2.id`.
+   - `branches.P2` has `is_canon=true, is_proposal=false, ord=2`.
+   - `branches.P1` unchanged.
+   - `stakes` for S1 is `lost`, `settled_at != null`.
+   - `stakes` for S2 is `won`, `payout=100`, `settled_at != null`.
+   - `wallet_balances.S1.available` = before − 0 (already deducted at stake time), `pending` decreased by 30, `total_lost` increased by 30.
+   - `wallet_balances.S2.available` increased by 100 (payout), `pending` decreased by 50, `total_won` increased by 50.
+   - `notifications` has exactly: 1 row `stake_lost` for S1, 1 row `stake_won` for S2, 1 row `round_settled` for A. All `payload.storyId` matches.
+   - `stories.closes_at` is ~24h in future.
+8. Cleanup: delete the three auth users (CASCADE wipes branches/stakes/notifications/wallet).
 
-## Chunk C — Round close + notifications close the loop
+Prints green ✓ / red ✗ per assertion, exits non-zero on any failure.
 
-**Problem.** Rounds only "close" when the author manually clicks settle. `closesAt` is decorative. Testers won't see the satisfying "round settled → here's canon → here's your payout" moment unless someone happens to be the author and active.
+Run: `bun scripts/e2e-settle-round.ts`
 
-**Build.**
-- Add a server route `src/routes/api/public/cron/settle-rounds.ts` that:
-  - Selects stories where `closes_at < now()` and have ≥1 pending proposal,
-  - Picks the top-staked branch (reuses the helper from Chunk B),
-  - Runs the same canon flip + stake settlement logic as `markCanonFn`,
-  - Inserts `notifications` rows for each staker (`round_settled` for winners, `round_lost` for losers) and the author.
-- Protect it with a `CRON_SECRET` header check (new secret).
-- Wire pg_cron to hit `https://project--{id}.lovable.app/api/public/cron/settle-rounds` every minute. (One-time SQL; I'll generate it.)
-- Frontend: the existing `NotificationsBell` already renders these — just make sure `round_lost` has a copy variant. The countdown pill on `s.$storyId` already exists; flip it to "settling…" once `closesAt` passes.
+## E2 — `docs/test-settle-round.md`
 
-**Acceptance.** Set a story to a 2-min cadence → walk away → come back to a settled round, a new canon beat, and a notification with your win/loss.
-
----
-
-## What I'm intentionally *not* doing yet
-
-- Realtime subscriptions for proposal tallies (poll-every-10s is fine for a test drive).
-- Moderation / report flow (testers are trusted).
-- Push/email notifications (in-app bell is enough).
-- Story cover image upload (the gradient covers ship today).
-- Mobile-specific composer polish.
-
-These are all worth doing after testers tell us what hurts.
+12-step manual UI checklist (create story, sign in second browser, stake, wait for cron, confirm live canon flip + bell ding + wallet move) for when you'd rather feel it than script it.
 
 ---
 
-## Sequencing
+## What's next after D + E
 
-Ship **A** first (unblocks "I made a story and shared the link"), then **B** (unblocks "my vote moved the bar and changed canon"), then **C** (unblocks "the round closed itself and I got paid"). Each chunk is ~1 turn of work and independently testable.
+(Same shortlist as before; my pick stays **#1**.)
 
-Say **"go a"**, **"go b"**, or **"go a+b"** (recommended first pass). I'll skip C until you confirm A/B feel right.
+1. **Discovery + first-time experience** — wire `/` to real `stories` ranked by recency + weekly stake volume; one-shot intro per account.
+2. **Author live-round tooling** — `AuthorTools` panel with per-proposal stake breakdown, top stakers, "extend round 1h" button.
+3. **Moderation + reporting** — `reports` table, one-tap report, `/admin` gated by `has_role('admin')`.
+4. **Performance + share polish** — collapse story-page round-trips, dynamic OG tags from loader, prefetch next beat.
+
+Approve to start. Or say which of 1–4 to plan next.
