@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, RotateCcw, ArrowRight, Link2 } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
