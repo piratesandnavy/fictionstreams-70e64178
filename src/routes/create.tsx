@@ -1,9 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import { saveUserStory, type Story, type StoryTag } from "@/lib/mock-stories";
+import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { ChevronLeft, Sparkles, Wand2 } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { createStoryFn } from "@/lib/story.functions";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/create")({
   head: () => ({
