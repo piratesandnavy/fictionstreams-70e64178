@@ -28,10 +28,20 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "fictionstreams — collaborative micro-fiction" },
-      { name: "description", content: "discover stories written by everyone, 280 characters at a time." },
-      { property: "og:title", content: "fictionstreams" },
-      { property: "og:description", content: "collaborative micro-fiction. propose the next beat. vote on what becomes canon." },
+      {
+        name: "description",
+        content:
+          "Discover collaborative micro-fiction. Propose the next beat, stake on the best branches, and vote what becomes canon — 280 characters at a time.",
+      },
+      { property: "og:title", content: "fictionstreams — collaborative micro-fiction" },
+      {
+        property: "og:description",
+        content:
+          "Discover collaborative micro-fiction. Propose the next beat, stake on the best branches, and vote what becomes canon — 280 characters at a time.",
+      },
+      { property: "og:url", content: "https://fictionstreams.com/" },
     ],
+    links: [{ rel: "canonical", href: "https://fictionstreams.com/" }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(storiesQueryOptions),
   component: Discovery,
