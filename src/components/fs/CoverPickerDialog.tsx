@@ -185,7 +185,7 @@ export function CoverPickerDialog({
             />
 
             {(preview || generating) && (
-              <div className="relative w-full aspect-[3/4] rounded-xl overflow-hidden bg-foreground/[0.04] ring-1 ring-foreground/10">
+              <div className="relative mx-auto w-full max-w-[200px] aspect-[3/4] rounded-xl overflow-hidden bg-foreground/[0.04] ring-1 ring-foreground/10">
                 {preview && (
                   <img
                     src={preview.dataUrl}
