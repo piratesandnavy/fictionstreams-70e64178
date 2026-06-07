@@ -1,26 +1,48 @@
 import { useWallet } from "@/lib/use-wallet";
 import { useFsUi } from "./FsUiContext";
 
+type Grouped = {
+  branchId: string;
+  text: string;
+  amount: number;
+  count: number;
+};
+
 export function YourPosition({ storyId }: { storyId: string }) {
   const { user, openWallet } = useFsUi();
   const { positionFor } = useWallet();
   if (!user) return null;
 
   const positions = positionFor(storyId);
-  const total = positions.reduce((s, p) => s + p.amount, 0);
 
-  if (positions.length === 0) {
+  // Group repeat stakes on the same branch into one row.
+  const grouped: Grouped[] = [];
+  const idx = new Map<string, number>();
+  for (const p of positions) {
+    const bid = p.branchId ?? p.id;
+    const existing = idx.get(bid);
+    if (existing != null) {
+      grouped[existing].amount += p.amount;
+      grouped[existing].count += 1;
+    } else {
+      idx.set(bid, grouped.length);
+      grouped.push({ branchId: bid, text: p.text, amount: p.amount, count: 1 });
+    }
+  }
+  const total = grouped.reduce((s, g) => s + g.amount, 0);
+
+  if (grouped.length === 0) {
     return (
-      <div className="rounded-2xl ring-1 ring-foreground/5 bg-foreground/[0.015] p-4 text-[12px] text-foreground/55 lowercase">
+      <div className="rounded-2xl ring-1 ring-foreground/10 bg-foreground/[0.025] p-4 text-[12px] text-foreground/55 lowercase">
         you haven't staked this round. pick a proposal below to back it.
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl ring-1 ring-accent/30 bg-accent/5 p-4 space-y-3">
+    <div className="rounded-2xl ring-1 ring-foreground/15 bg-foreground/[0.04] border-l-2 border-accent p-4 pl-4 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] tracking-widest text-foreground/40 uppercase">your position</span>
+        <span className="text-[10px] tracking-widest text-foreground/50 uppercase">your position</span>
         <button
           onClick={openWallet}
           className="text-[10px] lowercase text-foreground/50 hover:text-foreground transition-colors"
@@ -28,15 +50,14 @@ export function YourPosition({ storyId }: { storyId: string }) {
           open wallet →
         </button>
       </div>
-      <div className="space-y-2">
-        {positions.map((p) => {
-          // mock projected payout: 2x stake if it wins, scaled by stake share
-          const share = total > 0 ? p.amount / total : 0;
-          const projected = Math.round(p.amount * (1.8 + share));
+      <div className="space-y-2.5">
+        {grouped.map((g) => {
+          const share = total > 0 ? g.amount / total : 0;
+          const projected = Math.round(g.amount * (1.8 + share));
           return (
-            <div key={p.id} className="space-y-1">
-              <p className="font-serif text-[13px] text-foreground/80 leading-snug line-clamp-2">
-                {p.text}
+            <div key={g.branchId} className="space-y-1">
+              <p className="font-serif text-[13px] text-foreground/85 leading-snug line-clamp-2">
+                {g.text}
               </p>
               <div className="h-0.5 rounded-full bg-foreground/5 overflow-hidden">
                 <div
@@ -45,14 +66,19 @@ export function YourPosition({ storyId }: { storyId: string }) {
                 />
               </div>
               <div className="flex items-center justify-between text-[10px] tabular-nums">
-                <span className="text-foreground/55 lowercase">staked {p.amount} ★</span>
+                <span className="text-foreground/55 lowercase">
+                  staked {g.amount} ★
+                  {g.count > 1 && (
+                    <span className="ml-1.5 text-foreground/40">· ×{g.count} stakes</span>
+                  )}
+                </span>
                 <span className="text-accent lowercase">est. payout {projected} ★</span>
               </div>
             </div>
           );
         })}
       </div>
-      <div className="text-[10px] text-foreground/35 lowercase italic pt-1 border-t border-foreground/5">
+      <div className="text-[10px] text-foreground/40 lowercase italic pt-1 border-t border-foreground/10">
         payouts settle when the round closes.
       </div>
     </div>

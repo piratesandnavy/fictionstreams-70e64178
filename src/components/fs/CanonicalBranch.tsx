@@ -1,18 +1,40 @@
 import { useState } from "react";
 import type { Branch } from "@/lib/mock-story";
-import { ChevronDown, MessageSquare } from "lucide-react";
+import { ChevronDown, MessageSquare, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AuthorLink } from "./AuthorLink";
 import { BranchAlternates } from "./BranchAlternates";
 import { BranchReactions } from "./BranchReactions";
 import { BranchNotes } from "./BranchNotes";
 import { Link } from "@tanstack/react-router";
+import { toast } from "sonner";
 
 const weightClass: Record<Branch["weight"], string> = {
   high: "text-3xl leading-tight opacity-100",
   mid: "text-xl leading-relaxed opacity-85",
   low: "text-base leading-relaxed opacity-70",
 };
+
+async function shareBranch(storyId: string, branch: Branch) {
+  if (typeof window === "undefined") return;
+  const url = `${window.location.origin}/s/${storyId}/read?beat=${encodeURIComponent(branch.id)}`;
+  const snippet = branch.text.length > 80 ? branch.text.slice(0, 80).trim() + "…" : branch.text;
+  const shareData = { title: "fictionstreams", text: `"${snippet}"`, url };
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      await navigator.share(shareData);
+      return;
+    }
+  } catch {
+    // user cancelled or share failed; fall through to copy
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast.success("link copied");
+  } catch {
+    toast.error("couldn't share");
+  }
+}
 
 export function CanonicalBranch({
   branch,
@@ -89,6 +111,15 @@ export function CanonicalBranch({
           {branch.notes && branch.notes.length > 0 && (
             <span className="tabular-nums opacity-70">{branch.notes.length}</span>
           )}
+        </button>
+        <button
+          onClick={() => shareBranch(storyId, branch)}
+          className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70 transition-colors"
+          aria-label="share this beat"
+          title="share this beat"
+        >
+          <Share2 className="size-3" />
+          <span>share</span>
         </button>
       </div>
 

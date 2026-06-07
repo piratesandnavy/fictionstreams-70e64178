@@ -32,7 +32,7 @@ export function PendingProposal({
   const [pulse, setPulse] = useState(false);
   const [undoUntil, setUndoUntil] = useState<number | null>(null);
   const [remainingMs, setRemainingMs] = useState(0);
-  const { user, openSignIn, addNotification } = useFsUi();
+  const { user, openSignIn } = useFsUi();
   const { stake: stakeLedger, unstake } = useWallet();
 
   // When server tallies refresh, clear optimistic bump.
@@ -71,11 +71,6 @@ export function PendingProposal({
     setPulse(true);
     setTimeout(() => setPulse(false), 400);
     setUndoUntil(Date.now() + 8000);
-    addNotification({
-      type: "system",
-      storyId,
-      text: `staked ${amount} ★ on *${proposal.author}*'s beat.`,
-    });
   };
 
   const undo = () => {
