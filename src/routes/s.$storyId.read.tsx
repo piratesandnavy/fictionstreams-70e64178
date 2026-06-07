@@ -84,6 +84,8 @@ function ReaderRoute() {
   const { data: storyMaybe } = useSuspenseQuery(storyQueryOptions(storyId));
   const { data: stories } = useSuspenseQuery(storiesListQueryOptions);
   const story = storyMaybe!;
+  const { user } = useFsUi();
+  if (story.archived && user?.id !== story.authorId) throw notFound();
   const { beat: deepLinkBeat } = Route.useSearch();
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
