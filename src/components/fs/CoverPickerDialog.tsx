@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { Sparkles, Upload, ImageIcon, Check, Loader2, RotateCw } from "lucide-react";
+import { Sparkles, Upload, ImageIcon, Check, Loader2, RotateCw, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
 import leather from "@/assets/covers/templates/leather.jpg.asset.json";
@@ -210,12 +210,15 @@ export function CoverPickerDialog({
             {preview?.isFinal && !generating ? (
               <div className="grid grid-cols-2 gap-2">
                 <button
-                  onClick={generate}
+                  onClick={() => toast.info("regenerate is a pro feature — coming soon.")}
                   disabled={saving}
-                  className="p-2.5 rounded-xl bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/70 text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
+                  className="relative p-2.5 rounded-xl bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/55 text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
                 >
-                  <RotateCw className="size-3.5" />
+                  <Lock className="size-3" />
                   regenerate
+                  <span className="absolute -top-1.5 -right-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-accent text-background font-medium">
+                    pro
+                  </span>
                 </button>
                 <button
                   onClick={useThis}
