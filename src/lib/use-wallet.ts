@@ -118,6 +118,7 @@ export function useWallet() {
       balance: state.balance,
       pending: state.pending,
       lifetimeEarned: state.lifetimeEarned,
+      lifetimeLost: state.lifetimeLost,
       winRate: state.winRate,
       positionFor,
       stake,

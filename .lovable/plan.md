@@ -1,37 +1,77 @@
-Add user identity + a "go to profile" action to the sign-out confirmation modal so it doubles as a quick account snapshot.
+# Sigil + Three Organs profile
 
-## What changes
+Replace `/u/$handle` with one scrollable surface that merges identity, peer rank, voice, live convictions, and wealth. Fold the wallet page into it.
 
-In `src/routes/index.tsx`, inside the existing `AlertDialog` (lines 169–190):
-
-1. Prepend a small identity row above the title:
-   - Round avatar: `size-10 rounded-full` using the user's `hue` (e.g. `bg-amber-200`) with the handle's first letter centered, serif, lowercase (matches existing `AuthorLink`/avatar convention used elsewhere).
-   - To the right: `user.handle` (e.g. `@you`) in small lowercase text + a faint "signed in" label underneath.
-
-2. Keep the existing title ("sign out?") and description, but tighten spacing so the identity row reads as the header.
-
-3. Add a secondary "go to profile" `<Link to="/u/$handle" params={{ handle: user.handle }}>` rendered between the description and the footer:
-   - Full-width pill, ghost style: `ring-1 ring-foreground/15 rounded-full py-2 text-[12px] lowercase hover:bg-foreground/5`.
-   - `onClick={() => setSignOutOpen(false)}` so the modal closes when navigating.
-
-4. Footer stays the same: `cancel` + `sign out`.
-
-5. Guard the new block with `{user && (...)}` so the modal still renders cleanly if `user` is briefly null while signing out.
-
-No new files, no design tokens, no backend changes. Only `src/routes/index.tsx` is edited.
-
-## ASCII sketch
+## Layout
 
 ```text
-┌──────────────────────────────────┐
-│  ◯  @you                         │
-│      signed in                   │
-│                                  │
-│  sign out?                       │
-│  you can sign back in any time…  │
-│                                  │
-│  [   go to profile           ]   │
-│                                  │
-│              cancel  [ sign out ]│
-└──────────────────────────────────┘
+┌────────────────────────────────────────────────────┐
+│        [ SIGIL ]            #47 / 1,204            │
+│        @purmehdi                                   │
+│        joined · 84 canonized words                 │
+├────────────────────────────────────────────────────┤
+│  VOICE — auto-advancing marquee of canon beats     │
+├────────────────────────────────────────────────────┤
+│  CONVICTION — live stakes (own) / aggregate (others)│
+├────────────────────────────────────────────────────┤
+│  ESTATE — sculptural bar + lifetime numeral        │
+└────────────────────────────────────────────────────┘
 ```
+
+Mobile: stacks. `sm+`: sigil left rail, three organs in a row.
+
+## Components
+
+**Sigil** — deterministic SVG from `seed = hash(handle + accepted + biggestWonStake)` via `mulberry32`. Concentric arcs + radial spokes + inner glyph. The user's `hue` tints one accent stroke. 1.2s flare animation when `accepted` or `biggestWonStake` has increased since last visit (`localStorage` cache).
+
+**Voice** — 7s auto-advance through `author.recent` (already returned). 600ms crossfade. Pause on hover/focus. Click → deep-link to that branch via existing `?beat=`. Meta: story title (linked) · beat ord.
+
+**Conviction**
+- Own profile: real list from `useWallet().ledger` filtered to `status === 'active'`. Amount → 1–5 filled dots, story title, `CountdownPill`.
+- Other profile: single aggregate sentence ("23 active convictions across 7 stories"). No per-stake amounts.
+
+**Estate**
+- Own profile: bar split `available | pending | total_won` from `wallet_balances`, large numeral above = `total_won − total_lost`. Inline "+ add credits" reuses the existing top-up flow.
+- Other profile: only lifetime winnings (no balance, no pending).
+
+**Peer rank chip** — `#47 / 1,204` by canonized words. New server fn does one grouped query.
+
+## Data
+
+Extend `src/lib/author.functions.ts`:
+- `getAuthorProfileFn` adds: `canonizedWords`, `biggestWonStake`, `lifetimeWon`, `activeStakeCount`, `activeStakeStoryCount`.
+- New `getAuthorRankFn({ handle })` → `{ rank, total }` ranked by canonized words.
+
+No schema changes; all from `branches` + `stakes` + `wallet_balances` + `profiles`.
+
+## Wallet merge
+
+- Wallet icon in the top bar points to `/u/$myHandle` for signed-in users.
+- `WalletDrawer` survives only as a "+credits" popover triggered from Estate.
+- Tabs (`written` / `staked-in` / `activity`) deleted; their content lives in Voice + Conviction.
+
+## Files
+
+**New**
+- `src/lib/sigil.ts` — mulberry32, hash, seed-to-shape spec
+- `src/components/fs/profile/Sigil.tsx`
+- `src/components/fs/profile/Voice.tsx`
+- `src/components/fs/profile/Conviction.tsx`
+- `src/components/fs/profile/Estate.tsx`
+
+**Edited**
+- `src/routes/u.$handle.tsx` — full rewrite, no tabs
+- `src/lib/author.functions.ts` — extend `getAuthorProfileFn`, add `getAuthorRankFn`
+- `src/components/fs/TopBar.tsx` — wallet icon → own profile; keep top-up popover
+
+**Untouched:** wallet schema, stakes, branches, reader.
+
+## Design
+
+Only existing tokens (`foreground`, `accent`, `background`, user `hue`). One hairline divider between bands. Heavy serif on Voice + Estate numeral; rest is existing small lowercase sans. SSR-safe (deterministic sigil seed). Skeleton = sigil ring + four hairlines.
+
+## Empty states
+
+- No canonized beats → Voice: *"hasn't shaped canon yet — still in the proposal storm."*
+- No convictions → Conviction line collapses to *"no live convictions."*
+- Zero lifetime winnings on public profile → Estate hidden.
