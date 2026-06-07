@@ -521,13 +521,8 @@ function ReaderRoute() {
               style={{ fontSize: `${sizePx}px` }}
             >
               {paragraphs.map((para, pIdx) => {
-                const prevHigh = pIdx > 0 && paragraphs[pIdx - 1][0].weight === "high";
-                const thisHigh = para[0].weight === "high";
                 return (
                   <Fragment key={pIdx}>
-                    {pIdx > 0 && prevHigh && thisHigh && (
-                      <div className="text-center text-foreground/25 tracking-[0.4em] text-sm py-2">· · ·</div>
-                    )}
                     <p
                       ref={(el) => { paragraphRefs.current[pIdx] = el; }}
                       className={cn(
