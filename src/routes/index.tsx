@@ -224,10 +224,10 @@ function Discovery() {
             <br />
             <span className="text-foreground/85">Only.</span>
           </h2>
-          <p className="font-serif text-[15px] text-foreground/55 mt-4 lowercase tracking-wide">
+          <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide">
             collaborative micro-fiction.
           </p>
-          <p className="text-[12px] text-foreground/45 mt-1 lowercase">
+          <p className="text-[13px] text-foreground/45 mt-1.5 lowercase">
             stories written by everyone, 280 characters at a time.
           </p>
         </section>
