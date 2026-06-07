@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
 import { listStoriesFn } from "@/lib/stories.functions";
-import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle, PenSquare } from "lucide-react";
+import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle, PenSquare, LogIn, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
@@ -63,7 +63,7 @@ function Discovery() {
   const [filter, setFilter] = useState<FilterId>("all");
   const [tag, setTag] = useState<StoryTag | "any">("any");
   const [mounted, setMounted] = useState(false);
-  const { following, user, openIntro } = useFsUi();
+  const { following, user, openIntro, openSignIn, signOut } = useFsUi();
 
   // closesAt is now() + offset in DB → can drift across SSR/client.
   // Defer rail rendering until after mount to avoid hydration mismatches.
@@ -132,6 +132,25 @@ function Discovery() {
             >
               <HelpCircle className="size-4" />
             </button>
+            {user ? (
+              <button
+                onClick={signOut}
+                className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+                aria-label="sign out"
+                title="sign out"
+              >
+                <LogOut className="size-4" />
+              </button>
+            ) : (
+              <button
+                onClick={openSignIn}
+                className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+                aria-label="sign in"
+                title="sign in"
+              >
+                <LogIn className="size-4" />
+              </button>
+            )}
           </div>
         </div>
       </header>
