@@ -2,7 +2,8 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ChevronLeft, ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight, Link2 } from "lucide-react";
+import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -379,13 +380,7 @@ function ReaderRoute() {
           className="mx-auto px-6 py-3 flex items-center gap-3"
           style={{ maxWidth: `${measurePx}px` }}
         >
-          <Link
-            to="/s/$storyId"
-            params={{ storyId: story.id }}
-            className="p-1 -ml-1 rounded-full hover:bg-foreground/5 text-foreground/50 hover:text-foreground transition-colors"
-          >
-            <ChevronLeft className="size-4" />
-          </Link>
+          <BackButton fallback={{ to: "/s/$storyId", params: { storyId: story.id } }} label="back to story" />
           <span className="font-serif text-sm lowercase text-foreground/60 truncate">
             {story.title}
           </span>

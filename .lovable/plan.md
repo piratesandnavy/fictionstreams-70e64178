@@ -1,29 +1,53 @@
-# Fix the curved "lower edge" under the header
+# Smarter back button
 
-## Diagnosis
-
-The curve you see is the **sticky compact title pill** rendered by `src/components/fs/StoryHeader.tsx`:
-
-```tsx
-<div className="fixed top-[60px] ... ">
-  <div className="bg-background/90 backdrop-blur-sm ring-1 ring-foreground/10 rounded-full ...">
-    <span>{story.title}</span>
-    <Link>read →</Link>
-  </div>
-</div>
-```
-
-It's pinned at `top-[60px]` and fades in once you scroll past 120px. But the `TopBar` is now a two-row layout (season switcher row + icons row), making it taller than 60px. The pill ends up peeking out *below* the TopBar — its `rounded-full` bottom is the half-curve you're seeing. Not a glitch in the TopBar itself; a stale overlay from before TopBar gained the season switcher.
+Currently every top-left `ChevronLeft` is a hardcoded `<Link to="/">` (or to a fixed parent), so it always yanks the user out to discovery even when they arrived from search, a profile, or another story. Disorienting.
 
 ## Fix
 
-Delete the sticky compact pill block from `StoryHeader.tsx`. It's now redundant: TopBar's `SeasonSwitcher` already shows the story title + back affordance permanently while scrolling, and the floating "read →" affordance is duplicated by the `BookOpen` icon already in TopBar.
+Introduce one shared `BackButton` component and swap all top-left chevrons to it.
 
-Also drop the now-unused `scrolled` state, the `useEffect` scroll listener, and the `useState`/`useEffect`/`cn` imports if they become unused after the cleanup.
+**Behavior**
+- If the user has prior in-app history → `router.history.back()` (returns to the exact previous route + scroll).
+- If there is no prior history (direct deep-link / new tab / shared URL) → navigate to a route-appropriate `fallback` prop (e.g. story page's back falls back to `/`, reader's back falls back to `/s/$storyId`).
 
-No other files touched. No design tokens or layout changes elsewhere.
+**History detection**
+Use TanStack's router history index — it's stored in `window.history.state?.__TSR_index` and starts at 0 on a fresh entry. `index > 0` means we have somewhere to go back to. Wrap in a `useState` set in a `useEffect` so SSR doesn't get involved.
+
+```tsx
+// src/components/fs/BackButton.tsx
+export function BackButton({ fallback, className, label = "back" }) {
+  const router = useRouter();
+  const [canGoBack, setCanGoBack] = useState(false);
+  useEffect(() => {
+    setCanGoBack((window.history.state?.__TSR_index ?? 0) > 0);
+  }, []);
+  const onClick = (e) => {
+    if (canGoBack) { e.preventDefault(); router.history.back(); }
+    // else: let the <Link> fallback navigate
+  };
+  return (
+    <Link to={fallback.to} params={fallback.params} onClick={onClick}
+          aria-label={label} className={className}>
+      <ChevronLeft className="size-4" />
+    </Link>
+  );
+}
+```
+
+Rendering as `<Link>` preserves cmd-click / right-click "open in new tab" behavior for deep-link users.
+
+## Swap sites
+
+- `src/components/fs/TopBar.tsx` — story page chevron → `<BackButton fallback={{ to: "/" }} />`
+- `src/routes/s.$storyId.read.tsx` — reader chevron → `<BackButton fallback={{ to: "/s/$storyId", params: { storyId: story.id } }} />`
+- `src/routes/u.$handle.tsx` — profile chevron → `<BackButton fallback={{ to: "/" }} />`
+- `src/routes/create.tsx` — create chevron → `<BackButton fallback={{ to: "/" }} />`
+- `src/routes/search.tsx` — search chevron → `<BackButton fallback={{ to: "/" }} />`
+
+Styling (`p-1 -ml-1 rounded-full hover:bg-foreground/5 …`) lifted into the component so all five stay identical.
 
 ## Out of scope
 
-- Re-introducing a smaller sticky reading indicator (can revisit if you want one tuned to the new TopBar height).
-- Any reader-route header changes (`s.$storyId.read.tsx` is unaffected; it has its own header).
+- Browser-level back button behavior (already handled by router).
+- Breadcrumbs / multi-step back stacks.
+- Any other navigation changes.

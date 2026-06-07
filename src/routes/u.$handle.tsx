@@ -5,7 +5,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { getAuthorProfileFn, getAuthorRankFn } from "@/lib/author.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
-import { ChevronLeft, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
+import { BackButton } from "@/components/fs/BackButton";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { upsertMyProfile } from "@/lib/profile.functions";
@@ -99,13 +100,7 @@ function ProfileRoute() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
         <div className="max-w-[640px] mx-auto px-6 py-3 flex items-center gap-2">
-          <Link
-            to="/"
-            className="p-1 -ml-1 rounded-full hover:bg-foreground/5 text-foreground/50 hover:text-foreground transition-colors"
-            aria-label="back to discovery"
-          >
-            <ChevronLeft className="size-4" />
-          </Link>
+          <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <span className="text-[11px] text-foreground/40 lowercase">profile</span>
         </div>
       </header>

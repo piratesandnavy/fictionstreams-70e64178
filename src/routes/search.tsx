@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { stories } from "@/lib/mock-stories";
 import { contributors } from "@/lib/mock-story";
-import { ChevronLeft, Search as SearchIcon } from "lucide-react";
+import { Search as SearchIcon } from "lucide-react";
+import { BackButton } from "@/components/fs/BackButton";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/search")({
@@ -52,12 +53,7 @@ function SearchRoute() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm border-b border-foreground/5">
         <div className="max-w-[480px] mx-auto px-6 py-3 flex items-center gap-3">
-          <Link
-            to="/"
-            className="p-1 -ml-1 rounded-full hover:bg-foreground/5 text-foreground/50 hover:text-foreground transition-colors"
-          >
-            <ChevronLeft className="size-4" />
-          </Link>
+          <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <div className="flex-1 flex items-center gap-2">
             <SearchIcon className="size-4 text-foreground/40" />
             <input

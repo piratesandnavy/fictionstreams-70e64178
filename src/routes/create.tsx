@@ -1,9 +1,10 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { ChevronLeft, Sparkles, Wand2, ImageIcon } from "lucide-react";
+import { Sparkles, Wand2, ImageIcon } from "lucide-react";
+import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { createStoryFn } from "@/lib/story.functions";
@@ -136,12 +137,7 @@ function CreateStoryRoute() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
         <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3">
-          <Link
-            to="/"
-            className="p-1 -ml-1 rounded-full hover:bg-foreground/5 text-foreground/50 hover:text-foreground transition-colors"
-          >
-            <ChevronLeft className="size-4" />
-          </Link>
+          <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <span className="font-serif text-sm lowercase text-foreground/60">start a story</span>
           <span className="ml-auto text-[10px] text-foreground/35 lowercase tabular-nums">
             {step + 1} / {STEPS.length}

@@ -3,7 +3,8 @@ import { useFsUi } from "./FsUiContext";
 import { NotificationsBell } from "./NotificationsBell";
 import { Leaderboard } from "./Leaderboard";
 import { useWallet } from "@/lib/use-wallet";
-import { FastForward, BookOpen, ChevronLeft, Search, Trophy } from "lucide-react";
+import { FastForward, BookOpen, Search, Trophy } from "lucide-react";
+import { BackButton } from "./BackButton";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -33,13 +34,7 @@ export function TopBar({
     <nav className="sticky top-0 z-20 flex justify-center py-3 bg-background/80 backdrop-blur-sm">
       <div className="w-full max-w-[480px] px-6 flex flex-col gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <Link
-            to="/"
-            className="p-1 -ml-1 rounded-full hover:bg-foreground/5 text-foreground/50 hover:text-foreground transition-colors shrink-0"
-            aria-label="back to discovery"
-          >
-            <ChevronLeft className="size-4" />
-          </Link>
+          <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <SeasonSwitcher activeId={activeSeasonId} onChange={onSeasonChange} story={story} />
         </div>
 
