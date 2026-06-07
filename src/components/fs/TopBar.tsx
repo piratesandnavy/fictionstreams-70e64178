@@ -80,16 +80,19 @@ export function TopBar({
             </button>
           )}
           {user ? (
-            <button
-              onClick={openWallet}
+            <Link
+              to="/u/$handle"
+              params={{ handle: user.handle.replace(/^@/, "") }}
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-full ring-1 ring-foreground/5 bg-foreground/[0.02] hover:ring-foreground/20 transition-colors"
+              aria-label="your profile"
+              title="profile · wallet"
             >
               <span className={cn("size-3 rounded-full", user.hue)} />
               <span className="text-[11px] font-medium tabular-nums">
                 {balance.toLocaleString()}
               </span>
               <span className="text-[10px] text-accent">★</span>
-            </button>
+            </Link>
           ) : (
             <button
               onClick={openSignIn}
