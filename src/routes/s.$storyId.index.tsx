@@ -16,7 +16,7 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { useLocalState } from "@/lib/use-local-state";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
 import { useWallet } from "@/lib/use-wallet";
-import { getStoryFn } from "@/lib/stories.functions";
+import { getStoryFn, archiveStoryFn } from "@/lib/stories.functions";
 import { proposeBranchFn, markCanonFn, getProposalTalliesFn } from "@/lib/story.functions";
 import type { Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
