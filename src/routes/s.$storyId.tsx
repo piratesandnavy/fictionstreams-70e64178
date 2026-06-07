@@ -14,6 +14,7 @@ import { AuthorTools } from "@/components/fs/AuthorTools";
 import { YourPosition } from "@/components/fs/YourPosition";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useLocalState } from "@/lib/use-local-state";
+import { useRealtimeStory } from "@/lib/use-realtime-story";
 import { useWallet } from "@/lib/use-wallet";
 import { getStoryFn } from "@/lib/stories.functions";
 import { proposeBranchFn, markCanonFn, getProposalTalliesFn } from "@/lib/story.functions";
@@ -73,6 +74,7 @@ function StoryRoute() {
   const qc = useQueryClient();
   const { stake: stakeLedger } = useWallet();
 
+  useRealtimeStory(storyId);
   const { data: story } = useSuspenseQuery(storyQuery(storyId));
   if (!story) throw notFound();
 

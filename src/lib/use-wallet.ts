@@ -1,7 +1,8 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useFsUi } from "@/components/fs/FsUiContext";
+import { supabase } from "@/integrations/supabase/client";
 import { getWalletFn, placeStakeFn, cancelStakeFn } from "./wallet.functions";
 import type { LedgerRow, WalletState } from "./wallet.server";
 
@@ -38,6 +39,25 @@ export function useWallet() {
   });
 
   const state = data ?? EMPTY;
+
+  // Realtime: when any of my stakes flips status (e.g. cron settlement),
+  // refetch wallet + ledger so balances update without a refresh.
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase
+      .channel(`wallet:${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "stakes", filter: `user_id=eq.${user.id}` },
+        () => {
+          qc.invalidateQueries({ queryKey: ["wallet"] });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id, qc]);
 
   const placeMut = useMutation({
     mutationFn: (input: StakeInput) =>
