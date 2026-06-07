@@ -50,7 +50,7 @@ export const getAuthorProfileFn = createServerFn({ method: "GET" })
         .limit(200),
       supabaseAdmin
         .from("stories")
-        .select("id,title,status,contributors_count,archived_at")
+        .select("id,title,status,contributors_count,archived_at,cover_url,tagline")
         .eq("author_id", prof.id)
         .order("updated_at", { ascending: false }),
       supabaseAdmin
