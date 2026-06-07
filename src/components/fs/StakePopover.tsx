@@ -75,6 +75,7 @@ export function StakePopover({
             value={custom}
             onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 4))}
             placeholder="custom"
+            aria-label="custom stake amount"
             className="flex-1 bg-transparent text-[12px] py-1 px-2 ring-1 ring-foreground/10 rounded-md focus:outline-none focus:ring-foreground/30 tabular-nums"
           />
           <button
