@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, Play, RotateCcw, ArrowRight, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, RotateCcw, ArrowRight, Link2 } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -146,14 +146,11 @@ function ReaderRoute() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, deepLinkBeat]);
 
-  const paragraphs: Branch[][] = useMemo(() => {
-    const out: Branch[][] = [];
-    canonical.forEach((b: Branch) => {
-      if (b.weight === "high" || out.length === 0) out.push([b]);
-      else out[out.length - 1].push(b);
-    });
-    return out;
-  }, [canonical]);
+  // One paragraph per beat — every canonical entry is its own block.
+  const paragraphs: Branch[][] = useMemo(
+    () => canonical.map((b: Branch) => [b]),
+    [canonical],
+  );
 
   const lastBranchId = canonical[canonical.length - 1]?.id;
   const bookmarkIndex = useMemo(() => {
@@ -443,11 +440,14 @@ function ReaderRoute() {
               </div>
             </div>
 
+            <div className="px-5 pt-4 pb-1 text-[10px] text-foreground/45 lowercase tabular-nums">
+              {story.contributors} authors · {story.seasonsCount} season{story.seasonsCount !== 1 ? "s" : ""} · {canonical.length} beats · {story.stakes} ★
+            </div>
             <div className="p-5 space-y-3">
               <GateButton
                 primary={hasResume}
                 disabled={!hasResume}
-                icon={<Play className="size-4" />}
+                icon={<BookOpen className="size-4" />}
                 label="pick up where you left off"
                 meta={
                   hasResume
@@ -462,7 +462,7 @@ function ReaderRoute() {
 
               <GateButton
                 primary={!hasResume && !isCaughtUp}
-                icon={<BookOpen className="size-4" />}
+                icon={<ArrowUp className="size-4" />}
                 label="start from the beginning"
                 meta={`${canonical.length} beats · ~${Math.max(1, Math.round(canonical.length * 0.4))} min`}
                 preview={canonical[0]?.text}
@@ -521,13 +521,8 @@ function ReaderRoute() {
               style={{ fontSize: `${sizePx}px` }}
             >
               {paragraphs.map((para, pIdx) => {
-                const prevHigh = pIdx > 0 && paragraphs[pIdx - 1][0].weight === "high";
-                const thisHigh = para[0].weight === "high";
                 return (
                   <Fragment key={pIdx}>
-                    {pIdx > 0 && prevHigh && thisHigh && (
-                      <div className="text-center text-foreground/25 tracking-[0.4em] text-sm py-2">· · ·</div>
-                    )}
                     <p
                       ref={(el) => { paragraphRefs.current[pIdx] = el; }}
                       className={cn(

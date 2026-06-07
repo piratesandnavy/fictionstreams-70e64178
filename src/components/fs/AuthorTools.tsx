@@ -1,9 +1,13 @@
 import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Wrench, Lock, Pin, Check } from "lucide-react";
+import { Wrench, Lock, Pin, Check, Image as ImageIcon, Archive, ArchiveRestore } from "lucide-react";
 import { BEAT_TAGS } from "@/lib/mock-story";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { archiveStoryFn, updateStoryCoverFn } from "@/lib/stories.functions";
+import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
 
 export function AuthorTools({
   visible,
@@ -12,6 +16,11 @@ export function AuthorTools({
   pinnedBeat,
   onPinBeat,
   onMarkCanon,
+  storyId,
+  storyTitle,
+  storyTagline,
+  currentCover,
+  archived,
 }: {
   visible: boolean;
   closed: boolean;
@@ -19,9 +28,50 @@ export function AuthorTools({
   pinnedBeat?: string;
   onPinBeat: (beat?: string) => void;
   onMarkCanon: () => void;
+  storyId?: string;
+  storyTitle?: string;
+  storyTagline?: string;
+  currentCover?: string | null;
+  archived?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [coverOpen, setCoverOpen] = useState(false);
+  const qc = useQueryClient();
+  const updateCover = useServerFn(updateStoryCoverFn);
+  const archive = useServerFn(archiveStoryFn);
+
+  const invalidate = () => {
+    if (!storyId) return;
+    qc.invalidateQueries({ queryKey: ["story", storyId] });
+    qc.invalidateQueries({ queryKey: ["stories"] });
+    qc.invalidateQueries({ queryKey: ["author"] });
+  };
+
+  const coverMutation = useMutation({
+    mutationFn: (vars: { storyId: string; coverUrl: string | null }) =>
+      updateCover({ data: vars }),
+    onSuccess: () => {
+      toast.success("cover updated");
+      invalidate();
+    },
+    onError: (e) =>
+      toast.error(e instanceof Error ? e.message : "couldn't update cover"),
+  });
+
+  const archiveMutation = useMutation({
+    mutationFn: (vars: { storyId: string; archived: boolean }) =>
+      archive({ data: vars }),
+    onSuccess: (res) => {
+      toast.success(res.archived ? "story archived" : "story restored");
+      invalidate();
+    },
+    onError: (e) =>
+      toast.error(e instanceof Error ? e.message : "couldn't update story"),
+  });
+
   if (!visible) return null;
+
+  const hasStoryActions = !!storyId;
 
   return (
     <div className="fixed bottom-24 right-4 z-30 sm:right-[calc(50%-240px+12px)]">
@@ -44,7 +94,7 @@ export function AuthorTools({
           className="w-[260px] p-2 bg-background border-foreground/10 rounded-xl"
         >
           <div className="px-2 pt-1 pb-2 text-[10px] text-foreground/40 lowercase">
-            author tools
+            round
           </div>
 
           <button
@@ -95,8 +145,54 @@ export function AuthorTools({
               ))}
             </div>
           </div>
+
+          {hasStoryActions && (
+            <div className="mt-2 pt-2 border-t border-foreground/5">
+              <div className="px-2 pb-1.5 text-[10px] text-foreground/40 lowercase">
+                story
+              </div>
+              <button
+                onClick={() => { setCoverOpen(true); setOpen(false); }}
+                className="w-full flex items-center gap-2 px-2 py-2 rounded-lg text-left text-[12px] lowercase hover:bg-foreground/[0.04]"
+              >
+                <ImageIcon className="size-3.5 text-foreground/50" />
+                change cover
+              </button>
+              <button
+                onClick={() => {
+                  if (!storyId) return;
+                  archiveMutation.mutate({ storyId, archived: !archived });
+                  setOpen(false);
+                }}
+                disabled={archiveMutation.isPending}
+                className="w-full flex items-center gap-2 px-2 py-2 rounded-lg text-left text-[12px] lowercase hover:bg-foreground/[0.04] disabled:opacity-40"
+              >
+                {archived ? (
+                  <ArchiveRestore className="size-3.5 text-foreground/50" />
+                ) : (
+                  <Archive className="size-3.5 text-foreground/50" />
+                )}
+                {archived ? "unarchive story" : "archive story"}
+              </button>
+            </div>
+          )}
         </PopoverContent>
       </Popover>
+
+      {hasStoryActions && (
+        <CoverPickerDialog
+          open={coverOpen}
+          onOpenChange={setCoverOpen}
+          current={currentCover ?? null}
+          title={storyTitle ?? ""}
+          tagline={storyTagline ?? ""}
+          onPick={(url) => {
+            if (!storyId) return;
+            coverMutation.mutate({ storyId, coverUrl: url });
+            setCoverOpen(false);
+          }}
+        />
+      )}
     </div>
   );
 }

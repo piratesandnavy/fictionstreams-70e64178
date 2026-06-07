@@ -400,6 +400,11 @@ function StoryRoute() {
         pinnedBeat={pinnedBeat}
         onPinBeat={setPinnedBeat}
         onMarkCanon={() => advanceRound()}
+        storyId={story.id}
+        storyTitle={story.title}
+        storyTagline={story.tagline}
+        currentCover={story.cover}
+        archived={!!story.archived}
       />
     </div>
   );
