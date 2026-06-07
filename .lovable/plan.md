@@ -1,34 +1,41 @@
-# Authors archive their stories
+# Authors can change cover image
 
-Add a soft-archive flow so authors can hide a story from public surfaces without losing data or affecting bettors.
+Add a "change cover" action for authors on each of their stories, reusing the existing `CoverPickerDialog` (gallery + AI generator + upload-to-storage flow).
+
+## Where it lives
+
+On `/u/$handle` ("stories you steward" rows): extend the existing per-story `DropdownMenu` (next to Archive/Unarchive) with a **Change cover** item. Selecting it opens `CoverPickerDialog` scoped to that story.
+
+No new UI on the story page itself — keep author actions consolidated on the dashboard.
 
 ## Behavior
 
-- Each story gets an `archived_at` timestamp (NULL = active, set = archived).
-- Only the author sees archived stories — everywhere else (home, search, sitemap, profile public view, story page for non-authors) treats archived stories as if they don't exist (404 for non-authors).
-- Archive action lives on the author's profile page (`/u/$handle`, the "stories you steward" list) as a small menu per row: **Archive** when active, **Unarchive** when archived.
-- Archive is blocked when the story has any `stakes` with `status = 'pending'`. Toast explains: "Resolve pending rounds before archiving."
-- Archive/unarchive is reversible at any time. No data is deleted. No hard-delete option for now.
+- Picking a gallery image, generating + saving an AI image, or removing the cover all call a new `updateStoryCoverFn` with `{ storyId, coverUrl: string | null }`.
+- On success: toast "cover updated", invalidate the dashboard query so the new thumbnail shows immediately.
+- Only the `author_id` can update; enforced server-side.
+- No restriction tied to round/stake state — cover is presentation, not betting data.
 
 ## Technical details
 
-### Migration
-- `ALTER TABLE public.stories ADD COLUMN archived_at timestamptz`.
-- Index `idx_stories_archived_at` partial on `archived_at IS NULL` for fast public filtering.
-- No RLS change needed — public read stays open; visibility is enforced in server fns (single source of truth, also covers sitemap).
+### Server fn — `src/lib/stories.functions.ts`
 
-### Server functions (`src/lib/stories.functions.ts` + new entries)
-- New `archiveStoryFn({ storyId, archived })` with `requireSupabaseAuth`:
-  - Verify caller is `author_id`.
-  - When archiving: check `SELECT 1 FROM stakes WHERE story_id=$1 AND status='pending' LIMIT 1`; throw if found.
-  - Update `archived_at = archived ? now() : null`.
-- `listStoriesFn`, `getStoryFn` (and the public list used by `sitemap.xml.ts` and search): add `.is('archived_at', null)`.
-- `getStoryFn` for archived story: return null unless `userId === author_id` (so author can still open it from their profile).
-- `author.functions.ts` `getAuthorDashboard`: include `archived_at` in the stories select so the UI can render badge + action.
+New `updateStoryCoverFn` with `requireSupabaseAuth`:
+- Zod validate `storyId` (string 1-120) and `coverUrl` (`z.string().url().max(500).nullable()`).
+- Load `stories` row, verify `author_id === context.userId`, else throw.
+- `UPDATE stories SET cover_url = $1 WHERE id = $2`.
+- Return `{ ok: true, coverUrl }`.
 
-### UI
-- `src/routes/u.$handle.tsx` "stories you steward" rows: add a small overflow menu (existing shadcn `DropdownMenu`) with Archive/Unarchive. Show muted "archived" chip next to status when archived. Action calls the server fn via `useServerFn` + `useMutation`, invalidates the dashboard query, toasts success/error.
-- `s.$storyId.index.tsx` / `s.$storyId.read.tsx`: when the loader returns an archived story and viewer is the author, render a thin top banner "This story is archived — only you can see it. [Unarchive]".
+Uses the same lazy `await import("@/integrations/supabase/client.server")` pattern as `archiveStoryFn`.
+
+### UI — `src/routes/u.$handle.tsx`
+
+- Add `CoverPickerDialog` import; track `coverEditFor: string | null` state for which story's picker is open.
+- New dropdown item "change cover" sets `coverEditFor = story.id`.
+- Render a single `<CoverPickerDialog>` controlled by `coverEditFor`, passing the current story's `title`, `tagline`, `cover` (for AI context + active swatch).
+- `onPick(url)` runs `useMutation` calling `updateStoryCoverFn`, invalidates the dashboard query, toasts, closes dialog.
 
 ### Out of scope
-- Hard delete, bulk actions, scheduled auto-archive, notifications to followers, archiving individual seasons/branches.
+
+- Changing cover from the story page or reader view.
+- Bulk re-cover, cover history, cropping, custom upload UI (uploads tab in the picker is already a "coming soon" placeholder — unchanged).
+- Notifying followers about cover changes.
