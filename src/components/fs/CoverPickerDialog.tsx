@@ -3,18 +3,24 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { Sparkles, Upload, ImageIcon, Check } from "lucide-react";
-import beforeStatic from "@/assets/covers/before-static.jpg.asset.json";
-import longQuiet from "@/assets/covers/long-quiet.jpg.asset.json";
-import lowOrbit from "@/assets/covers/low-orbit.jpg.asset.json";
-import neonDrift from "@/assets/covers/neon-drift.jpg.asset.json";
-import saltwater from "@/assets/covers/saltwater.jpg.asset.json";
+import leather from "@/assets/covers/templates/leather.jpg.asset.json";
+import linen from "@/assets/covers/templates/linen.jpg.asset.json";
+import paper from "@/assets/covers/templates/paper.jpg.asset.json";
+import noir from "@/assets/covers/templates/noir.jpg.asset.json";
+import velvet from "@/assets/covers/templates/velvet.jpg.asset.json";
+import gilded from "@/assets/covers/templates/gilded.jpg.asset.json";
+import marble from "@/assets/covers/templates/marble.jpg.asset.json";
+import nebula from "@/assets/covers/templates/nebula.jpg.asset.json";
 
 const GALLERY: { id: string; label: string; url: string }[] = [
-  { id: "long-quiet", label: "the long quiet", url: longQuiet.url },
-  { id: "neon-drift", label: "neon drift", url: neonDrift.url },
-  { id: "low-orbit", label: "low orbit", url: lowOrbit.url },
-  { id: "saltwater", label: "saltwater", url: saltwater.url },
-  { id: "before-static", label: "before static", url: beforeStatic.url },
+  { id: "leather", label: "leather", url: leather.url },
+  { id: "linen", label: "linen", url: linen.url },
+  { id: "paper", label: "parchment", url: paper.url },
+  { id: "noir", label: "noir", url: noir.url },
+  { id: "velvet", label: "velvet", url: velvet.url },
+  { id: "gilded", label: "gilded", url: gilded.url },
+  { id: "marble", label: "marble", url: marble.url },
+  { id: "nebula", label: "nebula", url: nebula.url },
 ];
 
 export function CoverPickerDialog({
