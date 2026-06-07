@@ -46,15 +46,9 @@ const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
 // transparent 1x1 SVG so cards render the gradient cleanly without an image asset.
 const BLANK_COVER =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/>";
+void BLANK_COVER;
 
-function slugify(s: string): string {
-  return s
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-}
+
 
 function CreateStoryRoute() {
   const navigate = useNavigate();
