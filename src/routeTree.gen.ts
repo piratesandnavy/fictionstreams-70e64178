@@ -14,8 +14,8 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UHandleRouteImport } from './routes/u.$handle'
-import { Route as SStoryIdRouteImport } from './routes/s.$storyId'
 import { Route as ApiGenerateCoverRouteImport } from './routes/api/generate-cover'
+import { Route as SStoryIdIndexRouteImport } from './routes/s.$storyId.index'
 import { Route as SStoryIdReadRouteImport } from './routes/s.$storyId.read'
 import { Route as ApiPublicCronSettleRoundsRouteImport } from './routes/api/public/cron/settle-rounds'
 
@@ -44,20 +44,20 @@ const UHandleRoute = UHandleRouteImport.update({
   path: '/u/$handle',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SStoryIdRoute = SStoryIdRouteImport.update({
-  id: '/s/$storyId',
-  path: '/s/$storyId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiGenerateCoverRoute = ApiGenerateCoverRouteImport.update({
   id: '/api/generate-cover',
   path: '/api/generate-cover',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SStoryIdIndexRoute = SStoryIdIndexRouteImport.update({
+  id: '/s/$storyId/',
+  path: '/s/$storyId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SStoryIdReadRoute = SStoryIdReadRouteImport.update({
-  id: '/read',
-  path: '/read',
-  getParentRoute: () => SStoryIdRoute,
+  id: '/s/$storyId/read',
+  path: '/s/$storyId/read',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCronSettleRoundsRoute =
   ApiPublicCronSettleRoundsRouteImport.update({
@@ -72,9 +72,9 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
-  '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
+  '/s/$storyId/': typeof SStoryIdIndexRoute
   '/api/public/cron/settle-rounds': typeof ApiPublicCronSettleRoundsRoute
 }
 export interface FileRoutesByTo {
@@ -83,9 +83,9 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
-  '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
+  '/s/$storyId': typeof SStoryIdIndexRoute
   '/api/public/cron/settle-rounds': typeof ApiPublicCronSettleRoundsRoute
 }
 export interface FileRoutesById {
@@ -95,9 +95,9 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
-  '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
+  '/s/$storyId/': typeof SStoryIdIndexRoute
   '/api/public/cron/settle-rounds': typeof ApiPublicCronSettleRoundsRoute
 }
 export interface FileRouteTypes {
@@ -108,9 +108,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/api/generate-cover'
-    | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
+    | '/s/$storyId/'
     | '/api/public/cron/settle-rounds'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -119,9 +119,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/api/generate-cover'
-    | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
+    | '/s/$storyId'
     | '/api/public/cron/settle-rounds'
   id:
     | '__root__'
@@ -130,9 +130,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/search'
     | '/api/generate-cover'
-    | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
+    | '/s/$storyId/'
     | '/api/public/cron/settle-rounds'
   fileRoutesById: FileRoutesById
 }
@@ -142,8 +142,9 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
   ApiGenerateCoverRoute: typeof ApiGenerateCoverRoute
-  SStoryIdRoute: typeof SStoryIdRouteWithChildren
   UHandleRoute: typeof UHandleRoute
+  SStoryIdReadRoute: typeof SStoryIdReadRoute
+  SStoryIdIndexRoute: typeof SStoryIdIndexRoute
   ApiPublicCronSettleRoundsRoute: typeof ApiPublicCronSettleRoundsRoute
 }
 
@@ -184,13 +185,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UHandleRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/s/$storyId': {
-      id: '/s/$storyId'
-      path: '/s/$storyId'
-      fullPath: '/s/$storyId'
-      preLoaderRoute: typeof SStoryIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/generate-cover': {
       id: '/api/generate-cover'
       path: '/api/generate-cover'
@@ -198,12 +192,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiGenerateCoverRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/s/$storyId/': {
+      id: '/s/$storyId/'
+      path: '/s/$storyId'
+      fullPath: '/s/$storyId/'
+      preLoaderRoute: typeof SStoryIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$storyId/read': {
       id: '/s/$storyId/read'
-      path: '/read'
+      path: '/s/$storyId/read'
       fullPath: '/s/$storyId/read'
       preLoaderRoute: typeof SStoryIdReadRouteImport
-      parentRoute: typeof SStoryIdRoute
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/cron/settle-rounds': {
       id: '/api/public/cron/settle-rounds'
@@ -215,26 +216,15 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface SStoryIdRouteChildren {
-  SStoryIdReadRoute: typeof SStoryIdReadRoute
-}
-
-const SStoryIdRouteChildren: SStoryIdRouteChildren = {
-  SStoryIdReadRoute: SStoryIdReadRoute,
-}
-
-const SStoryIdRouteWithChildren = SStoryIdRoute._addFileChildren(
-  SStoryIdRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CreateRoute: CreateRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
   ApiGenerateCoverRoute: ApiGenerateCoverRoute,
-  SStoryIdRoute: SStoryIdRouteWithChildren,
   UHandleRoute: UHandleRoute,
+  SStoryIdReadRoute: SStoryIdReadRoute,
+  SStoryIdIndexRoute: SStoryIdIndexRoute,
   ApiPublicCronSettleRoundsRoute: ApiPublicCronSettleRoundsRoute,
 }
 export const routeTree = rootRouteImport

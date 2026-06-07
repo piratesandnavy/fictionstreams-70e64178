@@ -38,7 +38,7 @@ const talliesQuery = (id: string) =>
 
 type StorySearch = { beat?: string };
 
-export const Route = createFileRoute("/s/$storyId")({
+export const Route = createFileRoute("/s/$storyId/")({
   validateSearch: (search: Record<string, unknown>): StorySearch => ({
     beat: typeof search.beat === "string" ? search.beat : undefined,
   }),
