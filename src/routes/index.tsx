@@ -248,7 +248,7 @@ function Discovery() {
           <div className="space-y-7 mb-8">
             <Rail
               icon={<Clock className="size-3" />}
-              label="closing soon"
+              label="vote now"
               stories={closingSoon}
             />
             <Rail
