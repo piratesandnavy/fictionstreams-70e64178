@@ -16,6 +16,7 @@ type StoryRow = {
   closes_at: string | null;
   contributors_count: number;
   stakes_display: string;
+  archived_at: string | null;
 };
 
 type BranchRow = {
