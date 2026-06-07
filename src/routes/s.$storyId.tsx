@@ -16,7 +16,7 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { useLocalState } from "@/lib/use-local-state";
 import { useWallet } from "@/lib/use-wallet";
 import { getStoryFn } from "@/lib/stories.functions";
-import { proposeBranchFn, markCanonFn } from "@/lib/story.functions";
+import { proposeBranchFn, markCanonFn, getProposalTalliesFn } from "@/lib/story.functions";
 import type { Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -25,6 +25,14 @@ const storyQuery = (id: string) =>
   queryOptions({
     queryKey: ["story", id],
     queryFn: () => getStoryFn({ data: { id } }),
+  });
+
+const talliesQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["proposalTallies", id],
+    queryFn: () => getProposalTalliesFn({ data: { storyId: id } }),
+    refetchInterval: 10_000,
+    staleTime: 5_000,
   });
 
 type StorySearch = { beat?: string };
