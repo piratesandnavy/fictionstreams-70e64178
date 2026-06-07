@@ -16,6 +16,7 @@ export type Story = {
   tagline: string;
   synopsis?: string;
   author: string;
+  authorId?: string;
   gradient: string;
   cover: string;
   currentBeat: string;
@@ -25,6 +26,7 @@ export type Story = {
   seasonsCount: number;
   closesAt?: string;
   tags: StoryTag[];
+  archived?: boolean;
   canonical?: Branch[];
   proposals?: Proposal[];
   seasons?: Season[];
