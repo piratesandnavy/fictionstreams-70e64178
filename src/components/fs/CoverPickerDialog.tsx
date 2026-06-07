@@ -137,16 +137,52 @@ export function CoverPickerDialog({
           </TabsContent>
 
           <TabsContent value="upload" className="mt-3">
-            <div className="rounded-xl ring-1 ring-dashed ring-foreground/15 p-8 text-center bg-foreground/[0.02] space-y-2">
-              <Upload className="size-5 mx-auto text-foreground/30" />
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={ACCEPTED.join(",")}
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void handleFile(f);
+                e.target.value = "";
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => !uploading && fileInputRef.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                const f = e.dataTransfer.files?.[0];
+                if (f) void handleFile(f);
+              }}
+              disabled={uploading}
+              className={cn(
+                "w-full rounded-xl ring-1 ring-dashed p-8 text-center bg-foreground/[0.02] space-y-2 transition-colors",
+                dragOver ? "ring-accent bg-accent/5" : "ring-foreground/15 hover:ring-foreground/30",
+                uploading && "opacity-60 cursor-wait",
+              )}
+            >
+              {uploading ? (
+                <Loader2 className="size-5 mx-auto text-foreground/50 animate-spin" />
+              ) : (
+                <Upload className="size-5 mx-auto text-foreground/30" />
+              )}
               <p className="text-[12px] text-foreground/55 lowercase">
-                upload your own cover
+                {uploading ? "uploading…" : "tap or drop an image"}
               </p>
               <p className="text-[10px] text-foreground/35 lowercase italic">
-                coming soon — pick from the gallery for now.
+                png · jpeg · webp · up to 5 mb
               </p>
-            </div>
+            </button>
           </TabsContent>
+
 
           <TabsContent value="ai" className="mt-3 space-y-2">
             <textarea
