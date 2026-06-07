@@ -1,0 +1,1 @@
+CREATE POLICY "notif: own insert" ON public.notifications FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
