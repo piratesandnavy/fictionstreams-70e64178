@@ -1,14 +1,21 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getAuthorProfileFn, getAuthorRankFn } from "@/lib/author.functions";
+import { archiveStoryFn } from "@/lib/stories.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
-import { Pencil } from "lucide-react";
+import { Pencil, MoreHorizontal } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { cn } from "@/lib/utils";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { upsertMyProfile } from "@/lib/profile.functions";
 import { toast } from "sonner";
 import { Sigil } from "@/components/fs/profile/Sigil";
@@ -43,7 +50,22 @@ function ProfileRoute() {
   const fetchAuthor = useServerFn(getAuthorProfileFn);
   const fetchRank = useServerFn(getAuthorRankFn);
   const upsert = useServerFn(upsertMyProfile);
+  const archive = useServerFn(archiveStoryFn);
+  const queryClient = useQueryClient();
   const router = useRouter();
+
+  const archiveMutation = useMutation({
+    mutationFn: (vars: { storyId: string; archived: boolean }) =>
+      archive({ data: vars }),
+    onSuccess: (res) => {
+      toast.success(res.archived ? "story archived" : "story restored");
+      queryClient.invalidateQueries({ queryKey: ["author", fullHandle] });
+      queryClient.invalidateQueries({ queryKey: ["stories"] });
+      queryClient.invalidateQueries({ queryKey: ["story"] });
+    },
+    onError: (e) =>
+      toast.error(e instanceof Error ? e.message : "couldn't update story"),
+  });
 
   const { user, isFollowing, toggleFollow, openWallet } = useFsUi();
   const wallet = useWallet();
@@ -228,19 +250,43 @@ function ProfileRoute() {
             </div>
             <ul className="space-y-1.5">
               {author.stories.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} className="flex items-center gap-2 py-1.5 group">
                   <Link
                     to="/s/$storyId"
                     params={{ storyId: s.id }}
-                    className="flex items-center justify-between gap-3 py-1.5 group"
+                    className="flex-1 min-w-0 flex items-center justify-between gap-3"
                   >
-                    <span className="font-serif text-sm lowercase truncate text-foreground/80 group-hover:text-foreground">
+                    <span
+                      className={cn(
+                        "font-serif text-sm lowercase truncate group-hover:text-foreground",
+                        s.archived ? "text-foreground/40 italic" : "text-foreground/80",
+                      )}
+                    >
                       {s.title}
                     </span>
                     <span className="text-[10px] text-foreground/35 lowercase shrink-0">
-                      {s.status} · {s.contributors}
+                      {s.archived ? "archived" : `${s.status} · ${s.contributors}`}
                     </span>
                   </Link>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      className="p-1 text-foreground/30 hover:text-foreground/70 transition-colors"
+                      aria-label={`actions for ${s.title}`}
+                    >
+                      <MoreHorizontal className="size-3.5" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-[160px]">
+                      <DropdownMenuItem
+                        disabled={archiveMutation.isPending}
+                        onSelect={() =>
+                          archiveMutation.mutate({ storyId: s.id, archived: !s.archived })
+                        }
+                        className="text-xs lowercase"
+                      >
+                        {s.archived ? "unarchive" : "archive"}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </li>
               ))}
             </ul>

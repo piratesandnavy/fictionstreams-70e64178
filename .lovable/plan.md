@@ -1,31 +1,34 @@
-## Plan
+# Authors archive their stories
 
-Two changes to the Reader gate only (`src/routes/s.$storyId.read.tsx` + a small effect in `s.$storyId.index.tsx`). No backend changes.
+Add a soft-archive flow so authors can hide a story from public surfaces without losing data or affecting bettors.
 
-### 1. "Pick up where you left off" as a real gate option
+## Behavior
 
-The gate already conditionally renders a "resume where you left off" button when a bookmark exists for the story. In your screenshot it's missing because this story has no bookmark yet (you've never scrolled past the first beat, so nothing was saved).
+- Each story gets an `archived_at` timestamp (NULL = active, set = archived).
+- Only the author sees archived stories — everywhere else (home, search, sitemap, profile public view, story page for non-authors) treats archived stories as if they don't exist (404 for non-authors).
+- Archive action lives on the author's profile page (`/u/$handle`, the "stories you steward" list) as a small menu per row: **Archive** when active, **Unarchive** when archived.
+- Archive is blocked when the story has any `stakes` with `status = 'pending'`. Toast explains: "Resolve pending rounds before archiving."
+- Archive/unarchive is reversible at any time. No data is deleted. No hard-delete option for now.
 
-Changes:
-- Always render the "pick up where you left off" option in the gate, in the same visual style as the other two.
-  - When a bookmark exists: behave as today — `meta` shows `beat N of M`, preview shows the bookmarked beat, click resumes there.
-  - When no bookmark yet: render the same card in a muted/disabled state with meta text `no saved position yet` so users see the feature exists. Click is a no-op (or falls back to "start from the beginning").
-- Keep the existing "clear bookmark and start over" link only when a bookmark exists.
-- Order in the gate stays: **pick up where you left off → start from the beginning → jump to the live round**.
+## Technical details
 
-### 2. "Jump to the live round" leaves reader → regular voting view
+### Migration
+- `ALTER TABLE public.stories ADD COLUMN archived_at timestamptz`.
+- Index `idx_stories_archived_at` partial on `archived_at IS NULL` for fast public filtering.
+- No RLS change needed — public read stays open; visibility is enforced in server fns (single source of truth, also covers sitemap).
 
-Today the third option scrolls inside the reader (to the divider). Change it so it navigates out of reader mode to the regular story page at the live voting section.
+### Server functions (`src/lib/stories.functions.ts` + new entries)
+- New `archiveStoryFn({ storyId, archived })` with `requireSupabaseAuth`:
+  - Verify caller is `author_id`.
+  - When archiving: check `SELECT 1 FROM stakes WHERE story_id=$1 AND status='pending' LIMIT 1`; throw if found.
+  - Update `archived_at = archived ? now() : null`.
+- `listStoriesFn`, `getStoryFn` (and the public list used by `sitemap.xml.ts` and search): add `.is('archived_at', null)`.
+- `getStoryFn` for archived story: return null unless `userId === author_id` (so author can still open it from their profile).
+- `author.functions.ts` `getAuthorDashboard`: include `archived_at` in the stories select so the UI can render badge + action.
 
-Changes:
-- In the gate, when the user clicks "jump to the live round" / "jump to the latest beat":
-  - Call `navigate({ to: "/s/$storyId", params: { storyId }, hash: "pending" })` instead of `pickGate("latest")`.
-  - Remove the in-reader "scroll to divider" branch for this option (it's now an external navigation).
-- In `src/routes/s.$storyId.index.tsx`, add a one-shot effect: when `window.location.hash === "#pending"` on mount, scroll `pendingRef.current` into view smoothly. This makes the hash a real deep-link target on the regular page.
+### UI
+- `src/routes/u.$handle.tsx` "stories you steward" rows: add a small overflow menu (existing shadcn `DropdownMenu`) with Archive/Unarchive. Show muted "archived" chip next to status when archived. Action calls the server fn via `useServerFn` + `useMutation`, invalidates the dashboard query, toasts success/error.
+- `s.$storyId.index.tsx` / `s.$storyId.read.tsx`: when the loader returns an archived story and viewer is the author, render a thin top banner "This story is archived — only you can see it. [Unarchive]".
 
 ### Out of scope
-
-- The bookmarking pipeline itself (`useReaderState`, `reader_bookmarks` table, localStorage fallback) — already works as-is.
-- The "start from the beginning" option — unchanged.
-- Highlights, settings, in-article behavior — unchanged.
-- No new CTA on the regular story page header.
+- Hard delete, bulk actions, scheduled auto-archive, notifications to followers, archiving individual seasons/branches.

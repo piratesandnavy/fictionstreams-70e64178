@@ -459,6 +459,7 @@ export type Database = {
       }
       stories: {
         Row: {
+          archived_at: string | null
           author_id: string
           closes_at: string | null
           contributors_count: number
@@ -476,6 +477,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          archived_at?: string | null
           author_id: string
           closes_at?: string | null
           contributors_count?: number
@@ -493,6 +495,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          archived_at?: string | null
           author_id?: string
           closes_at?: string | null
           contributors_count?: number

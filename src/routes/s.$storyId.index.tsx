@@ -16,7 +16,7 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { useLocalState } from "@/lib/use-local-state";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
 import { useWallet } from "@/lib/use-wallet";
-import { getStoryFn } from "@/lib/stories.functions";
+import { getStoryFn, archiveStoryFn } from "@/lib/stories.functions";
 import { proposeBranchFn, markCanonFn, getProposalTalliesFn } from "@/lib/story.functions";
 import type { Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
@@ -115,9 +115,21 @@ function StoryRoute() {
   useRealtimeStory(storyId);
   const { data: story } = useSuspenseQuery(storyQuery(storyId));
   if (!story) throw notFound();
+  const isAuthor = !!user?.id && user.id === story.authorId;
+  if (story.archived && !isAuthor) throw notFound();
 
   const propose = useServerFn(proposeBranchFn);
   const markCanon = useServerFn(markCanonFn);
+  const archive = useServerFn(archiveStoryFn);
+  const unarchiveMut = useMutation({
+    mutationFn: () => archive({ data: { storyId, archived: false } }),
+    onSuccess: () => {
+      toast.success("story restored");
+      qc.invalidateQueries({ queryKey: ["story", storyId] });
+      qc.invalidateQueries({ queryKey: ["stories"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const proposeMut = useMutation({
     mutationFn: (input: { text: string; beat?: string; parentBranchId?: string }) =>
@@ -252,6 +264,24 @@ function StoryRoute() {
         readHref
         story={story}
       />
+
+      {story.archived && isAuthor && (
+        <div className="max-w-[480px] mx-auto px-6 pt-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-foreground/[0.04] ring-1 ring-foreground/10 px-3 py-2">
+            <span className="text-[11px] lowercase text-foreground/60">
+              archived — only you can see this story.
+            </span>
+            <button
+              onClick={() => unarchiveMut.mutate()}
+              disabled={unarchiveMut.isPending}
+              className="text-[11px] lowercase text-accent hover:opacity-80 disabled:opacity-40"
+            >
+              unarchive
+            </button>
+          </div>
+        </div>
+      )}
+
 
       {beatTag && (
         <div className="max-w-[480px] mx-auto px-6">

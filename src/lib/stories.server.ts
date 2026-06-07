@@ -16,6 +16,7 @@ type StoryRow = {
   closes_at: string | null;
   contributors_count: number;
   stakes_display: string;
+  archived_at: string | null;
 };
 
 type BranchRow = {
@@ -109,6 +110,7 @@ function assembleStory(
     tagline: row.tagline,
     synopsis: row.synopsis ?? undefined,
     author: authorHandle(authors, row.author_id),
+    authorId: row.author_id,
     gradient: row.gradient,
     cover: row.cover_url ?? "",
     currentBeat,
@@ -118,6 +120,7 @@ function assembleStory(
     seasonsCount: row.seasons_count,
     closesAt: row.closes_at ?? undefined,
     tags: row.tags as StoryTag[],
+    archived: !!row.archived_at,
     canonical: canon,
     proposals,
     seasons: storySeasons,
@@ -126,7 +129,11 @@ function assembleStory(
 
 export async function fetchAllStories(): Promise<Story[]> {
   const [storiesRes, branchesRes, seasonsRes, profilesRes] = await Promise.all([
-    supabaseAdmin.from("stories").select("*").order("created_at", { ascending: false }),
+    supabaseAdmin
+      .from("stories")
+      .select("*")
+      .is("archived_at", null)
+      .order("created_at", { ascending: false }),
     supabaseAdmin.from("branches").select("*"),
     supabaseAdmin.from("seasons").select("*"),
     supabaseAdmin.from("profiles").select("id, handle"),

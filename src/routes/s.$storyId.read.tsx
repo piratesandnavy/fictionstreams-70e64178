@@ -14,6 +14,7 @@ import { ReaderSettings } from "@/components/fs/ReaderSettings";
 import { ReaderProgress, readerCounterLabel } from "@/components/fs/ReaderProgress";
 import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionBar";
 import type { Highlight } from "@/lib/reader.functions";
+import { useFsUi } from "@/components/fs/FsUiContext";
 
 const storyQueryOptions = (id: string) =>
   queryOptions({
@@ -83,6 +84,8 @@ function ReaderRoute() {
   const { data: storyMaybe } = useSuspenseQuery(storyQueryOptions(storyId));
   const { data: stories } = useSuspenseQuery(storiesListQueryOptions);
   const story = storyMaybe!;
+  const { user } = useFsUi();
+  if (story.archived && user?.id !== story.authorId) throw notFound();
   const { beat: deepLinkBeat } = Route.useSearch();
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
