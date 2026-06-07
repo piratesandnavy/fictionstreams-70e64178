@@ -108,6 +108,19 @@ function StoryRoute() {
   );
   const pendingRef = useRef<HTMLDivElement | null>(null);
 
+  // Deep-link from reader's "jump to live round": #pending scrolls to the voting section.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash !== "#pending") return;
+    const tries = [60, 200, 500];
+    const timers = tries.map((d) =>
+      setTimeout(() => {
+        pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, d),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
   const canonical = story.canonical ?? [];
   const proposals = story.proposals ?? [];
   const parent = canonical[canonical.length - 1];
