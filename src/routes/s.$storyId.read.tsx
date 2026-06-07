@@ -34,10 +34,32 @@ export const Route = createFileRoute("/s/$storyId/read")({
     const story = await context.queryClient.ensureQueryData(storyQueryOptions(params.storyId));
     if (!story) throw notFound();
     context.queryClient.ensureQueryData(storiesListQueryOptions);
+    return { story };
   },
-  head: () => ({
-    meta: [{ title: "read — fictionstreams" }],
-  }),
+  head: ({ params, loaderData }) => {
+    const url = `https://fictionstreams.com/s/${params.storyId}/read`;
+    const story = loaderData?.story;
+    const title = story ? `read ${story.title} — fictionstreams` : "read — fictionstreams";
+    const description = story
+      ? `Read ${story.title} on fictionstreams — a distraction-free reader for the collaborative micro-fiction by ${story.author}. Bookmark, highlight, and pick up where you left off.`
+      : "Distraction-free reader for collaborative micro-fiction on fictionstreams.";
+    const meta: Array<Record<string, string>> = [
+      { title },
+      { name: "description", content: description.slice(0, 300) },
+      { property: "og:title", content: title },
+      { property: "og:description", content: description.slice(0, 300) },
+      { property: "og:type", content: "article" },
+      { property: "og:url", content: url },
+    ];
+    if (story?.cover) {
+      meta.push({ property: "og:image", content: story.cover });
+      meta.push({ name: "twitter:image", content: story.cover });
+    }
+    return {
+      meta,
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: ReaderRoute,
   errorComponent: ({ error }) => (
     <div className="min-h-screen flex items-center justify-center px-6 text-center">
