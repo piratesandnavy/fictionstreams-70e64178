@@ -28,7 +28,7 @@ const ANON_KEY =
   "sb_publishable_NokY-ut42XY9En8ES31UYg_j7hn6MPy";
 const BASE_URL =
   process.env.BASE_URL ??
-  "https://id-preview--ed6c3840-63ab-48a9-9830-e38c16d2756a.lovable.app";
+  "https://project--ed6c3840-63ab-48a9-9830-e38c16d2756a-dev.lovable.app";
 
 if (!SERVICE_KEY) {
   console.error("Missing SUPABASE_SERVICE_ROLE_KEY env");
