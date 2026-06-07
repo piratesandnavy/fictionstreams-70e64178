@@ -1,77 +1,29 @@
-# Sigil + Three Organs profile
+# Fix the curved "lower edge" under the header
 
-Replace `/u/$handle` with one scrollable surface that merges identity, peer rank, voice, live convictions, and wealth. Fold the wallet page into it.
+## Diagnosis
 
-## Layout
+The curve you see is the **sticky compact title pill** rendered by `src/components/fs/StoryHeader.tsx`:
 
-```text
-┌────────────────────────────────────────────────────┐
-│        [ SIGIL ]            #47 / 1,204            │
-│        @purmehdi                                   │
-│        joined · 84 canonized words                 │
-├────────────────────────────────────────────────────┤
-│  VOICE — auto-advancing marquee of canon beats     │
-├────────────────────────────────────────────────────┤
-│  CONVICTION — live stakes (own) / aggregate (others)│
-├────────────────────────────────────────────────────┤
-│  ESTATE — sculptural bar + lifetime numeral        │
-└────────────────────────────────────────────────────┘
+```tsx
+<div className="fixed top-[60px] ... ">
+  <div className="bg-background/90 backdrop-blur-sm ring-1 ring-foreground/10 rounded-full ...">
+    <span>{story.title}</span>
+    <Link>read →</Link>
+  </div>
+</div>
 ```
 
-Mobile: stacks. `sm+`: sigil left rail, three organs in a row.
+It's pinned at `top-[60px]` and fades in once you scroll past 120px. But the `TopBar` is now a two-row layout (season switcher row + icons row), making it taller than 60px. The pill ends up peeking out *below* the TopBar — its `rounded-full` bottom is the half-curve you're seeing. Not a glitch in the TopBar itself; a stale overlay from before TopBar gained the season switcher.
 
-## Components
+## Fix
 
-**Sigil** — deterministic SVG from `seed = hash(handle + accepted + biggestWonStake)` via `mulberry32`. Concentric arcs + radial spokes + inner glyph. The user's `hue` tints one accent stroke. 1.2s flare animation when `accepted` or `biggestWonStake` has increased since last visit (`localStorage` cache).
+Delete the sticky compact pill block from `StoryHeader.tsx`. It's now redundant: TopBar's `SeasonSwitcher` already shows the story title + back affordance permanently while scrolling, and the floating "read →" affordance is duplicated by the `BookOpen` icon already in TopBar.
 
-**Voice** — 7s auto-advance through `author.recent` (already returned). 600ms crossfade. Pause on hover/focus. Click → deep-link to that branch via existing `?beat=`. Meta: story title (linked) · beat ord.
+Also drop the now-unused `scrolled` state, the `useEffect` scroll listener, and the `useState`/`useEffect`/`cn` imports if they become unused after the cleanup.
 
-**Conviction**
-- Own profile: real list from `useWallet().ledger` filtered to `status === 'active'`. Amount → 1–5 filled dots, story title, `CountdownPill`.
-- Other profile: single aggregate sentence ("23 active convictions across 7 stories"). No per-stake amounts.
+No other files touched. No design tokens or layout changes elsewhere.
 
-**Estate**
-- Own profile: bar split `available | pending | total_won` from `wallet_balances`, large numeral above = `total_won − total_lost`. Inline "+ add credits" reuses the existing top-up flow.
-- Other profile: only lifetime winnings (no balance, no pending).
+## Out of scope
 
-**Peer rank chip** — `#47 / 1,204` by canonized words. New server fn does one grouped query.
-
-## Data
-
-Extend `src/lib/author.functions.ts`:
-- `getAuthorProfileFn` adds: `canonizedWords`, `biggestWonStake`, `lifetimeWon`, `activeStakeCount`, `activeStakeStoryCount`.
-- New `getAuthorRankFn({ handle })` → `{ rank, total }` ranked by canonized words.
-
-No schema changes; all from `branches` + `stakes` + `wallet_balances` + `profiles`.
-
-## Wallet merge
-
-- Wallet icon in the top bar points to `/u/$myHandle` for signed-in users.
-- `WalletDrawer` survives only as a "+credits" popover triggered from Estate.
-- Tabs (`written` / `staked-in` / `activity`) deleted; their content lives in Voice + Conviction.
-
-## Files
-
-**New**
-- `src/lib/sigil.ts` — mulberry32, hash, seed-to-shape spec
-- `src/components/fs/profile/Sigil.tsx`
-- `src/components/fs/profile/Voice.tsx`
-- `src/components/fs/profile/Conviction.tsx`
-- `src/components/fs/profile/Estate.tsx`
-
-**Edited**
-- `src/routes/u.$handle.tsx` — full rewrite, no tabs
-- `src/lib/author.functions.ts` — extend `getAuthorProfileFn`, add `getAuthorRankFn`
-- `src/components/fs/TopBar.tsx` — wallet icon → own profile; keep top-up popover
-
-**Untouched:** wallet schema, stakes, branches, reader.
-
-## Design
-
-Only existing tokens (`foreground`, `accent`, `background`, user `hue`). One hairline divider between bands. Heavy serif on Voice + Estate numeral; rest is existing small lowercase sans. SSR-safe (deterministic sigil seed). Skeleton = sigil ring + four hairlines.
-
-## Empty states
-
-- No canonized beats → Voice: *"hasn't shaped canon yet — still in the proposal storm."*
-- No convictions → Conviction line collapses to *"no live convictions."*
-- Zero lifetime winnings on public profile → Estate hidden.
+- Re-introducing a smaller sticky reading indicator (can revisit if you want one tuned to the new TopBar height).
+- Any reader-route header changes (`s.$storyId.read.tsx` is unaffected; it has its own header).
