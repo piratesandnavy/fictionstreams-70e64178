@@ -762,7 +762,6 @@ function GateButton({
   icon,
   label,
   meta,
-  preview,
   primary,
   disabled,
   onClick,
@@ -770,7 +769,6 @@ function GateButton({
   icon: React.ReactNode;
   label: string;
   meta: string;
-  preview?: string;
   primary?: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -788,10 +786,10 @@ function GateButton({
           : "bg-foreground/[0.03] ring-1 ring-foreground/10 hover:ring-foreground/30 hover:bg-foreground/[0.05]",
       )}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         <span
           className={cn(
-            "size-7 rounded-full flex items-center justify-center shrink-0",
+            "size-10 rounded-full flex items-center justify-center shrink-0",
             primary && !disabled ? "bg-background/15" : "bg-foreground/[0.06]",
           )}
         >
@@ -804,16 +802,6 @@ function GateButton({
           </div>
         </div>
       </div>
-      {preview && (
-        <p
-          className={cn(
-            "font-serif italic text-[12px] leading-snug mt-2.5 pl-9 line-clamp-2",
-            primary && !disabled ? "text-background/70" : "text-foreground/55",
-          )}
-        >
-          "{preview}"
-        </p>
-      )}
     </button>
   );
 }
