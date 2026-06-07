@@ -257,15 +257,26 @@ function StoryRoute() {
                     {beatTag ? `no ${beatTag} proposals right now.` : "voting closed. new round opens shortly."}
                   </div>
                 ) : (
-                  filteredProposals.map((p) => (
-                    <PendingProposal
-                      key={p.id}
-                      proposal={p}
-                      storyId={story.id}
-                      closesAt={story.closesAt}
-                      closed={roundClosed}
-                    />
-                  ))
+                  filteredProposals.map((p) => {
+                    const t = talliesByBranch.get(p.id);
+                    const totalStake = t?.totalStake ?? 0;
+                    const sharePct =
+                      totalStakeAll > 0
+                        ? Math.round((totalStake / totalStakeAll) * 100)
+                        : Math.round(100 / Math.max(filteredProposals.length, 1));
+                    return (
+                      <PendingProposal
+                        key={p.id}
+                        proposal={p}
+                        storyId={story.id}
+                        closesAt={story.closesAt}
+                        closed={roundClosed}
+                        sharePct={sharePct}
+                        totalStake={totalStake}
+                        stakerCount={t?.stakerCount ?? 0}
+                      />
+                    );
+                  })
                 )}
 
                 {!roundClosed && parent && (
