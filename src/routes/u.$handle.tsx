@@ -347,6 +347,24 @@ function ProfileRoute() {
           </div>
         </SheetContent>
       </Sheet>
+
+      {(() => {
+        const activeStory = author.stories.find((s) => s.id === coverEditFor);
+        if (!activeStory) return null;
+        return (
+          <CoverPickerDialog
+            open={!!coverEditFor}
+            onOpenChange={(v) => !v && setCoverEditFor(null)}
+            current={activeStory.cover}
+            title={activeStory.title}
+            tagline={activeStory.tagline ?? ""}
+            onPick={(url) => {
+              coverMutation.mutate({ storyId: activeStory.id, coverUrl: url });
+              setCoverEditFor(null);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }
