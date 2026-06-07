@@ -129,10 +129,11 @@ export const Route = createFileRoute("/api/public/cron/settle-rounds")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        // Lightweight protection: require apikey header to match the publishable key.
-        const apikey = request.headers.get("apikey");
-        const expected = process.env.SUPABASE_PUBLISHABLE_KEY;
-        if (!apikey || !expected || apikey !== expected) {
+        // Server-only shared secret. Never use a VITE_-prefixed key here —
+        // those are bundled into the browser and trivially extractable.
+        const provided = request.headers.get("x-cron-secret");
+        const expected = process.env.CRON_SECRET;
+        if (!expected || !provided || provided !== expected) {
           return new Response("unauthorized", { status: 401 });
         }
 
