@@ -1,18 +1,16 @@
-# Disable pinch-zoom on mobile (app-like feel)
+## Changes
 
-Single change in `src/routes/__root.tsx`:
+### 1. Larger "collaborative micro-fiction" tagline
+`src/routes/index.tsx` (line 227): bump from `text-[15px]` to `text-[20px]` (and the subline from `text-[12px]` to `text-[13px]` for balance). Keep serif + lowercase.
 
-```diff
-- { name: "viewport", content: "width=device-width, initial-scale=1" },
-+ { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" },
-```
+### 2. Remove test stories from the database
+Migration deletes the seeded test rows: `e2e-ynzqj7`, `e2e-1kuaai`, `my-story-ohvw`, `my-story` (titles "e2e ...", "test" tagline, and the duplicate "my story" rows). Real demo stories (1001 nights, saltwater gospel, the neon drift, the long quiet, low orbit, before the static) stay.
 
-- `maximum-scale=1, user-scalable=no` → no pinch-zoom and no double-tap zoom (mimics native app).
-- `viewport-fit=cover` → lets future safe-area-inset usage extend behind iOS notches.
+### 3. Featured/detail card too tall on mobile + move stats inside image
+On `src/routes/index.tsx` `StoryCard` (lines 327–385):
+- Change image aspect from `aspect-[3/4]` to `aspect-[4/5]` so it's noticeably shorter on a 390px viewport.
+- Move the stats row (`authors · ★ · seasons · tags`) from below the card into the image's bottom overlay, sitting under the title row. Stats render in `text-background/80` on the existing dark gradient.
+- Keep `tagline` and the italic `currentBeat` quote below the image.
+- Rails (`Rail` component) are not touched — only the large discovery card.
 
-## Caveats (worth knowing, not blockers)
-
-- iOS Safari still zooms inputs whose `font-size < 16px`. Reader/composer inputs are already ≥14–16px; if any specific input zooms in testing, bump that input's `font-size` to 16px rather than weaken the viewport rule.
-- Accessibility: disabling user-zoom is technically a WCAG concern. The user explicitly asked for app-like behavior, so we ship it; if they ever want it relaxed, swap to `maximum-scale=5, user-scalable=yes`.
-
-No other files touched.
+No backend logic changes beyond the delete migration.
