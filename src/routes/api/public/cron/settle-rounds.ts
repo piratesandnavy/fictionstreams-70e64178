@@ -86,13 +86,15 @@ async function settleStory(storyId: string, authorId: string) {
   await supabaseAdmin.from("stories").update({ closes_at: nextClose }).eq("id", storyId);
 
   // Notifications
-  const notifs: Array<{
+  type NotifRow = {
     user_id: string;
     kind: "stake_won" | "stake_lost" | "round_settled" | "branch_canon";
     title: string;
     body?: string;
-    payload: Record<string, unknown>;
-  }> = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    payload: any;
+  };
+  const notifs: NotifRow[] = [];
 
   const beatPreview = winnerBranch?.text?.slice(0, 120) ?? "";
   for (const [branchId, t] of tallies) {
