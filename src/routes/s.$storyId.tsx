@@ -254,9 +254,23 @@ function StoryRoute() {
                   </p>
                 )}
 
+                {!roundClosed && parent && (
+                  <button
+                    onClick={() => setComposerOpen(true)}
+                    className="w-full flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
+                  >
+                    <Plus className="size-3.5" />
+                    propose a branch
+                  </button>
+                )}
+
                 {filteredProposals.length === 0 ? (
                   <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
-                    {beatTag ? `no ${beatTag} proposals right now.` : "voting closed. new round opens shortly."}
+                    {beatTag
+                      ? `no ${beatTag} proposals right now.`
+                      : roundClosed
+                        ? "this round wrapped quietly. a new beat opens shortly."
+                        : "no branches yet — be the first to shape what happens next."}
                   </div>
                 ) : (
                   filteredProposals.map((p) => {
@@ -279,16 +293,6 @@ function StoryRoute() {
                       />
                     );
                   })
-                )}
-
-                {!roundClosed && parent && (
-                  <button
-                    onClick={() => setComposerOpen(true)}
-                    className="w-full flex items-center justify-center gap-1.5 px-4 py-3 mt-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
-                  >
-                    <Plus className="size-3.5" />
-                    propose a branch
-                  </button>
                 )}
               </section>
             </div>
