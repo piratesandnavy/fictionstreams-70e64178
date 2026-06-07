@@ -13,13 +13,20 @@ export function PendingProposal({
   storyId,
   closesAt,
   closed,
+  sharePct,
+  totalStake = 0,
+  stakerCount = 0,
 }: {
   proposal: Proposal;
   storyId: string;
   closesAt?: string;
   closed?: boolean;
+  sharePct?: number;
+  totalStake?: number;
+  stakerCount?: number;
 }) {
-  const [pct, setPct] = useState(proposal.votePct);
+  const serverPct = sharePct ?? proposal.votePct;
+  const [optimisticBump, setOptimisticBump] = useState(0);
   const [myStake, setMyStake] = useState(0);
   const [lastLedgerId, setLastLedgerId] = useState<string | null>(null);
   const [pulse, setPulse] = useState(false);
@@ -27,6 +34,12 @@ export function PendingProposal({
   const [remainingMs, setRemainingMs] = useState(0);
   const { user, openSignIn, addNotification } = useFsUi();
   const { stake: stakeLedger, unstake } = useWallet();
+
+  // When server tallies refresh, clear optimistic bump.
+  useEffect(() => {
+    if (optimisticBump !== 0) setOptimisticBump(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharePct]);
 
   useEffect(() => {
     if (!undoUntil) return;
@@ -54,7 +67,7 @@ export function PendingProposal({
     });
     setLastLedgerId(id);
     setMyStake((s) => s + amount);
-    setPct((p) => Math.min(99, p + Math.max(1, Math.round(amount / 8))));
+    setOptimisticBump((b) => b + Math.max(1, Math.round(amount / 8)));
     setPulse(true);
     setTimeout(() => setPulse(false), 400);
     setUndoUntil(Date.now() + 8000);
@@ -70,12 +83,13 @@ export function PendingProposal({
     if (lastLedgerId) unstake(lastLedgerId);
     setMyStake(0);
     setLastLedgerId(null);
-    setPct(proposal.votePct);
+    setOptimisticBump(0);
     setUndoUntil(null);
     toast("stake undone.");
   };
 
-  const trending = proposal.trending || myStake > 0;
+  const pct = Math.min(99, serverPct + optimisticBump);
+  const trending = proposal.trending || myStake > 0 || pct >= 40;
   const quorum = Math.min(100, Math.round((pct / 50) * 100));
 
   return (
