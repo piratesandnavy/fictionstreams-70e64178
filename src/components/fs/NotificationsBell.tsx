@@ -42,7 +42,7 @@ export function NotificationsBell() {
       }}
     >
       <PopoverTrigger asChild>
-        <button className="relative p-1.5 rounded-full hover:bg-foreground/5 transition-colors">
+        <button aria-label={`notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ""}`} className="relative p-1.5 rounded-full hover:bg-foreground/5 transition-colors">
           <Bell className="size-4 text-foreground/60" />
           {unreadCount > 0 && (
             <span className="absolute top-1 right-1 size-1.5 rounded-full bg-accent" />

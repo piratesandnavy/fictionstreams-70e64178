@@ -79,23 +79,60 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" },
-      { title: "FictionStreams" },
-      { name: "description", content: "Collectively Tell a story..." },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "FictionStreams" },
-      { property: "og:description", content: "Collectively Tell a story..." },
+      { title: "fictionstreams — collaborative micro-fiction" },
+      {
+        name: "description",
+        content:
+          "fictionstreams is collaborative micro-fiction — propose the next beat, stake on the best branches, and vote what becomes canon.",
+      },
+      { name: "author", content: "fictionstreams" },
+      { property: "og:site_name", content: "fictionstreams" },
+      { property: "og:title", content: "fictionstreams — collaborative micro-fiction" },
+      {
+        property: "og:description",
+        content:
+          "Stories grow one beat at a time. Propose the next 280 characters, stake on what should become canon, and read the branches the community chose.",
+      },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "FictionStreams" },
-      { name: "twitter:description", content: "Collectively Tell a story..." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/57b9c262-12a4-43ec-8fab-5dc31ff29d28/id-preview-85abefb0--ed6c3840-63ab-48a9-9830-e38c16d2756a.lovable.app-1779680258687.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/57b9c262-12a4-43ec-8fab-5dc31ff29d28/id-preview-85abefb0--ed6c3840-63ab-48a9-9830-e38c16d2756a.lovable.app-1779680258687.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "fictionstreams — collaborative micro-fiction" },
+      {
+        name: "twitter:description",
+        content:
+          "Stories grow one beat at a time. Propose the next 280 characters, stake on what should become canon, and read the branches the community chose.",
+      },
     ],
     links: [
       {
         rel: "stylesheet",
         href: appCss,
+      },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "WebSite",
+          name: "fictionstreams",
+          url: "https://fictionstreams.com",
+          description:
+            "Collaborative micro-fiction. Propose the next beat, stake on the best branches, and vote what becomes canon.",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: "https://fictionstreams.com/search?q={search_term_string}",
+            "query-input": "required name=search_term_string",
+          },
+        }),
+      },
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          name: "fictionstreams",
+          url: "https://fictionstreams.com",
+        }),
       },
     ],
   }),

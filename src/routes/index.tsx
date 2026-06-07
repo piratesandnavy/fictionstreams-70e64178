@@ -28,10 +28,20 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "fictionstreams — collaborative micro-fiction" },
-      { name: "description", content: "discover stories written by everyone, 280 characters at a time." },
-      { property: "og:title", content: "fictionstreams" },
-      { property: "og:description", content: "collaborative micro-fiction. propose the next beat. vote on what becomes canon." },
+      {
+        name: "description",
+        content:
+          "Discover collaborative micro-fiction. Propose the next beat, stake on the best branches, and vote what becomes canon — 280 characters at a time.",
+      },
+      { property: "og:title", content: "fictionstreams — collaborative micro-fiction" },
+      {
+        property: "og:description",
+        content:
+          "Discover collaborative micro-fiction. Propose the next beat, stake on the best branches, and vote what becomes canon — 280 characters at a time.",
+      },
+      { property: "og:url", content: "https://fictionstreams.com/" },
     ],
+    links: [{ rel: "canonical", href: "https://fictionstreams.com/" }],
   }),
   loader: ({ context }) => context.queryClient.ensureQueryData(storiesQueryOptions),
   component: Discovery,
@@ -110,7 +120,7 @@ function Discovery() {
 
   return (
     <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
-      <h1 className="sr-only">fictionstreams</h1>
+      <h1 className="sr-only">fictionstreams — collaborative micro-fiction</h1>
       <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-sm">
         <div className="max-w-[480px] mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">

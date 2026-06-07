@@ -45,10 +45,48 @@ export const Route = createFileRoute("/s/$storyId/")({
   loader: async ({ params, context }) => {
     const story = await context.queryClient.ensureQueryData(storyQuery(params.storyId));
     if (!story) throw notFound();
+    return { story };
   },
-  head: () => ({
-    meta: [{ title: "story — fictionstreams" }],
-  }),
+  head: ({ params, loaderData }) => {
+    const url = `https://fictionstreams.com/s/${params.storyId}`;
+    const story = loaderData?.story;
+    const title = story ? `${story.title} — fictionstreams` : "story — fictionstreams";
+    const description = story
+      ? `${story.synopsis ?? story.tagline} · A collaborative story on fictionstreams by ${story.author}. Vote on what becomes canon and join the next round.`
+      : "A collaborative story on fictionstreams. Vote on what becomes canon and join the next round.";
+    const meta: Array<Record<string, string>> = [
+      { title },
+      { name: "description", content: description.slice(0, 300) },
+      { property: "og:title", content: story?.title ?? "fictionstreams story" },
+      { property: "og:description", content: description.slice(0, 300) },
+      { property: "og:type", content: "article" },
+      { property: "og:url", content: url },
+    ];
+    if (story?.cover) {
+      meta.push({ property: "og:image", content: story.cover });
+      meta.push({ name: "twitter:image", content: story.cover });
+    }
+    return {
+      meta,
+      links: [{ rel: "canonical", href: url }],
+      scripts: story
+        ? [
+            {
+              type: "application/ld+json",
+              children: JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "CreativeWork",
+                name: story.title,
+                description: story.synopsis ?? story.tagline,
+                url,
+                image: story.cover,
+                author: { "@type": "Person", name: story.author },
+              }),
+            },
+          ]
+        : undefined,
+    };
+  },
   component: StoryRoute,
   errorComponent: ({ error }) => (
     <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
@@ -258,9 +296,9 @@ function StoryRoute() {
 
               <section id="pending" ref={pendingRef} className="space-y-4 pt-8 border-t border-foreground/5 scroll-mt-24">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] tracking-widest text-foreground/30 uppercase">
+                  <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">
                     pending branches
-                  </span>
+                  </h2>
                   {story.closesAt && !roundClosed && (
                     <CountdownPill closesAt={story.closesAt} variant="loud" />
                   )}
