@@ -443,11 +443,14 @@ function ReaderRoute() {
               </div>
             </div>
 
+            <div className="px-5 pt-4 pb-1 text-[10px] text-foreground/45 lowercase tabular-nums">
+              {story.contributors} authors · {story.seasonsCount} season{story.seasonsCount !== 1 ? "s" : ""} · {canonical.length} beats · {story.stakes} ★
+            </div>
             <div className="p-5 space-y-3">
               <GateButton
                 primary={hasResume}
                 disabled={!hasResume}
-                icon={<Play className="size-4" />}
+                icon={<BookOpen className="size-4" />}
                 label="pick up where you left off"
                 meta={
                   hasResume
@@ -462,7 +465,7 @@ function ReaderRoute() {
 
               <GateButton
                 primary={!hasResume && !isCaughtUp}
-                icon={<BookOpen className="size-4" />}
+                icon={<ArrowUp className="size-4" />}
                 label="start from the beginning"
                 meta={`${canonical.length} beats · ~${Math.max(1, Math.round(canonical.length * 0.4))} min`}
                 preview={canonical[0]?.text}
