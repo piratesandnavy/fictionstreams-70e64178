@@ -129,7 +129,11 @@ function assembleStory(
 
 export async function fetchAllStories(): Promise<Story[]> {
   const [storiesRes, branchesRes, seasonsRes, profilesRes] = await Promise.all([
-    supabaseAdmin.from("stories").select("*").order("created_at", { ascending: false }),
+    supabaseAdmin
+      .from("stories")
+      .select("*")
+      .is("archived_at", null)
+      .order("created_at", { ascending: false }),
     supabaseAdmin.from("branches").select("*"),
     supabaseAdmin.from("seasons").select("*"),
     supabaseAdmin.from("profiles").select("id, handle"),
