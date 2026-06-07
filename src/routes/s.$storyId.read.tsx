@@ -447,14 +447,13 @@ function ReaderRoute() {
               <GateButton
                 primary={hasResume}
                 disabled={!hasResume}
-                icon={<BookOpen className="size-4" />}
+                icon={<BookOpen className="size-5" />}
                 label="pick up where you left off"
                 meta={
                   hasResume
                     ? `beat ${bookmarkIndex + 1} of ${canonical.length}`
                     : "no saved position yet"
                 }
-                preview={hasResume ? canonical[bookmarkIndex].text : undefined}
                 onClick={() => {
                   if (hasResume) pickGate("resume");
                 }}
@@ -462,20 +461,18 @@ function ReaderRoute() {
 
               <GateButton
                 primary={!hasResume && !isCaughtUp}
-                icon={<ArrowUp className="size-4" />}
+                icon={<ArrowUp className="size-5" />}
                 label="start from the beginning"
                 meta={`${canonical.length} beats · ~${Math.max(1, Math.round(canonical.length * 0.4))} min`}
-                preview={canonical[0]?.text}
                 onClick={() => pickGate("start")}
               />
 
               {!isEnded && (
                 <GateButton
                   primary={isCaughtUp}
-                  icon={<ArrowDown className="size-4" />}
+                  icon={<ArrowDown className="size-5" />}
                   label={isCaughtUp ? "jump to the live round" : "jump to the latest beat"}
                   meta="decision point · exits reader"
-                  preview={canonical[canonical.length - 1]?.text}
                   onClick={() =>
                     navigate({
                       to: "/s/$storyId",
@@ -765,7 +762,6 @@ function GateButton({
   icon,
   label,
   meta,
-  preview,
   primary,
   disabled,
   onClick,
@@ -773,7 +769,6 @@ function GateButton({
   icon: React.ReactNode;
   label: string;
   meta: string;
-  preview?: string;
   primary?: boolean;
   disabled?: boolean;
   onClick: () => void;
@@ -791,10 +786,10 @@ function GateButton({
           : "bg-foreground/[0.03] ring-1 ring-foreground/10 hover:ring-foreground/30 hover:bg-foreground/[0.05]",
       )}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         <span
           className={cn(
-            "size-7 rounded-full flex items-center justify-center shrink-0",
+            "size-10 rounded-full flex items-center justify-center shrink-0",
             primary && !disabled ? "bg-background/15" : "bg-foreground/[0.06]",
           )}
         >
@@ -807,16 +802,6 @@ function GateButton({
           </div>
         </div>
       </div>
-      {preview && (
-        <p
-          className={cn(
-            "font-serif italic text-[12px] leading-snug mt-2.5 pl-9 line-clamp-2",
-            primary && !disabled ? "text-background/70" : "text-foreground/55",
-          )}
-        >
-          "{preview}"
-        </p>
-      )}
     </button>
   );
 }

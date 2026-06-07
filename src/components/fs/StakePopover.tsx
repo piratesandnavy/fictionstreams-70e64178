@@ -48,6 +48,7 @@ export function StakePopover({
       <PopoverContent
         align="end"
         sideOffset={6}
+        onOpenAutoFocus={(e) => e.preventDefault()}
         className="w-[240px] p-3 bg-background border-foreground/10 rounded-xl"
       >
         <div className="flex items-center justify-between mb-2">
