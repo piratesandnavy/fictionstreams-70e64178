@@ -59,6 +59,11 @@ function slugify(s: string): string {
 function CreateStoryRoute() {
   const navigate = useNavigate();
   const { user, openSignIn, addNotification } = useFsUi();
+  const qc = useQueryClient();
+  const create = useServerFn(createStoryFn);
+  const createMut = useMutation({
+    mutationFn: (input: Parameters<typeof create>[0]["data"]) => create({ data: input }),
+  });
 
   const [step, setStep] = useState(0);
   const [title, setTitle] = useState("");
@@ -90,41 +95,34 @@ function CreateStoryRoute() {
       openSignIn();
       return;
     }
-    const closesAt = new Date(Date.now() + cadence.hours * 3600_000).toISOString();
-    const branchId = `b-${Date.now()}`;
-    const story: Story = {
-      id,
-      title: title.trim().toLowerCase(),
-      tagline: tagline.trim().toLowerCase(),
-      synopsis: tagline.trim(),
-      author: user.handle,
-      gradient: gradient.gradient,
-      cover: BLANK_COVER,
-      currentBeat: openingBeat.trim(),
-      status: "new",
-      contributors: 1,
-      stakes: "0",
-      seasonsCount: 1,
-      closesAt,
-      tags,
-      canonical: [
-        {
-          id: branchId,
-          text: openingBeat.trim(),
-          author: user.handle,
-          stakes: "0",
-          weight: "high",
+    if (!user.handle || user.handle === "@you") {
+      toast.error("pick a handle before opening a story.");
+      openSignIn();
+      return;
+    }
+    createMut.mutate(
+      {
+        title: title.trim(),
+        tagline: tagline.trim(),
+        synopsis: tagline.trim(),
+        gradient: gradient.gradient,
+        openingBeat: openingBeat.trim(),
+        tags,
+        cadenceHours: cadence.hours,
+      },
+      {
+        onSuccess: (res) => {
+          qc.invalidateQueries({ queryKey: ["stories"] });
+          addNotification({
+            type: "round_settled",
+            storyId: res.id,
+            text: `you opened a new story: *${title.trim().toLowerCase()}*.`,
+          });
+          navigate({ to: "/s/$storyId", params: { storyId: res.id } });
         },
-      ],
-      proposals: [],
-    };
-    saveUserStory(story);
-    addNotification({
-      type: "round_settled",
-      storyId: id,
-      text: `you opened a new story: *${story.title}*.`,
-    });
-    navigate({ to: "/s/$storyId", params: { storyId: id } });
+        onError: (e: Error) => toast.error(e.message),
+      },
+    );
   };
 
   return (
