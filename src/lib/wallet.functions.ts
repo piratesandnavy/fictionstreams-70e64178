@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fetchWalletState } from "./wallet.server";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export const getWalletFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -42,8 +43,11 @@ export const cancelStakeFn = createServerFn({ method: "POST" })
     z.object({ stakeId: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    const { error } = await supabase
+    const { userId } = context;
+    // Use the service-role client because the user-facing UPDATE policy on
+    // stakes was removed to prevent users from self-modifying amount/status/payout.
+    // We still scope the update to the authenticated user's own pending stake.
+    const { error } = await supabaseAdmin
       .from("stakes")
       .update({ status: "refunded", settled_at: new Date().toISOString() })
       .eq("id", data.stakeId)
