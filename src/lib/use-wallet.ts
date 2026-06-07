@@ -45,7 +45,7 @@ export function useWallet() {
   useEffect(() => {
     if (!user?.id) return;
     const channel = supabase
-      .channel(`wallet:${user.id}`)
+      .channel(`wallet:${user.id}:${Math.random().toString(36).slice(2, 8)}`)
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "stakes", filter: `user_id=eq.${user.id}` },

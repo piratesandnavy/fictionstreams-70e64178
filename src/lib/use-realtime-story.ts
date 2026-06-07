@@ -14,7 +14,7 @@ export function useRealtimeStory(storyId: string | undefined) {
   useEffect(() => {
     if (!storyId) return;
     const channel = supabase
-      .channel(`story:${storyId}`)
+      .channel(`story:${storyId}:${Math.random().toString(36).slice(2, 8)}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "branches", filter: `story_id=eq.${storyId}` },
