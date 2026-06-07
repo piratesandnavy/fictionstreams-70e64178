@@ -419,12 +419,14 @@ function Rail({
       <div
         className={cn(
           "flex items-center gap-1.5 text-[10px] tracking-widest uppercase mb-2.5",
-          anyUrgent ? "text-accent" : "text-foreground/45",
+          label === "trending"
+            ? "text-destructive font-semibold"
+            : anyUrgent ? "text-accent" : "text-foreground/45",
         )}
       >
         {icon}
         {label}
-        {anyUrgent && <span className="size-1.5 rounded-full bg-accent animate-pulse" />}
+        {anyUrgent && label !== "trending" && <span className="size-1.5 rounded-full bg-accent animate-pulse" />}
       </div>
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1">
         {items.map((s) => {
