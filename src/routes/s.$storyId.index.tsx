@@ -1,5 +1,5 @@
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { TopBar } from "@/components/fs/TopBar";
@@ -107,6 +107,19 @@ function StoryRoute() {
     false,
   );
   const pendingRef = useRef<HTMLDivElement | null>(null);
+
+  // Deep-link from reader's "jump to live round": #pending scrolls to the voting section.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash !== "#pending") return;
+    const tries = [60, 200, 500];
+    const timers = tries.map((d) =>
+      setTimeout(() => {
+        pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, d),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, []);
 
   const canonical = story.canonical ?? [];
   const proposals = story.proposals ?? [];
