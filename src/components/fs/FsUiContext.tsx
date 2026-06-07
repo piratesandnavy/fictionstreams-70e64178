@@ -211,7 +211,7 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
     const attachNotifChannel = (userId: string) => {
       if (notifChannel) void supabase.removeChannel(notifChannel);
       notifChannel = supabase
-        .channel(`notif:${userId}`)
+        .channel(`notif:${userId}:${Math.random().toString(36).slice(2, 8)}`)
         .on(
           "postgres_changes",
           { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
