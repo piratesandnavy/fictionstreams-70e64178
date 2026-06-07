@@ -419,16 +419,21 @@ function ReaderRoute() {
             </div>
 
             <div className="p-5 space-y-3">
-              {hasResume && (
-                <GateButton
-                  primary
-                  icon={<Play className="size-4" />}
-                  label="resume where you left off"
-                  meta={`beat ${bookmarkIndex + 1} of ${canonical.length}`}
-                  preview={canonical[bookmarkIndex].text}
-                  onClick={() => pickGate("resume")}
-                />
-              )}
+              <GateButton
+                primary={hasResume}
+                disabled={!hasResume}
+                icon={<Play className="size-4" />}
+                label="pick up where you left off"
+                meta={
+                  hasResume
+                    ? `beat ${bookmarkIndex + 1} of ${canonical.length}`
+                    : "no saved position yet"
+                }
+                preview={hasResume ? canonical[bookmarkIndex].text : undefined}
+                onClick={() => {
+                  if (hasResume) pickGate("resume");
+                }}
+              />
 
               <GateButton
                 primary={!hasResume && !isCaughtUp}
@@ -444,9 +449,15 @@ function ReaderRoute() {
                   primary={isCaughtUp}
                   icon={<ArrowDown className="size-4" />}
                   label={isCaughtUp ? "jump to the live round" : "jump to the latest beat"}
-                  meta="decision point"
+                  meta="decision point · exits reader"
                   preview={canonical[canonical.length - 1]?.text}
-                  onClick={() => pickGate("latest")}
+                  onClick={() =>
+                    navigate({
+                      to: "/s/$storyId",
+                      params: { storyId: story.id },
+                      hash: "pending",
+                    })
+                  }
                 />
               )}
 
