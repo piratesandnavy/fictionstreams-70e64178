@@ -230,9 +230,9 @@ function Discovery() {
       <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
         <section className="mb-8">
           <h2 className="font-serif italic text-[64px] sm:text-[72px] leading-[0.95] tracking-tight text-foreground text-balance">
-            280 Char.
+            Build by Writing.
             <br />
-            <span className="text-foreground/85">Only.</span>
+            <span className="text-foreground/85">Earn by Voting.</span>
           </h2>
           <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide">
             collaborative micro-fiction.
