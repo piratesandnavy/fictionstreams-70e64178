@@ -126,7 +126,7 @@ function Discovery() {
           <div className="flex items-center gap-2">
             <div className="size-2 rounded-full bg-accent animate-pulse" />
             <span className="text-[11px] tracking-wider text-foreground/50 lowercase">
-              fictionstreams
+              <span className="font-semibold text-foreground/70">fiction</span>streams
             </span>
           </div>
           <div className="flex items-center gap-0.5">
