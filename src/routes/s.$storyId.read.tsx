@@ -747,6 +747,7 @@ function GateButton({
   meta,
   preview,
   primary,
+  disabled,
   onClick,
 }: {
   icon: React.ReactNode;
@@ -754,14 +755,18 @@ function GateButton({
   meta: string;
   preview?: string;
   primary?: boolean;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
     <button
       onClick={onClick}
+      disabled={disabled}
       className={cn(
         "w-full text-left p-4 rounded-xl transition-all group",
-        primary
+        disabled
+          ? "bg-foreground/[0.02] ring-1 ring-foreground/5 opacity-50 cursor-not-allowed"
+          : primary
           ? "bg-foreground text-background hover:opacity-95"
           : "bg-foreground/[0.03] ring-1 ring-foreground/10 hover:ring-foreground/30 hover:bg-foreground/[0.05]",
       )}
@@ -770,14 +775,14 @@ function GateButton({
         <span
           className={cn(
             "size-7 rounded-full flex items-center justify-center shrink-0",
-            primary ? "bg-background/15" : "bg-foreground/[0.06]",
+            primary && !disabled ? "bg-background/15" : "bg-foreground/[0.06]",
           )}
         >
           {icon}
         </span>
         <div className="flex-1 min-w-0">
-          <div className={cn("text-[13px] lowercase font-medium", primary ? "" : "text-foreground")}>{label}</div>
-          <div className={cn("text-[10px] lowercase mt-0.5", primary ? "text-background/60" : "text-foreground/45")}>
+          <div className={cn("text-[13px] lowercase font-medium", primary && !disabled ? "" : "text-foreground")}>{label}</div>
+          <div className={cn("text-[10px] lowercase mt-0.5", primary && !disabled ? "text-background/60" : "text-foreground/45")}>
             {meta}
           </div>
         </div>
@@ -786,7 +791,7 @@ function GateButton({
         <p
           className={cn(
             "font-serif italic text-[12px] leading-snug mt-2.5 pl-9 line-clamp-2",
-            primary ? "text-background/70" : "text-foreground/55",
+            primary && !disabled ? "text-background/70" : "text-foreground/55",
           )}
         >
           "{preview}"
