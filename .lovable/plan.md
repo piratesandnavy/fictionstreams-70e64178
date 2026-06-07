@@ -1,47 +1,65 @@
-# Read mode polish + author tools consolidation
+# Why pages load slow and re-fetch twice
 
-Three small UI changes — no business-logic changes.
+Two independent bugs compound on every navigation:
 
-## 1. Reader: drop the "train" stitching beats together
+## 1. React Query has no `staleTime` → every nav refetches
 
-Today the reader walks `paragraphs` (beats grouped until the next `weight === "high"`) and renders every beat in a group as inline `<span>`s inside the same `<p>`, joined by spaces. That's the "train" — multiple beats glued into one running paragraph.
+`src/router.tsx` creates a bare `new QueryClient()` (no defaults) AND sets `defaultPreloadStaleTime: 0`. Combined effect:
 
-Change: **render every beat as its own paragraph.** Each canonical beat becomes its own `<p>` (own `data-bid`, own ref, own click target, own copy-link affordance). The grouping/`paragraphs` memo and the `· · ·` weight-divider between high-weight groups go away.
+- Default React Query `staleTime` is `0`, so every cached query is stale the moment it lands.
+- Hover-preload fetches the data, then click navigation runs the loader's `ensureQueryData` again because the cache is already stale → **two fetches per navigation**.
+- Same applies to plain `useQuery` mounts (e.g. `talliesQuery`, `getAuthorProfileFn`, `getAuthorRankFn` on `/u/$handle`).
 
-- Drop-cap on the very first beat is preserved when `gateChoice === "start"`.
-- `paragraphRefs` (used by `j`/`k` shortcut to jump chapters) is repurposed to one ref per beat; `jumpTo(activeChapter ± 1)` then advances one beat at a time, which matches the new "one beat = one paragraph" model.
-- Intersection observer + bookmark logic is unchanged (it already keys on per-beat `data-bid`).
+## 2. Auth init fires `loadProfile` twice
 
-## 2. Reader gate: icon swap + add story stats
+In `src/components/fs/FsUiContext.tsx` the auth-hydration effect does both:
 
-In the gate panel at the top of `/s/$storyId/read`:
+```
+supabase.auth.getSession().then(... loadProfile(...))           // call #1
+supabase.auth.onAuthStateChange((_e, session) => loadProfile(...)) // call #2 on INITIAL_SESSION
+```
 
-- **Icon swap on the three gate buttons:**
-  - "pick up where you left off" → `BookOpen` (currently `Play`)
-  - "start from the beginning" → `ArrowUp` (currently `BookOpen`)
-  - "jump to the latest beat" stays on `ArrowDown`.
-- **Add story stats.** Render a single compact stats row **below the cover/title block, above the gate buttons** (Davinci's pick — keeps the cover composition clean and lets the stats frame the reading choices). Row contents, dot-separated, lowercase, small muted text:
-  `{contributors} authors · {seasonsCount} season(s) · {canonical.length} beats · {stakes} ★`
+Supabase fires an `INITIAL_SESSION` event right after `getSession()` resolves, so `loadProfile` runs twice on every cold load. Each `loadProfile` calls `fetchProfile` + `fetchSocial` (and sometimes `upsertProfile`) — 4–6 server-fn round-trips before the UI settles, and `setUser`/`setNotifs`/`setFollowing` fire twice, re-rendering every consumer (TopBar, NotificationsBell, every page using `useFsUi`). A second `getSession()` + `onAuthStateChange` pair lower in the same effect re-subscribes the realtime notif channel for the same reason.
 
-No new server data — all fields already exist on the `Story` type.
+There is no infinite loop, but the user-perceived "page loads then loads again" is real: it's the second auth pass re-rendering the tree just after the first paint, on top of React Query's double-fetch.
 
-## 3. Author tools (story page): add archive + change cover
+# Fix
 
-The fixed-position `AuthorTools` popover on `/s/$storyId` currently only exposes round-level actions (close round, mark canon, pin beat). Story-level actions (archive, change cover) exist but only on `/u/$handle`. Add them here too so authors have one consolidated entry point on the story page.
+### A. Configure `QueryClient` defaults (`src/router.tsx`)
 
-New items in the popover, in a second section separated by a divider, under the existing round-level tools:
+```ts
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,         // 1 min — nav within a minute uses cache
+      gcTime: 5 * 60_000,
+      refetchOnWindowFocus: false,
+      refetchOnMount: false,
+    },
+  },
+});
+```
 
-- **change cover** — opens the existing `CoverPickerDialog`, wired to `updateStoryCoverFn` (same mutation + cache invalidation as `/u/$handle`).
-- **archive story** / **unarchive story** — calls existing `archiveStoryFn`. When archiving, the server already blocks if pending stakes exist; surface that error via toast. Label flips based on `story.archived`.
+Keep `defaultPreloadStaleTime: 0` — that's the documented pattern when Query owns freshness.
 
-### Technical details
+### B. De-dupe auth init in `FsUiContext.tsx`
 
-- `AuthorTools` gains new props: `storyId`, `storyTitle`, `storyTagline`, `currentCover`, `archived: boolean`. The component owns the `CoverPickerDialog` open state and the two mutations (`updateStoryCoverFn`, `archiveStoryFn`), invalidating `["story", storyId]` and `["author", ...]` query keys on success.
-- `src/routes/s.$storyId.index.tsx` passes the new props at the existing `<AuthorTools …/>` call site. `visible` already gates on author identity, so no extra auth check.
-- No changes to `/u/$handle` — the dashboard entry points stay, this just mirrors them on the story page.
+- Drop the `supabase.auth.getSession().then(...)` block at the top of the effect. Let `onAuthStateChange` (which fires `INITIAL_SESSION` synchronously after subscribe) be the single source of truth; set `authReady = true` inside that callback on the first event.
+- Same fix for the second `getSession()` block that attaches `notifChannel`: only attach/detach from the existing `onAuthStateChange` listener (merge the two listeners into one).
+- Guard `loadProfile` against being run twice for the same `session.user.id` within the same mount (track last-loaded id in a ref) so a benign `TOKEN_REFRESHED` event doesn't re-hit the server.
 
-## Out of scope
+### C. Per-query overrides stay as-is
 
-- Changing how beats are authored or stored.
-- Reordering or restyling the existing round-level author tools.
-- Any change to the dashboard (`/u/$handle`) author menu.
+`talliesQuery` already sets its own `staleTime: 5_000` + `refetchInterval: 10_000` — that's intentional for live tallies and is unaffected by the global default.
+
+# Out of scope
+
+- No changes to RLS, server fns, or loaders themselves.
+- No change to the realtime channel logic beyond merging it into the single auth listener.
+- No change to route files other than the two above.
+
+# Expected result
+
+- One fetch per page on cold nav, zero fetches on warm nav within 60s.
+- Auth-dependent UI (TopBar, bell, profile) paints once, not twice.
+- `/s/$storyId` ↔ `/` ↔ `/u/$handle` switching feels instant after the first visit.
