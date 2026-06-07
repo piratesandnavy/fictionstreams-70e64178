@@ -194,9 +194,46 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
       }
     });
 
+    // Realtime notifications: when a new row lands for the current user
+    // (e.g. cron settlement), refetch social so the bell dot lights up.
+    let notifChannel: ReturnType<typeof supabase.channel> | null = null;
+    const attachNotifChannel = (userId: string) => {
+      if (notifChannel) void supabase.removeChannel(notifChannel);
+      notifChannel = supabase
+        .channel(`notif:${userId}`)
+        .on(
+          "postgres_changes",
+          { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+          async () => {
+            try {
+              const social = await fetchSocial();
+              if (mounted) {
+                setFollowing(social.follows.map((f) => f.handle));
+                setNotifs(mapSocial(social));
+              }
+            } catch (e) {
+              console.warn("realtime notif refetch failed", e);
+            }
+          },
+        )
+        .subscribe();
+    };
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session?.user?.id) attachNotifChannel(data.session.user.id);
+    });
+    const { data: { subscription: notifAuthSub } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user?.id) attachNotifChannel(session.user.id);
+      else if (notifChannel) {
+        void supabase.removeChannel(notifChannel);
+        notifChannel = null;
+      }
+    });
+
     return () => {
       mounted = false;
       subscription.unsubscribe();
+      notifAuthSub.unsubscribe();
+      if (notifChannel) void supabase.removeChannel(notifChannel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
