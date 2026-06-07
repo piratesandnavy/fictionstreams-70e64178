@@ -178,7 +178,7 @@ function CreateStoryRoute() {
             type="button"
             onClick={() => setCoverPickerOpen(true)}
             className={cn(
-              "aspect-[16/10] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5 group block text-left",
+              "aspect-[16/5] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5 group block text-left",
               gradient.gradient,
             )}
             aria-label="change cover image"
