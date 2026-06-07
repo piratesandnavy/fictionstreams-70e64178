@@ -295,6 +295,12 @@ function ProfileRoute() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="min-w-[160px]">
                       <DropdownMenuItem
+                        onSelect={() => setCoverEditFor(s.id)}
+                        className="text-xs lowercase"
+                      >
+                        change cover
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
                         disabled={archiveMutation.isPending}
                         onSelect={() =>
                           archiveMutation.mutate({ storyId: s.id, archived: !s.archived })
