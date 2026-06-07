@@ -229,7 +229,7 @@ function Discovery() {
 
       <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
         <section className="mb-8">
-          <h2 className="font-serif italic text-[64px] sm:text-[72px] leading-[0.95] tracking-tight text-foreground text-balance">
+          <h2 className="font-serif italic text-[40px] sm:text-[48px] leading-[1.05] tracking-tight text-foreground text-balance">
             Build by Writing.
             <br />
             <span className="text-foreground/85">Earn by Voting.</span>
@@ -248,7 +248,7 @@ function Discovery() {
           <div className="space-y-7 mb-8">
             <Rail
               icon={<Clock className="size-3" />}
-              label="closing soon"
+              label="vote now"
               stories={closingSoon}
             />
             <Rail
