@@ -40,6 +40,25 @@ export function useWallet() {
 
   const state = data ?? EMPTY;
 
+  // Realtime: when any of my stakes flips status (e.g. cron settlement),
+  // refetch wallet + ledger so balances update without a refresh.
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase
+      .channel(`wallet:${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "stakes", filter: `user_id=eq.${user.id}` },
+        () => {
+          qc.invalidateQueries({ queryKey: ["wallet"] });
+        },
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id, qc]);
+
   const placeMut = useMutation({
     mutationFn: (input: StakeInput) =>
       placeStake({ data: { storyId: input.storyId, branchId: input.branchId, amount: input.amount } }),
