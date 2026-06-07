@@ -63,7 +63,7 @@ function Discovery() {
   const [filter, setFilter] = useState<FilterId>("all");
   const [tag, setTag] = useState<StoryTag | "any">("any");
   const [mounted, setMounted] = useState(false);
-  const { following, user, openIntro } = useFsUi();
+  const { following, user, openIntro, openSignIn, signOut } = useFsUi();
 
   // closesAt is now() + offset in DB → can drift across SSR/client.
   // Defer rail rendering until after mount to avoid hydration mismatches.
