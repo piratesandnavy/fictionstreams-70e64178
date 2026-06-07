@@ -127,7 +127,7 @@ async function main() {
   // two proposals
   const p1 = `${storyId}-p1`;
   const p2 = `${storyId}-p2`;
-  await admin.from("branches").insert([
+  const propIns = await admin.from("branches").insert([
     {
       id: p1,
       story_id: storyId,
@@ -153,12 +153,14 @@ async function main() {
       ord: 0,
     },
   ]);
+  if (propIns.error) throw new Error(`proposals insert: ${propIns.error.message}`);
 
   // stakes (trigger moves available → pending)
-  await admin.from("stakes").insert([
+  const stakeIns = await admin.from("stakes").insert([
     { user_id: S1.id, story_id: storyId, branch_id: p1, amount: 30, status: "pending" },
     { user_id: S2.id, story_id: storyId, branch_id: p2, amount: 50, status: "pending" },
   ]);
+  if (stakeIns.error) throw new Error(`stakes insert: ${stakeIns.error.message}`);
 
   // snapshot wallets after stake
   const wBefore = await admin
