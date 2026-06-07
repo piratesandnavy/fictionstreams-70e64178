@@ -55,9 +55,9 @@ const SStoryIdIndexRoute = SStoryIdIndexRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const SStoryIdReadRoute = SStoryIdReadRouteImport.update({
-  id: '/read',
-  path: '/read',
-  getParentRoute: () => SStoryIdRoute,
+  id: '/s/$storyId/read',
+  path: '/s/$storyId/read',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicCronSettleRoundsRoute =
   ApiPublicCronSettleRoundsRouteImport.update({
@@ -143,6 +143,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   ApiGenerateCoverRoute: typeof ApiGenerateCoverRoute
   UHandleRoute: typeof UHandleRoute
+  SStoryIdReadRoute: typeof SStoryIdReadRoute
   SStoryIdIndexRoute: typeof SStoryIdIndexRoute
   ApiPublicCronSettleRoundsRoute: typeof ApiPublicCronSettleRoundsRoute
 }
@@ -200,10 +201,10 @@ declare module '@tanstack/react-router' {
     }
     '/s/$storyId/read': {
       id: '/s/$storyId/read'
-      path: '/read'
+      path: '/s/$storyId/read'
       fullPath: '/s/$storyId/read'
       preLoaderRoute: typeof SStoryIdReadRouteImport
-      parentRoute: typeof SStoryIdRoute
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/cron/settle-rounds': {
       id: '/api/public/cron/settle-rounds'
@@ -222,19 +223,10 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   ApiGenerateCoverRoute: ApiGenerateCoverRoute,
   UHandleRoute: UHandleRoute,
+  SStoryIdReadRoute: SStoryIdReadRoute,
   SStoryIdIndexRoute: SStoryIdIndexRoute,
   ApiPublicCronSettleRoundsRoute: ApiPublicCronSettleRoundsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
