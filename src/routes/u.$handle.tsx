@@ -52,20 +52,37 @@ function ProfileRoute() {
   const fetchRank = useServerFn(getAuthorRankFn);
   const upsert = useServerFn(upsertMyProfile);
   const archive = useServerFn(archiveStoryFn);
+  const updateCover = useServerFn(updateStoryCoverFn);
   const queryClient = useQueryClient();
   const router = useRouter();
+  const [coverEditFor, setCoverEditFor] = useState<string | null>(null);
+
+  const invalidateStoryQueries = () => {
+    queryClient.invalidateQueries({ queryKey: ["author", fullHandle] });
+    queryClient.invalidateQueries({ queryKey: ["stories"] });
+    queryClient.invalidateQueries({ queryKey: ["story"] });
+  };
 
   const archiveMutation = useMutation({
     mutationFn: (vars: { storyId: string; archived: boolean }) =>
       archive({ data: vars }),
     onSuccess: (res) => {
       toast.success(res.archived ? "story archived" : "story restored");
-      queryClient.invalidateQueries({ queryKey: ["author", fullHandle] });
-      queryClient.invalidateQueries({ queryKey: ["stories"] });
-      queryClient.invalidateQueries({ queryKey: ["story"] });
+      invalidateStoryQueries();
     },
     onError: (e) =>
       toast.error(e instanceof Error ? e.message : "couldn't update story"),
+  });
+
+  const coverMutation = useMutation({
+    mutationFn: (vars: { storyId: string; coverUrl: string | null }) =>
+      updateCover({ data: vars }),
+    onSuccess: () => {
+      toast.success("cover updated");
+      invalidateStoryQueries();
+    },
+    onError: (e) =>
+      toast.error(e instanceof Error ? e.message : "couldn't update cover"),
   });
 
   const { user, isFollowing, toggleFollow, openWallet } = useFsUi();
