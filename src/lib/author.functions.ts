@@ -102,6 +102,7 @@ export const getAuthorProfileFn = createServerFn({ method: "GET" })
         title: s.title,
         status: s.status,
         contributors: s.contributors_count,
+        archived: !!s.archived_at,
       })),
       canonizedWords,
       biggestWonStake,
