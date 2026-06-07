@@ -183,31 +183,12 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      const s = data.session;
-      if (s) loadProfile(s.user.id, s.user.email?.split("@")[0] ? `@${s.user.email!.split("@")[0].toLowerCase()}` : null);
-      else setUser(null);
-      setAuthReady(true);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-      if (session) {
-        loadProfile(
-          session.user.id,
-          session.user.email?.split("@")[0] ? `@${session.user.email!.split("@")[0].toLowerCase()}` : null,
-        );
-      } else {
-        setUser(null);
-        setNotifs([]);
-        setFollowing([]);
-      }
-    });
-
-    // Realtime notifications: when a new row lands for the current user
-    // (e.g. cron settlement), refetch social so the bell dot lights up.
+    // Single auth listener handles INITIAL_SESSION (fires right after subscribe)
+    // and all subsequent transitions. Avoids the duplicate getSession()+listener
+    // pattern that caused loadProfile to fire twice on cold load.
+    let lastLoadedUserId: string | null = null;
     let notifChannel: ReturnType<typeof supabase.channel> | null = null;
+
     const attachNotifChannel = (userId: string) => {
       if (notifChannel) void supabase.removeChannel(notifChannel);
       notifChannel = supabase
@@ -229,21 +210,37 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         )
         .subscribe();
     };
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.user?.id) attachNotifChannel(data.session.user.id);
-    });
-    const { data: { subscription: notifAuthSub } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user?.id) attachNotifChannel(session.user.id);
-      else if (notifChannel) {
-        void supabase.removeChannel(notifChannel);
-        notifChannel = null;
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      if (session?.user) {
+        const uid = session.user.id;
+        if (lastLoadedUserId !== uid) {
+          lastLoadedUserId = uid;
+          loadProfile(
+            uid,
+            session.user.email?.split("@")[0]
+              ? `@${session.user.email!.split("@")[0].toLowerCase()}`
+              : null,
+          );
+          attachNotifChannel(uid);
+        }
+      } else {
+        lastLoadedUserId = null;
+        setUser(null);
+        setNotifs([]);
+        setFollowing([]);
+        if (notifChannel) {
+          void supabase.removeChannel(notifChannel);
+          notifChannel = null;
+        }
       }
+      setAuthReady(true);
     });
 
     return () => {
       mounted = false;
       subscription.unsubscribe();
-      notifAuthSub.unsubscribe();
       if (notifChannel) void supabase.removeChannel(notifChannel);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
