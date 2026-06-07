@@ -16,6 +16,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as UHandleRouteImport } from './routes/u.$handle'
 import { Route as SStoryIdRouteImport } from './routes/s.$storyId'
 import { Route as SStoryIdReadRouteImport } from './routes/s.$storyId.read'
+import { Route as ApiPublicCronSettleRoundsRouteImport } from './routes/api/public/cron/settle-rounds'
 
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
@@ -52,6 +53,12 @@ const SStoryIdReadRoute = SStoryIdReadRouteImport.update({
   path: '/read',
   getParentRoute: () => SStoryIdRoute,
 } as any)
+const ApiPublicCronSettleRoundsRoute =
+  ApiPublicCronSettleRoundsRouteImport.update({
+    id: '/api/public/cron/settle-rounds',
+    path: '/api/public/cron/settle-rounds',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -61,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
+  '/api/public/cron/settle-rounds': typeof ApiPublicCronSettleRoundsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -70,6 +78,7 @@ export interface FileRoutesByTo {
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
+  '/api/public/cron/settle-rounds': typeof ApiPublicCronSettleRoundsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -80,6 +89,7 @@ export interface FileRoutesById {
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
+  '/api/public/cron/settle-rounds': typeof ApiPublicCronSettleRoundsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +101,7 @@ export interface FileRouteTypes {
     | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
+    | '/api/public/cron/settle-rounds'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +111,7 @@ export interface FileRouteTypes {
     | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
+    | '/api/public/cron/settle-rounds'
   id:
     | '__root__'
     | '/'
@@ -109,6 +121,7 @@ export interface FileRouteTypes {
     | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
+    | '/api/public/cron/settle-rounds'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -118,6 +131,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SStoryIdRoute: typeof SStoryIdRouteWithChildren
   UHandleRoute: typeof UHandleRoute
+  ApiPublicCronSettleRoundsRoute: typeof ApiPublicCronSettleRoundsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -171,6 +185,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SStoryIdReadRouteImport
       parentRoute: typeof SStoryIdRoute
     }
+    '/api/public/cron/settle-rounds': {
+      id: '/api/public/cron/settle-rounds'
+      path: '/api/public/cron/settle-rounds'
+      fullPath: '/api/public/cron/settle-rounds'
+      preLoaderRoute: typeof ApiPublicCronSettleRoundsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -193,6 +214,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SStoryIdRoute: SStoryIdRouteWithChildren,
   UHandleRoute: UHandleRoute,
+  ApiPublicCronSettleRoundsRoute: ApiPublicCronSettleRoundsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
