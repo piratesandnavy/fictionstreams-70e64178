@@ -19,13 +19,14 @@ export function YourPosition({ storyId }: { storyId: string }) {
   const grouped: Grouped[] = [];
   const idx = new Map<string, number>();
   for (const p of positions) {
-    const existing = idx.get(p.branchId);
+    const bid = p.branchId ?? p.id;
+    const existing = idx.get(bid);
     if (existing != null) {
       grouped[existing].amount += p.amount;
       grouped[existing].count += 1;
     } else {
-      idx.set(p.branchId, grouped.length);
-      grouped.push({ branchId: p.branchId, text: p.text, amount: p.amount, count: 1 });
+      idx.set(bid, grouped.length);
+      grouped.push({ branchId: bid, text: p.text, amount: p.amount, count: 1 });
     }
   }
   const total = grouped.reduce((s, g) => s + g.amount, 0);
