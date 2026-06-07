@@ -403,9 +403,9 @@ function ReaderRoute() {
           style={{ maxWidth: `${measurePx}px` }}
         >
           <BackButton fallback={{ to: "/s/$storyId", params: { storyId: story.id } }} label="back to story" />
-          <span className="font-serif text-sm lowercase text-foreground/60 truncate">
+          <h1 className="font-serif text-sm lowercase text-foreground/60 truncate font-normal m-0">
             {story.title}
-          </span>
+          </h1>
           <span className="ml-auto text-[10px] text-foreground/40 lowercase tabular-nums">
             {inArticle
               ? readerCounterLabel({
