@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as CreateRouteImport } from './routes/create'
@@ -20,6 +21,11 @@ import { Route as SStoryIdIndexRouteImport } from './routes/s.$storyId.index'
 import { Route as SStoryIdReadRouteImport } from './routes/s.$storyId.read'
 import { Route as ApiPublicCronSettleRoundsRouteImport } from './routes/api/public/cron/settle-rounds'
 
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SearchRoute = SearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/create': typeof CreateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/create': typeof CreateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/create': typeof CreateRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/reset-password'
     | '/search'
+    | '/sitemap.xml'
     | '/api/generate-cover'
     | '/s/$storyId'
     | '/u/$handle'
@@ -127,6 +137,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/reset-password'
     | '/search'
+    | '/sitemap.xml'
     | '/api/generate-cover'
     | '/u/$handle'
     | '/s/$storyId/read'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/create'
     | '/reset-password'
     | '/search'
+    | '/sitemap.xml'
     | '/api/generate-cover'
     | '/s/$storyId'
     | '/u/$handle'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   CreateRoute: typeof CreateRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiGenerateCoverRoute: typeof ApiGenerateCoverRoute
   SStoryIdRoute: typeof SStoryIdRouteWithChildren
   UHandleRoute: typeof UHandleRoute
@@ -159,6 +172,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/search': {
       id: '/search'
       path: '/search'
@@ -251,6 +271,7 @@ const rootRouteChildren: RootRouteChildren = {
   CreateRoute: CreateRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiGenerateCoverRoute: ApiGenerateCoverRoute,
   SStoryIdRoute: SStoryIdRouteWithChildren,
   UHandleRoute: UHandleRoute,
