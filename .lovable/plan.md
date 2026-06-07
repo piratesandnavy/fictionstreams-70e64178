@@ -1,41 +1,47 @@
-# Authors can change cover image
+# Read mode polish + author tools consolidation
 
-Add a "change cover" action for authors on each of their stories, reusing the existing `CoverPickerDialog` (gallery + AI generator + upload-to-storage flow).
+Three small UI changes — no business-logic changes.
 
-## Where it lives
+## 1. Reader: drop the "train" stitching beats together
 
-On `/u/$handle` ("stories you steward" rows): extend the existing per-story `DropdownMenu` (next to Archive/Unarchive) with a **Change cover** item. Selecting it opens `CoverPickerDialog` scoped to that story.
+Today the reader walks `paragraphs` (beats grouped until the next `weight === "high"`) and renders every beat in a group as inline `<span>`s inside the same `<p>`, joined by spaces. That's the "train" — multiple beats glued into one running paragraph.
 
-No new UI on the story page itself — keep author actions consolidated on the dashboard.
+Change: **render every beat as its own paragraph.** Each canonical beat becomes its own `<p>` (own `data-bid`, own ref, own click target, own copy-link affordance). The grouping/`paragraphs` memo and the `· · ·` weight-divider between high-weight groups go away.
 
-## Behavior
+- Drop-cap on the very first beat is preserved when `gateChoice === "start"`.
+- `paragraphRefs` (used by `j`/`k` shortcut to jump chapters) is repurposed to one ref per beat; `jumpTo(activeChapter ± 1)` then advances one beat at a time, which matches the new "one beat = one paragraph" model.
+- Intersection observer + bookmark logic is unchanged (it already keys on per-beat `data-bid`).
 
-- Picking a gallery image, generating + saving an AI image, or removing the cover all call a new `updateStoryCoverFn` with `{ storyId, coverUrl: string | null }`.
-- On success: toast "cover updated", invalidate the dashboard query so the new thumbnail shows immediately.
-- Only the `author_id` can update; enforced server-side.
-- No restriction tied to round/stake state — cover is presentation, not betting data.
+## 2. Reader gate: icon swap + add story stats
 
-## Technical details
+In the gate panel at the top of `/s/$storyId/read`:
 
-### Server fn — `src/lib/stories.functions.ts`
+- **Icon swap on the three gate buttons:**
+  - "pick up where you left off" → `BookOpen` (currently `Play`)
+  - "start from the beginning" → `ArrowUp` (currently `BookOpen`)
+  - "jump to the latest beat" stays on `ArrowDown`.
+- **Add story stats.** Render a single compact stats row **below the cover/title block, above the gate buttons** (Davinci's pick — keeps the cover composition clean and lets the stats frame the reading choices). Row contents, dot-separated, lowercase, small muted text:
+  `{contributors} authors · {seasonsCount} season(s) · {canonical.length} beats · {stakes} ★`
 
-New `updateStoryCoverFn` with `requireSupabaseAuth`:
-- Zod validate `storyId` (string 1-120) and `coverUrl` (`z.string().url().max(500).nullable()`).
-- Load `stories` row, verify `author_id === context.userId`, else throw.
-- `UPDATE stories SET cover_url = $1 WHERE id = $2`.
-- Return `{ ok: true, coverUrl }`.
+No new server data — all fields already exist on the `Story` type.
 
-Uses the same lazy `await import("@/integrations/supabase/client.server")` pattern as `archiveStoryFn`.
+## 3. Author tools (story page): add archive + change cover
 
-### UI — `src/routes/u.$handle.tsx`
+The fixed-position `AuthorTools` popover on `/s/$storyId` currently only exposes round-level actions (close round, mark canon, pin beat). Story-level actions (archive, change cover) exist but only on `/u/$handle`. Add them here too so authors have one consolidated entry point on the story page.
 
-- Add `CoverPickerDialog` import; track `coverEditFor: string | null` state for which story's picker is open.
-- New dropdown item "change cover" sets `coverEditFor = story.id`.
-- Render a single `<CoverPickerDialog>` controlled by `coverEditFor`, passing the current story's `title`, `tagline`, `cover` (for AI context + active swatch).
-- `onPick(url)` runs `useMutation` calling `updateStoryCoverFn`, invalidates the dashboard query, toasts, closes dialog.
+New items in the popover, in a second section separated by a divider, under the existing round-level tools:
 
-### Out of scope
+- **change cover** — opens the existing `CoverPickerDialog`, wired to `updateStoryCoverFn` (same mutation + cache invalidation as `/u/$handle`).
+- **archive story** / **unarchive story** — calls existing `archiveStoryFn`. When archiving, the server already blocks if pending stakes exist; surface that error via toast. Label flips based on `story.archived`.
 
-- Changing cover from the story page or reader view.
-- Bulk re-cover, cover history, cropping, custom upload UI (uploads tab in the picker is already a "coming soon" placeholder — unchanged).
-- Notifying followers about cover changes.
+### Technical details
+
+- `AuthorTools` gains new props: `storyId`, `storyTitle`, `storyTagline`, `currentCover`, `archived: boolean`. The component owns the `CoverPickerDialog` open state and the two mutations (`updateStoryCoverFn`, `archiveStoryFn`), invalidating `["story", storyId]` and `["author", ...]` query keys on success.
+- `src/routes/s.$storyId.index.tsx` passes the new props at the existing `<AuthorTools …/>` call site. `visible` already gates on author identity, so no extra auth check.
+- No changes to `/u/$handle` — the dashboard entry points stay, this just mirrors them on the story page.
+
+## Out of scope
+
+- Changing how beats are authored or stored.
+- Reordering or restyling the existing round-level author tools.
+- Any change to the dashboard (`/u/$handle`) author menu.
