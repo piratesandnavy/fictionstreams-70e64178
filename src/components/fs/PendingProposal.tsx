@@ -32,7 +32,7 @@ export function PendingProposal({
   const [pulse, setPulse] = useState(false);
   const [undoUntil, setUndoUntil] = useState<number | null>(null);
   const [remainingMs, setRemainingMs] = useState(0);
-  const { user, openSignIn, addNotification } = useFsUi();
+  const { user, openSignIn } = useFsUi();
   const { stake: stakeLedger, unstake } = useWallet();
 
   // When server tallies refresh, clear optimistic bump.
