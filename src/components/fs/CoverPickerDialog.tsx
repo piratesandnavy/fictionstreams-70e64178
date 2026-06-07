@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { Sparkles, Upload, ImageIcon, Check } from "lucide-react";
+import { Sparkles, Upload, ImageIcon, Check, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
 import beforeStatic from "@/assets/covers/before-static.jpg.asset.json";
 import longQuiet from "@/assets/covers/long-quiet.jpg.asset.json";
 import lowOrbit from "@/assets/covers/low-orbit.jpg.asset.json";
@@ -17,6 +19,9 @@ const GALLERY: { id: string; label: string; url: string }[] = [
   { id: "before-static", label: "before static", url: beforeStatic.url },
 ];
 
+const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
+const MAX_BYTES = 5 * 1024 * 1024;
+
 export function CoverPickerDialog({
   open,
   onOpenChange,
@@ -29,10 +34,45 @@ export function CoverPickerDialog({
   onPick: (url: string | null) => void;
 }) {
   const [aiPrompt, setAiPrompt] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const pick = (url: string | null) => {
     onPick(url);
     onOpenChange(false);
+  };
+
+  const handleFile = async (file: File) => {
+    if (!ACCEPTED.includes(file.type)) {
+      toast.error("png, jpeg, or webp only");
+      return;
+    }
+    if (file.size > MAX_BYTES) {
+      toast.error("max 5 mb");
+      return;
+    }
+    setUploading(true);
+    try {
+      const { data: userRes, error: userErr } = await supabase.auth.getUser();
+      if (userErr || !userRes.user) {
+        toast.error("sign in to upload");
+        return;
+      }
+      const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+      const path = `${userRes.user.id}/${crypto.randomUUID()}.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("story-covers")
+        .upload(path, file, { contentType: file.type, upsert: false });
+      if (upErr) {
+        toast.error(upErr.message || "upload failed");
+        return;
+      }
+      const { data } = supabase.storage.from("story-covers").getPublicUrl(path);
+      pick(data.publicUrl);
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
