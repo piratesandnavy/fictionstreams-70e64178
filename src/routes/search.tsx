@@ -188,7 +188,7 @@ function SearchRoute() {
 function Section({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <section>
-      <div className="text-[10px] tracking-widest text-foreground/30 uppercase mb-2">{label}</div>
+      <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase mb-2 font-normal">{label}</h2>
       <div className="space-y-2">{children}</div>
     </section>
   );
