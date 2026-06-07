@@ -1,45 +1,31 @@
-## AI cover generator
+## Investigation
 
-Wire the "ai" tab in `CoverPickerDialog` to actually generate a manga/anime-style cover using the story's title, tagline, opening beat, plus the user's extra description. Streams a preview into the dialog; on completion the image uploads to Lovable Cloud storage and is set as the cover.
+Reader mode is fully built — `src/routes/s.$storyId.read.tsx` renders a clean article with uniform `fontSize` (no per-beat size variations) plus `ReaderSettings` (size, theme, family, reduce-motion), `ReaderProgress`, `BeatSelectionBar`, copy-link, etc.
 
-### Backend
+Two separate problems made it look "missing":
 
-1. **Provision `LOVABLE_API_KEY`** via the AI gateway tool (no user action needed).
-2. **Storage bucket `story-covers`** (public read) via migration — used to persist generated PNGs so the cover URL survives reloads.
-3. **Streaming server route** `src/routes/api/generate-cover.ts`:
-   - POST `{ title, tagline, openingBeat, description }`
-   - Builds a manga/anime style prompt (sharp linework, cel-shaded, dramatic lighting, 3:4 cover composition, no text) seeded with story fields + user description.
-   - Calls `https://ai.gateway.lovable.dev/v1/images/generations` with `openai/gpt-image-2`, `quality: "low"`, `size: "1024x1536"` (3:4), `stream: true`, `partial_images: 2`. Forwards SSE body straight through.
-4. **Upload server fn** `src/lib/cover.functions.ts` → `uploadGeneratedCover({ b64 })`: decodes base64, uploads via `supabaseAdmin` to `story-covers/<uuid>.png`, returns the public URL. (Avoids putting a giant data URL into the DB row.)
+### 1. Typing `/read` directly → 404 (expected)
+The reader lives at `/s/<storyId>/read`, not `/read`. The "read" pill on `StoryHeader` correctly links to `/s/$storyId/read` with params. Not a bug — just a wrong URL in the address bar.
 
-### Frontend (`CoverPickerDialog`)
+### 2. Clicking "read" shows the story page, not the reader (real bug)
+File layout in `src/routes/`:
+- `s.$storyId.tsx` → `/s/$storyId` (story page)
+- `s.$storyId.read.tsx` → `/s/$storyId/read` (reader)
 
-- Accept new props `title`, `tagline`, `openingBeat` from `create.tsx`.
-- AI tab:
-  - Enable the generate button when there's enough story context (title + tagline present) or any description text.
-  - On click: stream via `eventsource-parser` + `flushSync`, show partial frames with CSS `blur-2xl → blur-0` transition in a 3:4 preview.
-  - On `image_generation.completed`: call `uploadGeneratedCover` with the final base64, set the returned URL as the cover, close dialog.
-  - Handle 402/429/4xx with inline toast; keep the prompt text on failure.
-  - "regenerate" button after a completed preview.
+In TanStack file routing, because a child path (`.read`) exists, `s.$storyId.tsx` is treated as the **layout** for the `/s/$storyId` subtree. It currently renders the full story page UI but never renders `<Outlet />`, so when the user navigates to `/read` the child route matches but its UI is shadowed by the parent's story-page content. I confirmed this in the preview: URL is `/s/symphonie-7eme/read`, screen still shows the story page (cover, "read" pill, contributors, beats).
 
-### Manga/anime prompt template (server)
+## Fix
 
-```
-A manga/anime style book cover illustration, 3:4 portrait.
-Story: "{title}" — {tagline}.
-Scene cue: {opening beat, trimmed to ~240 chars}.
-Extra direction: {user description or "—"}.
-Style: clean Japanese manga linework, cel-shaded anime coloring, dramatic
-cinematic lighting, atmospheric, expressive composition, cover-art framing
-with negative space at top for a title. No text, no watermarks, no logos.
-```
+Convert `s.$storyId.tsx` from a content-route-that-accidentally-became-a-layout into a proper leaf, using TanStack's `.index` convention:
 
-### Files
+1. Rename `src/routes/s.$storyId.tsx` → `src/routes/s.$storyId.index.tsx` and update the route id to `createFileRoute("/s/$storyId/")` (TanStack matches the new filename).
+2. No layout file is needed — `/s/$storyId` and `/s/$storyId/read` become independent siblings, each rendering its own full page.
+3. `routeTree.gen.ts` regenerates automatically.
 
-- new: `src/routes/api/generate-cover.ts`, `src/lib/cover.functions.ts`, `src/lib/streamImage.ts` (shared SSE parser), migration for `story-covers` bucket
-- edit: `src/components/fs/CoverPickerDialog.tsx` (new props, AI tab logic, streaming preview), `src/routes/create.tsx` (pass title/tagline/openingBeat to dialog)
-- add dep: `eventsource-parser`
+No changes to `s.$storyId.read.tsx`, `StoryHeader`, or any link — they already point at the correct route.
 
-### Out of scope
+## Verification
 
-Upload tab stays "coming soon". Gallery untouched.
+- Open `/s/symphonie-7eme` → story page renders.
+- Click "read" → reader header (back button, story title, beat counter, settings gear), reader progress bar, uniform body font, font-size + theme controls visible.
+- Direct refresh on `/s/symphonie-7eme/read` works.
