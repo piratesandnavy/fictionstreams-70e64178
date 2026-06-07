@@ -1,26 +1,45 @@
-## Replace gallery with generic template covers
+## AI cover generator
 
-The gallery currently shows the five story-specific covers (the long quiet, neon drift, low orbit, saltwater, before static). Replace them with generic, story-agnostic book-cover templates so the picker offers reusable looks instead of stealing covers from existing stories.
+Wire the "ai" tab in `CoverPickerDialog` to actually generate a manga/anime-style cover using the story's title, tagline, opening beat, plus the user's extra description. Streams a preview into the dialog; on completion the image uploads to Lovable Cloud storage and is set as the cover.
 
-### Generate template covers
-Use the agent-side `imagegen` tool (standard tier, 3:4 portrait, 768x1024) to create ~8 cover textures with no characters, text, or scene-specific imagery. Each one is just a surface/material/mood:
+### Backend
 
-1. `leather` — aged dark leather book cover with subtle grain and stitched border
-2. `linen` — natural cream linen cloth binding, soft weave texture
-3. `paper` — creased off-white parchment with deckle edge
-4. `noir` — moody black ink wash with gold pinstripe
-5. `velvet` — deep crimson velvet with embossed corner flourish
-6. `gilded` — antique gold foil pattern on forest green
-7. `marble` — pale marbled endpaper swirl (blue/cream)
-8. `nebula` — abstract cosmic gradient, deep purple to black
+1. **Provision `LOVABLE_API_KEY`** via the AI gateway tool (no user action needed).
+2. **Storage bucket `story-covers`** (public read) via migration — used to persist generated PNGs so the cover URL survives reloads.
+3. **Streaming server route** `src/routes/api/generate-cover.ts`:
+   - POST `{ title, tagline, openingBeat, description }`
+   - Builds a manga/anime style prompt (sharp linework, cel-shaded, dramatic lighting, 3:4 cover composition, no text) seeded with story fields + user description.
+   - Calls `https://ai.gateway.lovable.dev/v1/images/generations` with `openai/gpt-image-2`, `quality: "low"`, `size: "1024x1536"` (3:4), `stream: true`, `partial_images: 2`. Forwards SSE body straight through.
+4. **Upload server fn** `src/lib/cover.functions.ts` → `uploadGeneratedCover({ b64 })`: decodes base64, uploads via `supabaseAdmin` to `story-covers/<uuid>.png`, returns the public URL. (Avoids putting a giant data URL into the DB row.)
 
-Save under `src/assets/covers/templates/` as `.jpg` + adjacent `.asset.json` pointers via `lovable-assets create` (matching the existing covers pattern).
+### Frontend (`CoverPickerDialog`)
 
-### Wire them into the picker
-`src/components/fs/CoverPickerDialog.tsx`:
-- Drop the 5 story-cover imports and the current `GALLERY` array.
-- Import the 8 new template asset JSONs.
-- Build `GALLERY` from those, label = material name (lowercase).
-- Layout, picking logic, upload/ai tabs all unchanged.
+- Accept new props `title`, `tagline`, `openingBeat` from `create.tsx`.
+- AI tab:
+  - Enable the generate button when there's enough story context (title + tagline present) or any description text.
+  - On click: stream via `eventsource-parser` + `flushSync`, show partial frames with CSS `blur-2xl → blur-0` transition in a 3:4 preview.
+  - On `image_generation.completed`: call `uploadGeneratedCover` with the final base64, set the returned URL as the cover, close dialog.
+  - Handle 402/429/4xx with inline toast; keep the prompt text on failure.
+  - "regenerate" button after a completed preview.
 
-The story-cover JSON files in `src/assets/covers/` stay — they're still used as the actual cover images on those stories' DB rows. Only the picker's gallery list changes.
+### Manga/anime prompt template (server)
+
+```
+A manga/anime style book cover illustration, 3:4 portrait.
+Story: "{title}" — {tagline}.
+Scene cue: {opening beat, trimmed to ~240 chars}.
+Extra direction: {user description or "—"}.
+Style: clean Japanese manga linework, cel-shaded anime coloring, dramatic
+cinematic lighting, atmospheric, expressive composition, cover-art framing
+with negative space at top for a title. No text, no watermarks, no logos.
+```
+
+### Files
+
+- new: `src/routes/api/generate-cover.ts`, `src/lib/cover.functions.ts`, `src/lib/streamImage.ts` (shared SSE parser), migration for `story-covers` bucket
+- edit: `src/components/fs/CoverPickerDialog.tsx` (new props, AI tab logic, streaming preview), `src/routes/create.tsx` (pass title/tagline/openingBeat to dialog)
+- add dep: `eventsource-parser`
+
+### Out of scope
+
+Upload tab stays "coming soon". Gallery untouched.

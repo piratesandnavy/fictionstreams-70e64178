@@ -222,6 +222,9 @@ function CreateStoryRoute() {
           onOpenChange={setCoverPickerOpen}
           current={coverUrl}
           onPick={setCoverUrl}
+          title={title}
+          tagline={tagline}
+          openingBeat={openingBeat}
         />
 
         {step === 0 && (

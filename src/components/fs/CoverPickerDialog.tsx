@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { Sparkles, Upload, ImageIcon, Check } from "lucide-react";
+import { Sparkles, Upload, ImageIcon, Check, Loader2, RotateCw } from "lucide-react";
+import { toast } from "sonner";
+import { useServerFn } from "@tanstack/react-start";
 import leather from "@/assets/covers/templates/leather.jpg.asset.json";
 import linen from "@/assets/covers/templates/linen.jpg.asset.json";
 import paper from "@/assets/covers/templates/paper.jpg.asset.json";
@@ -11,6 +13,8 @@ import velvet from "@/assets/covers/templates/velvet.jpg.asset.json";
 import gilded from "@/assets/covers/templates/gilded.jpg.asset.json";
 import marble from "@/assets/covers/templates/marble.jpg.asset.json";
 import nebula from "@/assets/covers/templates/nebula.jpg.asset.json";
+import { streamImage } from "@/lib/streamImage";
+import { uploadGeneratedCover } from "@/lib/cover.functions";
 
 const GALLERY: { id: string; label: string; url: string }[] = [
   { id: "leather", label: "leather", url: leather.url },
@@ -28,17 +32,71 @@ export function CoverPickerDialog({
   onOpenChange,
   current,
   onPick,
+  title = "",
+  tagline = "",
+  openingBeat = "",
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   current: string | null;
   onPick: (url: string | null) => void;
+  title?: string;
+  tagline?: string;
+  openingBeat?: string;
 }) {
   const [aiPrompt, setAiPrompt] = useState("");
+  const [preview, setPreview] = useState<{ dataUrl: string; b64: string; isFinal: boolean } | null>(
+    null,
+  );
+  const [generating, setGenerating] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const uploadCover = useServerFn(uploadGeneratedCover);
+
+  const hasStoryContext = title.trim().length >= 3 || aiPrompt.trim().length >= 4;
 
   const pick = (url: string | null) => {
     onPick(url);
     onOpenChange(false);
+  };
+
+  const generate = async () => {
+    if (!hasStoryContext || generating) return;
+    setGenerating(true);
+    setPreview(null);
+    try {
+      await streamImage(
+        "/api/generate-cover",
+        { title, tagline, openingBeat, description: aiPrompt.trim() },
+        (frame) => setPreview(frame),
+      );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "generation failed";
+      if (msg.includes("402") || msg.toLowerCase().includes("credit")) {
+        toast.error("ai credits exhausted. add credits in workspace settings.");
+      } else if (msg.includes("429")) {
+        toast.error("too many requests. try again in a moment.");
+      } else {
+        toast.error(msg.toLowerCase());
+      }
+      setPreview(null);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const useThis = async () => {
+    if (!preview?.isFinal || saving) return;
+    setSaving(true);
+    try {
+      const { url } = await uploadCover({ data: { b64: preview.b64 } });
+      onPick(url);
+      setPreview(null);
+      onOpenChange(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message.toLowerCase() : "could not save cover");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -114,21 +172,84 @@ export function CoverPickerDialog({
             </div>
           </TabsContent>
 
-          <TabsContent value="ai" className="mt-3 space-y-2">
+          <TabsContent value="ai" className="mt-3 space-y-3">
+            <p className="text-[11px] text-foreground/45 lowercase">
+              manga / anime style, drawn from your title, tagline & first beat.
+            </p>
             <textarea
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value.slice(0, 200))}
-              placeholder="describe the cover... e.g. a foggy harbor at dusk, distant lights, painterly"
+              placeholder="extra direction (optional)... e.g. rainy neon alley, lone swordsman, moody"
               rows={3}
               className="w-full bg-foreground/[0.02] outline-none text-[13px] placeholder:text-foreground/30 rounded-xl p-3 ring-1 ring-foreground/10 focus:ring-foreground/30 transition-colors resize-none"
             />
-            <button
-              disabled
-              className="w-full p-2.5 rounded-xl bg-foreground/10 text-foreground/40 text-[12px] lowercase cursor-not-allowed inline-flex items-center justify-center gap-1.5"
-            >
-              <Sparkles className="size-3.5" />
-              generate · coming soon
-            </button>
+
+            {(preview || generating) && (
+              <div className="relative w-full aspect-[3/4] rounded-xl overflow-hidden bg-foreground/[0.04] ring-1 ring-foreground/10">
+                {preview && (
+                  <img
+                    src={preview.dataUrl}
+                    alt="ai cover preview"
+                    className={cn(
+                      "absolute inset-0 size-full object-cover transition-[filter] duration-500",
+                      preview.isFinal ? "blur-0" : "blur-2xl scale-105",
+                    )}
+                  />
+                )}
+                {generating && (
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/80 backdrop-blur-sm text-[11px] text-foreground/70 lowercase">
+                      <Loader2 className="size-3 animate-spin" />
+                      drawing...
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {preview?.isFinal && !generating ? (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={generate}
+                  disabled={saving}
+                  className="p-2.5 rounded-xl bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/70 text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
+                >
+                  <RotateCw className="size-3.5" />
+                  regenerate
+                </button>
+                <button
+                  onClick={useThis}
+                  disabled={saving}
+                  className="p-2.5 rounded-xl bg-foreground text-background text-[12px] lowercase inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                >
+                  {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+                  use this cover
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={generate}
+                disabled={!hasStoryContext || generating}
+                className={cn(
+                  "w-full p-2.5 rounded-xl text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors",
+                  hasStoryContext && !generating
+                    ? "bg-foreground text-background hover:bg-foreground/85"
+                    : "bg-foreground/10 text-foreground/40 cursor-not-allowed",
+                )}
+              >
+                {generating ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Sparkles className="size-3.5" />
+                )}
+                {generating ? "generating..." : "generate cover"}
+              </button>
+            )}
+            {!hasStoryContext && !generating && (
+              <p className="text-[10px] text-foreground/35 lowercase italic text-center">
+                add a title first, or write a description above.
+              </p>
+            )}
           </TabsContent>
         </Tabs>
       </DialogContent>
