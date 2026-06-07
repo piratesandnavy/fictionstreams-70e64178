@@ -17,12 +17,23 @@ import { ConvictionOwn, ConvictionPublic } from "@/components/fs/profile/Convict
 import { EstateOwn, EstatePublic } from "@/components/fs/profile/Estate";
 
 export const Route = createFileRoute("/u/$handle")({
-  head: ({ params }) => ({
-    meta: [
-      { title: `@${params.handle} — fictionstreams` },
-      { name: "description", content: `profile of @${params.handle}` },
-    ],
-  }),
+  head: ({ params }) => {
+    const handle = params.handle.replace(/^@/, "");
+    const url = `https://fictionstreams.com/u/${handle}`;
+    const title = `@${handle} — author profile · fictionstreams`;
+    const description = `Browse the canonical beats, live stakes, and contributor stats for @${handle} on fictionstreams — a collaborative micro-fiction community.`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:url", content: url },
+        { property: "og:type", content: "profile" },
+      ],
+      links: [{ rel: "canonical", href: url }],
+    };
+  },
   component: ProfileRoute,
 });
 
