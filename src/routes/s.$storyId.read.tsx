@@ -146,14 +146,11 @@ function ReaderRoute() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, deepLinkBeat]);
 
-  const paragraphs: Branch[][] = useMemo(() => {
-    const out: Branch[][] = [];
-    canonical.forEach((b: Branch) => {
-      if (b.weight === "high" || out.length === 0) out.push([b]);
-      else out[out.length - 1].push(b);
-    });
-    return out;
-  }, [canonical]);
+  // One paragraph per beat — every canonical entry is its own block.
+  const paragraphs: Branch[][] = useMemo(
+    () => canonical.map((b: Branch) => [b]),
+    [canonical],
+  );
 
   const lastBranchId = canonical[canonical.length - 1]?.id;
   const bookmarkIndex = useMemo(() => {
