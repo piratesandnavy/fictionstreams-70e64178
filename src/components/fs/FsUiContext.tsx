@@ -146,8 +146,19 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
             console.warn("apply pending profile failed", e);
           }
         }
-        const profile = await fetchProfile();
+        let profile = await fetchProfile();
         if (!mounted) return;
+        // Backfill a handle in the DB when the user has one in their session
+        // but the profile row is missing one. Prevents server fns that require
+        // a handle (e.g. createStoryFn) from throwing on first use.
+        if ((!profile || !profile.handle) && fallbackHandle) {
+          try {
+            await upsertProfile({ data: { handle: fallbackHandle, hue: profile?.hue ?? "bg-amber-200" } });
+            profile = await fetchProfile();
+          } catch (e) {
+            console.warn("backfill handle failed", e);
+          }
+        }
         if (profile) {
           setUser({
             id: sessionUserId,
