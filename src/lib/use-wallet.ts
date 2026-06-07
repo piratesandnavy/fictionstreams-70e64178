@@ -1,7 +1,8 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useFsUi } from "@/components/fs/FsUiContext";
+import { supabase } from "@/integrations/supabase/client";
 import { getWalletFn, placeStakeFn, cancelStakeFn } from "./wallet.functions";
 import type { LedgerRow, WalletState } from "./wallet.server";
 
