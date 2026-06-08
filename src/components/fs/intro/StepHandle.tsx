@@ -27,7 +27,7 @@ function randHandle() {
   return SUGGEST[Math.floor(Math.random() * SUGGEST.length)];
 }
 
-export function StepHandle() {
+export function StepHandle({ onReadyChange }: { onReadyChange?: (ready: boolean) => void } = {}) {
   const { user, signIn } = useFsUi();
   const [handle, setHandle] = useState(() => user?.handle?.replace(/^@/, "") ?? "");
   const [hue, setHue] = useState(() => user?.hue ?? HUES[2]);
@@ -35,6 +35,10 @@ export function StepHandle() {
 
   const clean = useMemo(() => handle.trim().replace(/^@/, "").toLowerCase(), [handle]);
   const valid = clean.length >= 2 && /^[a-z0-9_]+$/.test(clean);
+
+  useEffect(() => {
+    onReadyChange?.(valid);
+  }, [valid, onReadyChange]);
 
   // Auto-persist on every valid change so the chrome "next" button gates correctly.
   // (Sign-in is cheap; no network in this prototype.)
