@@ -339,6 +339,16 @@ function StoryRoute() {
 
                 <YourPosition storyId={story.id} />
 
+                {!roundClosed && parent && (
+                  <button
+                    onClick={() => setComposerOpen(true)}
+                    className="w-full flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
+                  >
+                    <Plus className="size-3.5" />
+                    propose a branch
+                  </button>
+                )}
+
                 {pinnedBeat && (
                   <p className="text-[11px] text-foreground/45 lowercase italic">
                     next round pinned to {pinnedBeat}.
