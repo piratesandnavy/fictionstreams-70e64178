@@ -296,94 +296,153 @@ function StoryRoute() {
         </div>
       )}
 
-      <main className="max-w-[480px] mx-auto px-6 pt-6 pb-48 space-y-12">
-        {!isUpcoming && <StoryHeader story={story} onJumpLive={() => pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />}
+      <DesktopShell
+        railTopClassName="top-24"
+        right={
+          !isUpcoming ? (
+            <div>
+              <RailSection label="contributors">
+                <ContributorsRail />
+              </RailSection>
+              <RailSection label="your position">
+                <YourPosition storyId={story.id} />
+              </RailSection>
+              {proposals.length > 0 && (
+                <RailSection label="pending branches">
+                  <div className="space-y-1">
+                    {proposals.slice(0, 5).map((p) => {
+                      const t = talliesByBranch.get(p.id);
+                      const totalStake = t?.totalStake ?? 0;
+                      const sharePct =
+                        totalStakeAll > 0
+                          ? Math.round((totalStake / totalStakeAll) * 100)
+                          : Math.round(100 / Math.max(proposals.length, 1));
+                      return (
+                        <button
+                          key={p.id}
+                          onClick={() => pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                          className="w-full text-left p-2 rounded-lg hover:bg-foreground/[0.03] transition-colors"
+                        >
+                          <p className="font-serif text-[12px] leading-snug text-foreground/80 line-clamp-2">
+                            {p.text}
+                          </p>
+                          <div className="flex items-center gap-2 mt-1 text-[10px] text-foreground/45 lowercase tabular-nums">
+                            <span>{p.author}</span>
+                            <span>·</span>
+                            <span>{totalStake} ★</span>
+                            <span>·</span>
+                            <span>{sharePct}%</span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    onClick={() => pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                    className="mt-3 w-full text-center text-[11px] lowercase text-foreground/55 hover:text-foreground"
+                  >
+                    jump to voting →
+                  </button>
+                </RailSection>
+              )}
+            </div>
+          ) : null
+        }
+        center={
+          <main className="max-w-[480px] mx-auto px-6 pt-6 pb-48 space-y-12">
+            {!isUpcoming && <StoryHeader story={story} onJumpLive={() => pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />}
 
-        {isUpcoming ? (
-          <SeasonUpcoming seasonId={activeSeasonId} />
-        ) : (
-          <>
-            <ContributorsRail />
-
-            <div className="space-y-14">
-              {canonical.map((b) => (
-                <CanonicalBranch
-                  key={b.id}
-                  branch={b}
-                  storyId={story.id}
-                  dimmed={!!beatTag && b.beat !== beatTag}
-                />
-              ))}
-
-
-              <section id="pending" ref={pendingRef} className="space-y-4 pt-8 border-t border-foreground/5 scroll-mt-24">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">
-                    pending branches
-                  </h2>
-                  {story.closesAt && !roundClosed && (
-                    <CountdownPill closesAt={story.closesAt} variant="loud" />
-                  )}
-                  {roundClosed && (
-                    <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
-                  )}
+            {isUpcoming ? (
+              <SeasonUpcoming seasonId={activeSeasonId} />
+            ) : (
+              <>
+                <div className="lg:hidden">
+                  <ContributorsRail />
                 </div>
 
-                <YourPosition storyId={story.id} />
-
-                {!roundClosed && parent && (
-                  <button
-                    onClick={() => setComposerOpen(true)}
-                    className="w-full flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
-                  >
-                    <Plus className="size-3.5" />
-                    propose a branch
-                  </button>
-                )}
-
-                {pinnedBeat && (
-                  <p className="text-[11px] text-foreground/45 lowercase italic">
-                    next round pinned to {pinnedBeat}.
-                  </p>
-                )}
+                <div className="space-y-14">
+                  {canonical.map((b) => (
+                    <CanonicalBranch
+                      key={b.id}
+                      branch={b}
+                      storyId={story.id}
+                      dimmed={!!beatTag && b.beat !== beatTag}
+                    />
+                  ))}
 
 
+                  <section id="pending" ref={pendingRef} className="space-y-4 pt-8 border-t border-foreground/5 scroll-mt-24">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">
+                        pending branches
+                      </h2>
+                      {story.closesAt && !roundClosed && (
+                        <CountdownPill closesAt={story.closesAt} variant="loud" />
+                      )}
+                      {roundClosed && (
+                        <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
+                      )}
+                    </div>
 
-                {filteredProposals.length === 0 ? (
-                  <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
-                    {beatTag
-                      ? `no ${beatTag} proposals right now.`
-                      : roundClosed
-                        ? "this round wrapped quietly. a new beat opens shortly."
-                        : "no branches yet — be the first to shape what happens next."}
-                  </div>
-                ) : (
-                  filteredProposals.map((p) => {
-                    const t = talliesByBranch.get(p.id);
-                    const totalStake = t?.totalStake ?? 0;
-                    const sharePct =
-                      totalStakeAll > 0
-                        ? Math.round((totalStake / totalStakeAll) * 100)
-                        : Math.round(100 / Math.max(filteredProposals.length, 1));
-                    return (
-                      <PendingProposal
-                        key={p.id}
-                        proposal={p}
-                        storyId={story.id}
-                        closesAt={story.closesAt}
-                        closed={roundClosed}
-                        sharePct={sharePct}
-                        totalStake={totalStake}
-                        stakerCount={t?.stakerCount ?? 0}
-                      />
-                    );
-                  })
-                )}
-              </section>
-            </div>
-          </>
-        )}
-      </main>
+                    <div className="lg:hidden">
+                      <YourPosition storyId={story.id} />
+                    </div>
+
+                    {!roundClosed && parent && (
+                      <button
+                        onClick={() => setComposerOpen(true)}
+                        className="w-full flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
+                      >
+                        <Plus className="size-3.5" />
+                        propose a branch
+                      </button>
+                    )}
+
+                    {pinnedBeat && (
+                      <p className="text-[11px] text-foreground/45 lowercase italic">
+                        next round pinned to {pinnedBeat}.
+                      </p>
+                    )}
+
+
+
+                    {filteredProposals.length === 0 ? (
+                      <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
+                        {beatTag
+                          ? `no ${beatTag} proposals right now.`
+                          : roundClosed
+                            ? "this round wrapped quietly. a new beat opens shortly."
+                            : "no branches yet — be the first to shape what happens next."}
+                      </div>
+                    ) : (
+                      filteredProposals.map((p) => {
+                        const t = talliesByBranch.get(p.id);
+                        const totalStake = t?.totalStake ?? 0;
+                        const sharePct =
+                          totalStakeAll > 0
+                            ? Math.round((totalStake / totalStakeAll) * 100)
+                            : Math.round(100 / Math.max(filteredProposals.length, 1));
+                        return (
+                          <PendingProposal
+                            key={p.id}
+                            proposal={p}
+                            storyId={story.id}
+                            closesAt={story.closesAt}
+                            closed={roundClosed}
+                            sharePct={sharePct}
+                            totalStake={totalStake}
+                            stakerCount={t?.stakerCount ?? 0}
+                          />
+                        );
+                      })
+                    )}
+                  </section>
+                </div>
+              </>
+            )}
+          </main>
+        }
+      />
 
       {!isUpcoming && parent && (
         <ComposerDialog
