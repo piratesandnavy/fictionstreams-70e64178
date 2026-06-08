@@ -2,7 +2,8 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, RotateCcw, ArrowRight, Link2, Share2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, RotateCcw, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
+import { BranchNotes } from "@/components/fs/BranchNotes";
 import { useCountdown } from "@/lib/use-countdown";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -682,14 +683,7 @@ function ReaderRoute() {
                               <Link2 className="size-3" />
                             </button>
                             {revealed === b.id && (
-                              <span className="block mt-1.5 font-sans">
-                                <span className="text-[12px] text-foreground/40 lowercase">
-                                  — {b.author}, {b.stakes} ★
-                                </span>
-                                <span className="block mt-1.5">
-                                  <BranchReactions initial={b.reactions} />
-                                </span>
-                              </span>
+                              <RevealedBeatPanel branch={b} storyId={story.id} />
                             )}
                             {bIdx < para.length - 1 && " "}
                           </span>
@@ -875,6 +869,71 @@ function BeatText({
         ),
       )}
     </>
+  );
+}
+
+
+function RevealedBeatPanel({ branch, storyId }: { branch: Branch; storyId: string }) {
+  const [notesOpen, setNotesOpen] = useState(false);
+  const shareBeat = useCallback(() => {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}/s/${storyId}/read?beat=${encodeURIComponent(branch.id)}`;
+    const snippet = branch.text.length > 80 ? branch.text.slice(0, 80).trim() + "…" : branch.text;
+    const shareData = { title: "fictionstreams", text: `"${snippet}"`, url };
+    const nav = typeof navigator !== "undefined" ? navigator : undefined;
+    if (nav && typeof nav.share === "function") {
+      nav.share(shareData).catch(() => {});
+      return;
+    }
+    if (nav?.clipboard) {
+      nav.clipboard.writeText(url)
+        .then(() => toast.success("link copied"))
+        .catch(() => toast.error("couldn't share"));
+    }
+  }, [branch, storyId]);
+
+  return (
+    <span className="block mt-2 font-sans" data-beat-action="panel" onClick={(e) => e.stopPropagation()}>
+      <span className="block text-[12px] text-foreground/40 lowercase">
+        — {branch.author}, {branch.stakes} ★
+      </span>
+      <span className="block mt-2 flex flex-wrap items-center gap-2">
+        <BranchReactions initial={branch.reactions} />
+        <button
+          type="button"
+          data-beat-action="note"
+          onClick={() => setNotesOpen((v) => !v)}
+          className={cn(
+            "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 transition-colors",
+            notesOpen
+              ? "ring-foreground/20 bg-foreground/[0.04] text-foreground"
+              : "ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70",
+          )}
+        >
+          <MessageSquare className="size-3" />
+          <span>note</span>
+          {branch.notes && branch.notes.length > 0 && (
+            <span className="tabular-nums opacity-70">{branch.notes.length}</span>
+          )}
+        </button>
+        <button
+          type="button"
+          data-beat-action="share"
+          onClick={shareBeat}
+          aria-label="share this beat"
+          title="share this beat"
+          className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70 transition-colors"
+        >
+          <Share2 className="size-3" />
+          <span>share</span>
+        </button>
+      </span>
+      {notesOpen && (
+        <span className="block" data-beat-action="notes">
+          <BranchNotes initial={branch.notes} branchId={branch.id} />
+        </span>
+      )}
+    </span>
   );
 }
 
