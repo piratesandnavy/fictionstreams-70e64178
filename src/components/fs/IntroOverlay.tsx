@@ -227,7 +227,7 @@ export function IntroOverlay() {
           {step === 2 && <StepLoop />}
           {step === 3 && <StepStake demoChoice={demoChoice} onPick={setDemoChoice} />}
           {step === 4 && <StepWallet />}
-          {step === 5 && <StepHandle />}
+          {step === 5 && <StepHandle onReadyChange={setHandleReady} />}
           {step === 6 && <StepPick picked={picked} onPick={setPicked} />}
           {step === 7 && (
             <Payoff
