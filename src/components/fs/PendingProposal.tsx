@@ -7,6 +7,7 @@ import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { renderInline } from "@/lib/inline-md";
 
 export function PendingProposal({
   proposal,
