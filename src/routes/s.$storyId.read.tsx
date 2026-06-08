@@ -510,9 +510,9 @@ function ReaderRoute() {
               onClick={() => {
                 const url = `${window.location.origin}/s/${story.id}/read`;
                 const shareData = { title: story.title, text: `read "${story.title}" on fictionstreams`, url };
-                if (typeof navigator !== "undefined" && "share" in navigator) {
-                  navigator.share(shareData).catch(() => {});
-                } else {
+                if (typeof navigator !== "undefined" && typeof (navigator as Navigator).share === "function") {
+                  (navigator as Navigator).share(shareData).catch(() => {});
+                } else if (typeof navigator !== "undefined" && navigator.clipboard) {
                   navigator.clipboard
                     .writeText(url)
                     .then(() => toast.success("link copied — share with a friend"))
