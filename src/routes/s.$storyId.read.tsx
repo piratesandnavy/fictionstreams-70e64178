@@ -439,16 +439,16 @@ function ReaderRoute() {
       {showGate && (
         <main className="max-w-[640px] mx-auto px-6 pt-6 pb-20 animate-in fade-in duration-300">
           <div className="rounded-2xl overflow-hidden ring-1 ring-foreground/10 bg-foreground/[0.02]">
-            <div className="aspect-[16/10] relative">
+            <div className="aspect-[16/9] relative">
               <img src={story.cover} alt="" className="absolute inset-0 size-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-background/10" />
-              <div className="absolute bottom-4 left-5 right-5">
-                <h1 className="font-serif text-3xl lowercase leading-tight">{story.title}</h1>
-                <p className="text-[12px] text-foreground/65 lowercase mt-1">{story.tagline}</p>
-              </div>
             </div>
 
-            <div className="px-5 pt-4 pb-1 text-[10px] text-foreground/45 lowercase tabular-nums">
+            <div className="px-5 pt-4">
+              <h1 className="font-serif text-3xl lowercase leading-tight text-foreground">{story.title}</h1>
+              <p className="text-[13px] text-foreground/60 lowercase mt-1">{story.tagline}</p>
+            </div>
+
+            <div className="px-5 pt-3 pb-1 text-[10px] text-foreground/45 lowercase tabular-nums">
               {story.contributors} authors · {story.seasonsCount} season{story.seasonsCount !== 1 ? "s" : ""} · {canonical.length} beats · {story.stakes} ★
             </div>
             <div className="p-5 space-y-3">
