@@ -4,7 +4,6 @@ import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
 import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, RotateCcw, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
 import { BranchNotes } from "@/components/fs/BranchNotes";
-import type { Branch as BranchType } from "@/lib/mock-story";
 import { useCountdown } from "@/lib/use-countdown";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
