@@ -483,7 +483,11 @@ function ReaderRoute() {
                   primary={isCaughtUp}
                   icon={<ArrowDown className="size-5" />}
                   label={isCaughtUp ? "jump to the live round" : "jump to the latest beat"}
-                  meta="decision point · exits reader"
+                  meta={
+                    story.closesAt && roundCountdown.phase !== "closed" && roundCountdown.phase !== "pending"
+                      ? `decision point · voting closes in ${roundCountdown.label}`
+                      : "decision point · voting closed"
+                  }
                   onClick={() =>
                     navigate({
                       to: "/s/$storyId",
