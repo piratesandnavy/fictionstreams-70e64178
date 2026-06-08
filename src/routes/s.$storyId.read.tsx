@@ -938,7 +938,7 @@ function RevealedBeatPanel({ branch, storyId }: { branch: Branch; storyId: strin
 }
 
 
-
+function GateButton({
   icon,
   label,
   meta,
