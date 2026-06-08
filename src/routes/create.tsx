@@ -256,7 +256,8 @@ function CreateStoryRoute() {
 
         {/* live preview card — only on cover step */}
         {step === 1 && (
-          <div className="mb-8">
+          <div className="mb-8 lg:hidden">
+
             <button
               type="button"
               onClick={() => setCoverPickerOpen(true)}
