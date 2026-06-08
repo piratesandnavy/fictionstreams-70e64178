@@ -94,6 +94,7 @@ function ReaderRoute() {
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
   const isEnded = story.status === "ended";
+  const roundCountdown = useCountdown(story.closesAt);
   const {
     bookmark,
     setBookmark,
