@@ -3,6 +3,7 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
 import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, RotateCcw, ArrowRight, Link2, Share2 } from "lucide-react";
+import { useCountdown } from "@/lib/use-countdown";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -93,6 +94,7 @@ function ReaderRoute() {
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
   const isEnded = story.status === "ended";
+  const roundCountdown = useCountdown(story.closesAt);
   const {
     bookmark,
     setBookmark,
@@ -481,7 +483,11 @@ function ReaderRoute() {
                   primary={isCaughtUp}
                   icon={<ArrowDown className="size-5" />}
                   label={isCaughtUp ? "jump to the live round" : "jump to the latest beat"}
-                  meta="decision point · exits reader"
+                  meta={
+                    story.closesAt && roundCountdown.phase !== "closed" && roundCountdown.phase !== "pending"
+                      ? `decision point · voting closes in ${roundCountdown.label}`
+                      : "decision point · voting closed"
+                  }
                   onClick={() =>
                     navigate({
                       to: "/s/$storyId",
