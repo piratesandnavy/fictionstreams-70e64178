@@ -490,44 +490,46 @@ function CreateStoryRoute() {
             )}
           </div>
         )}
-
-        {/* sticky bottom action bar */}
-        <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5">
-          <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center justify-between gap-3">
-            <button
-              onClick={() => (step === 0 ? navigate({ to: "/" }) : setStep((s) => s - 1))}
-              className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
-            >
-              {step === 0 ? "cancel" : "← back"}
-            </button>
-            {step < STEPS.length - 1 ? (
-              <button
-                onClick={() => canAdvance && setStep((s) => s + 1)}
-                disabled={!canAdvance}
-                className={cn(
-                  "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all",
-                  canAdvance
-                    ? "bg-foreground text-background hover:opacity-90"
-                    : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
-                )}
-              >
-                next →
-              </button>
-            ) : (
-              <button
-                onClick={launch}
-                className="px-5 py-2.5 rounded-full bg-accent text-background text-[12px] lowercase font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
-              >
-                <Sparkles className="size-3.5" />
-                open the season
-              </button>
-            )}
-          </div>
-        </div>
       </main>
+      } />
+
+      {/* sticky bottom action bar */}
+      <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5 z-30">
+        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center justify-between gap-3">
+          <button
+            onClick={() => (step === 0 ? navigate({ to: "/" }) : setStep((s) => s - 1))}
+            className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
+          >
+            {step === 0 ? "cancel" : "← back"}
+          </button>
+          {step < STEPS.length - 1 ? (
+            <button
+              onClick={() => canAdvance && setStep((s) => s + 1)}
+              disabled={!canAdvance}
+              className={cn(
+                "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all",
+                canAdvance
+                  ? "bg-foreground text-background hover:opacity-90"
+                  : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
+              )}
+            >
+              next →
+            </button>
+          ) : (
+            <button
+              onClick={launch}
+              className="px-5 py-2.5 rounded-full bg-accent text-background text-[12px] lowercase font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
+            >
+              <Sparkles className="size-3.5" />
+              open the season
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
+
 
 function Field({
   label,
