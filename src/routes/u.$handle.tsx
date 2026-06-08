@@ -9,7 +9,9 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { Pencil, MoreHorizontal } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
+import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { cn } from "@/lib/utils";
+
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
