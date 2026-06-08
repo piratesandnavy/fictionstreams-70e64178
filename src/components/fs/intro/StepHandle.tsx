@@ -1,5 +1,5 @@
 import { UserCircle2, Shuffle } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "../FsUiContext";
 
