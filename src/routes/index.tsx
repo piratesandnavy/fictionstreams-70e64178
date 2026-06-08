@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
 import { useBookmark } from "@/lib/use-bookmark";
+import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import {
   AlertDialog,
   AlertDialogAction,
