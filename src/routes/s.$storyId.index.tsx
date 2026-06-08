@@ -4,6 +4,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery }
 import { useServerFn } from "@tanstack/react-start";
 import { TopBar } from "@/components/fs/TopBar";
 import { ContributorsRail } from "@/components/fs/ContributorsRail";
+import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { CanonicalBranch } from "@/components/fs/CanonicalBranch";
 import { PendingProposal } from "@/components/fs/PendingProposal";
 import { ComposerDialog } from "@/components/fs/ComposerDialog";
