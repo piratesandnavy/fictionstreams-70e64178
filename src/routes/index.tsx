@@ -250,6 +250,7 @@ function Discovery() {
               icon={<Clock className="size-3" />}
               label="vote now"
               stories={closingSoon}
+              voteTarget
             />
             <Rail
               icon={<Flame className="size-3" />}
@@ -407,10 +408,12 @@ function Rail({
   icon,
   label,
   stories: items,
+  voteTarget = false,
 }: {
   icon: React.ReactNode;
   label: string;
   stories: Story[];
+  voteTarget?: boolean;
 }) {
   if (items.length === 0) return null;
   const anyUrgent = items.some((s) => s.status !== "ended" && isUrgent(s.closesAt));
@@ -430,10 +433,12 @@ function Rail({
       </div>
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1">
         {items.map((s) => {
-          const readerTarget = (s.canonical?.length ?? 0) > 0 && s.status !== "upcoming";
-          const linkProps = readerTarget
-            ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
-            : { to: "/s/$storyId" as const, params: { storyId: s.id } };
+          const readerTarget = !voteTarget && (s.canonical?.length ?? 0) > 0 && s.status !== "upcoming";
+          const linkProps = voteTarget
+            ? { to: "/s/$storyId" as const, params: { storyId: s.id }, hash: "pending" }
+            : readerTarget
+              ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
+              : { to: "/s/$storyId" as const, params: { storyId: s.id } };
           const urgent = s.status !== "ended" && isUrgent(s.closesAt);
           return (
             <Link key={s.id} {...linkProps} className="shrink-0 w-[180px] group">

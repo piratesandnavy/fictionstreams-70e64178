@@ -1,25 +1,25 @@
-# Gate cards: drop preview text, bump icons
+# Vote-now rail → shortcut straight to voting
 
-In `src/routes/s.$storyId.read.tsx`:
+Right now, every rail card on the home page (`vote now`, `trending`, `for you`) opens the reader (`/s/$storyId/read`), which lands the user on the gate with "start from the beginning" highlighted. For stories in the `vote now` rail, the actual intent is to vote on the open decision — not to start reading from beat 1.
 
-- `GateButton`: remove the entire `preview` block (the italic `"..."` line under the meta). Drop the `preview` prop from the type and from the three call sites (`pick up`, `start from the beginning`, `jump to the latest beat`). Each card becomes icon + label + meta only — tight and scannable.
-- Make the icons bigger so the cards still feel substantial without the preview text:
-  - icon circle: `size-7` → `size-10`
-  - icon itself: `size-4` → `size-5` at the three call sites (`BookOpen`, `ArrowUp`, `ArrowDown`)
-  - bump `gap-2.5` → `gap-3` for breathing room
-- Leave the "pick up where you left off" / "start from the beginning" / "jump to the latest beat" copy, meta lines, primary/disabled states, and the "clear bookmark and start over" link untouched.
+## Change
 
-# Stake popover: don't auto-open the mobile keyboard
+In `src/routes/index.tsx`:
 
-In `src/components/fs/StakePopover.tsx`:
+- Add an optional `voteTarget?: boolean` prop to `Rail`.
+- When `voteTarget` is true, override `linkProps` for every card in that rail to:
+  ```ts
+  { to: "/s/$storyId", params: { storyId: s.id }, hash: "pending" }
+  ```
+  This goes to the story page's pending-decision section — the same place the reader's "jump to the latest beat" button already navigates to (see `src/routes/s.$storyId.read.tsx` line ~477, which uses `hash: "pending"`).
+- Pass `voteTarget` on the `vote now` rail only:
+  ```tsx
+  <Rail icon={<Clock className="size-3" />} label="vote now" stories={closingSoon} voteTarget />
+  ```
+- Leave `trending` and `for you` rails unchanged (they still go to the reader).
 
-- The custom-amount `<input>` currently sits inside the popover with no autofocus. The keyboard pops up because mobile browsers focus the first focusable child of the popover on open (Radix focus trap). Fix by:
-  - Adding a hidden focusable sentinel as the popover's initial focus target, OR (cleaner) intercept Radix's `onOpenAutoFocus` on `PopoverContent` with `e.preventDefault()` so nothing inside the popover steals focus on open.
-- Result: popover opens, quick-stake chips are visible, the input only focuses (and keyboard appears) when the user explicitly taps the custom input.
-- No change to submit logic, balance display, or styles.
+## Out of scope
 
-# Out of scope
-
-- No changes to gate copy, layout, or the header.
-- No changes to stake amounts, wallet, or submit behavior.
+- No change to the reader gate, the gate copy, or the "jump to the latest beat" button — that affordance stays for users who arrive via other paths.
+- No change to `closingSoon` selection logic, the countdown pill, or rail styling.
 - No routing, server-fn, or auth changes.
