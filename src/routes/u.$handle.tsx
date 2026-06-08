@@ -9,7 +9,9 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { Pencil, MoreHorizontal } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
+import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { cn } from "@/lib/utils";
+
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   DropdownMenu,
@@ -147,48 +149,135 @@ function ProfileRoute() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
-        <div className="max-w-[640px] mx-auto px-6 py-3 flex items-center gap-2">
-          <BackButton fallback={{ to: "/" }} label="back to discovery" />
-          <span className="text-[11px] text-foreground/40 lowercase">profile</span>
-        </div>
-      </header>
-
-      <main className="max-w-[640px] mx-auto px-6 pt-8 pb-24">
-        {/* Identity band */}
-        <section className="flex flex-col sm:flex-row sm:items-start gap-6">
+  const railLeft = (
+    <div>
+      <RailSection label="profile">
+        <div className="flex flex-col items-start gap-3">
           <Sigil
             handle={author.handle}
             accepted={author.accepted}
             biggestWonStake={author.biggestWonStake}
             hueClass={author.hue}
           />
-          <div className="flex-1 min-w-0 sm:pt-3">
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="font-serif text-3xl lowercase truncate">{author.handle}</h1>
-              {rank && rank.rank > 0 && (
-                <span
-                  className="text-[10px] text-foreground/45 lowercase tabular-nums shrink-0 mt-2"
-                  title={`${rank.words.toLocaleString()} canonized words`}
-                >
-                  #{rank.rank} / {rank.total.toLocaleString()}
-                </span>
-              )}
-            </div>
-            {displayBio && (
-              <p className="mt-2 text-[13px] text-foreground/60 lowercase leading-snug">
-                {displayBio}
-              </p>
+          <div>
+            <div className="font-serif text-lg lowercase">{author.handle}</div>
+            {rank && rank.rank > 0 && (
+              <div className="text-[10px] text-foreground/45 lowercase tabular-nums mt-0.5">
+                #{rank.rank} / {rank.total.toLocaleString()}
+              </div>
             )}
-            <p className="mt-2 text-[10px] text-foreground/35 lowercase tabular-nums">
-              {author.canonizedWords.toLocaleString()} canonized word
-              {author.canonizedWords === 1 ? "" : "s"} · {author.accepted} beat
-              {author.accepted === 1 ? "" : "s"}
-              {author.winRate > 0 && ` · ${author.winRate}% win rate`}
-            </p>
-            <div className="flex items-center gap-2 mt-4">
+          </div>
+        </div>
+      </RailSection>
+      <RailSection label="stats">
+        <ul className="space-y-1.5 text-[11px] lowercase">
+          <li className="flex justify-between text-foreground/65">
+            <span>canonized words</span>
+            <span className="tabular-nums">{author.canonizedWords.toLocaleString()}</span>
+          </li>
+          <li className="flex justify-between text-foreground/65">
+            <span>accepted beats</span>
+            <span className="tabular-nums">{author.accepted}</span>
+          </li>
+          {author.winRate > 0 && (
+            <li className="flex justify-between text-foreground/65">
+              <span>win rate</span>
+              <span className="tabular-nums">{author.winRate}%</span>
+            </li>
+          )}
+        </ul>
+      </RailSection>
+    </div>
+  );
+
+  const railRight = (
+    <div>
+      <RailSection label="conviction">
+        {isOwn ? (
+          <ConvictionOwn rows={liveConvictions} />
+        ) : (
+          <ConvictionPublic
+            stakeCount={author.activeStakeCount}
+            storyCount={author.activeStakeStoryCount}
+          />
+        )}
+      </RailSection>
+      <RailSection label="estate">
+        {isOwn ? (
+          <EstateOwn
+            balance={wallet.balance}
+            pending={wallet.pending}
+            lifetimeEarned={wallet.lifetimeEarned}
+            lifetimeLost={wallet.lifetimeLost}
+            onAddCredits={openWallet}
+          />
+        ) : (
+          <EstatePublic lifetimeWon={author.lifetimeWon} />
+        )}
+      </RailSection>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
+        <div className="max-w-[640px] mx-auto px-6 py-3 flex items-center gap-2 lg:max-w-[1280px]">
+          <BackButton fallback={{ to: "/" }} label="back to discovery" />
+          <span className="text-[11px] text-foreground/40 lowercase">profile</span>
+        </div>
+      </header>
+
+      <DesktopShell
+        railTopClassName="top-14"
+        left={railLeft}
+        right={railRight}
+        center={
+          <main className="max-w-[640px] mx-auto px-6 pt-8 pb-24">
+            {/* Identity band — mobile only; desktop uses the left rail */}
+            <section className="flex flex-col sm:flex-row sm:items-start gap-6 lg:hidden">
+              <Sigil
+                handle={author.handle}
+                accepted={author.accepted}
+                biggestWonStake={author.biggestWonStake}
+                hueClass={author.hue}
+              />
+              <div className="flex-1 min-w-0 sm:pt-3">
+                <div className="flex items-start justify-between gap-3">
+                  <h1 className="font-serif text-3xl lowercase truncate">{author.handle}</h1>
+                  {rank && rank.rank > 0 && (
+                    <span
+                      className="text-[10px] text-foreground/45 lowercase tabular-nums shrink-0 mt-2"
+                      title={`${rank.words.toLocaleString()} canonized words`}
+                    >
+                      #{rank.rank} / {rank.total.toLocaleString()}
+                    </span>
+                  )}
+                </div>
+                {displayBio && (
+                  <p className="mt-2 text-[13px] text-foreground/60 lowercase leading-snug">
+                    {displayBio}
+                  </p>
+                )}
+                <p className="mt-2 text-[10px] text-foreground/35 lowercase tabular-nums">
+                  {author.canonizedWords.toLocaleString()} canonized word
+                  {author.canonizedWords === 1 ? "" : "s"} · {author.accepted} beat
+                  {author.accepted === 1 ? "" : "s"}
+                  {author.winRate > 0 && ` · ${author.winRate}% win rate`}
+                </p>
+              </div>
+            </section>
+
+            {/* Desktop identity band — name + bio + actions, sigil lives in left rail */}
+            <section className="hidden lg:block">
+              <h1 className="font-serif text-4xl lowercase">{author.handle}</h1>
+              {displayBio && (
+                <p className="mt-3 text-[14px] text-foreground/65 lowercase leading-relaxed max-w-prose">
+                  {displayBio}
+                </p>
+              )}
+            </section>
+
+            <div className="flex items-center gap-2 mt-4 lg:mt-6">
               {isOwn ? (
                 <button
                   onClick={() => {
@@ -214,109 +303,110 @@ function ProfileRoute() {
                 </button>
               )}
             </div>
-          </div>
-        </section>
 
-        {/* Voice */}
-        <section className="mt-12 pt-8 border-t border-foreground/5">
-          <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">voice</p>
-          <Voice beats={author.recent} />
-        </section>
+            {/* Voice */}
+            <section className="mt-12 pt-8 border-t border-foreground/5">
+              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">voice</p>
+              <Voice beats={author.recent} />
+            </section>
 
-        {/* Conviction */}
-        <section className="mt-10 pt-8 border-t border-foreground/5">
-          <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">conviction</p>
-          {isOwn ? (
-            <ConvictionOwn rows={liveConvictions} />
-          ) : (
-            <ConvictionPublic
-              stakeCount={author.activeStakeCount}
-              storyCount={author.activeStakeStoryCount}
-            />
-          )}
-        </section>
+            {/* Conviction — mobile only (rail on desktop) */}
+            <section className="mt-10 pt-8 border-t border-foreground/5 lg:hidden">
+              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">conviction</p>
+              {isOwn ? (
+                <ConvictionOwn rows={liveConvictions} />
+              ) : (
+                <ConvictionPublic
+                  stakeCount={author.activeStakeCount}
+                  storyCount={author.activeStakeStoryCount}
+                />
+              )}
+            </section>
 
-        {/* Estate */}
-        <section className="mt-10 pt-8 border-t border-foreground/5">
-          <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">estate</p>
-          {isOwn ? (
-            <EstateOwn
-              balance={wallet.balance}
-              pending={wallet.pending}
-              lifetimeEarned={wallet.lifetimeEarned}
-              lifetimeLost={wallet.lifetimeLost}
-              onAddCredits={openWallet}
-            />
-          ) : (
-            <EstatePublic lifetimeWon={author.lifetimeWon} />
-          )}
-        </section>
+            {/* Estate — mobile only (rail on desktop) */}
+            <section className="mt-10 pt-8 border-t border-foreground/5 lg:hidden">
+              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">estate</p>
+              {isOwn ? (
+                <EstateOwn
+                  balance={wallet.balance}
+                  pending={wallet.pending}
+                  lifetimeEarned={wallet.lifetimeEarned}
+                  lifetimeLost={wallet.lifetimeLost}
+                  onAddCredits={openWallet}
+                />
+              ) : (
+                <EstatePublic lifetimeWon={author.lifetimeWon} />
+              )}
+            </section>
 
-        {/* Own-only: stories you steward */}
-        {isOwn && author.stories.length > 0 && (
-          <section className="mt-10 pt-8 border-t border-foreground/5">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase">
-                stories you steward
-              </p>
-              <Link
-                to="/create"
-                className="text-[10px] text-accent hover:opacity-80 lowercase"
-              >
-                + new
-              </Link>
-            </div>
-            <ul className="space-y-1.5">
-              {author.stories.map((s) => (
-                <li key={s.id} className="flex items-center gap-2 py-1.5 group">
+            {/* Own-only: stories you steward */}
+            {isOwn && author.stories.length > 0 && (
+              <section className="mt-10 pt-8 border-t border-foreground/5">
+                <div className="flex items-center justify-between mb-4">
+                  <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase">
+                    stories you steward
+                  </p>
                   <Link
-                    to="/s/$storyId"
-                    params={{ storyId: s.id }}
-                    className="flex-1 min-w-0 flex items-center justify-between gap-3"
+                    to="/create"
+                    className="text-[10px] text-accent hover:opacity-80 lowercase"
                   >
-                    <span
-                      className={cn(
-                        "font-serif text-sm lowercase truncate group-hover:text-foreground",
-                        s.archived ? "text-foreground/40 italic" : "text-foreground/80",
-                      )}
-                    >
-                      {s.title}
-                    </span>
-                    <span className="text-[10px] text-foreground/35 lowercase shrink-0">
-                      {s.archived ? "archived" : `${s.status} · ${s.contributors}`}
-                    </span>
+                    + new
                   </Link>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      className="p-1 text-foreground/30 hover:text-foreground/70 transition-colors"
-                      aria-label={`actions for ${s.title}`}
-                    >
-                      <MoreHorizontal className="size-3.5" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-[160px]">
-                      <DropdownMenuItem
-                        onSelect={() => setCoverEditFor(s.id)}
-                        className="text-xs lowercase"
+                </div>
+                <ul className="space-y-1.5">
+                  {author.stories.map((s) => (
+                    <li key={s.id} className="flex items-center gap-2 py-1.5 group">
+                      <Link
+                        to="/s/$storyId"
+                        params={{ storyId: s.id }}
+                        className="flex-1 min-w-0 flex items-center justify-between gap-3"
                       >
-                        change cover
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        disabled={archiveMutation.isPending}
-                        onSelect={() =>
-                          archiveMutation.mutate({ storyId: s.id, archived: !s.archived })
-                        }
-                        className="text-xs lowercase"
-                      >
-                        {s.archived ? "unarchive" : "archive"}
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </main>
+                        <span
+                          className={cn(
+                            "font-serif text-sm lowercase truncate group-hover:text-foreground",
+                            s.archived ? "text-foreground/40 italic" : "text-foreground/80",
+                          )}
+                        >
+                          {s.title}
+                        </span>
+                        <span className="text-[10px] text-foreground/35 lowercase shrink-0">
+                          {s.archived ? "archived" : `${s.status} · ${s.contributors}`}
+                        </span>
+                      </Link>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger
+                          className="p-1 text-foreground/30 hover:text-foreground/70 transition-colors"
+                          aria-label={`actions for ${s.title}`}
+                        >
+                          <MoreHorizontal className="size-3.5" />
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="min-w-[160px]">
+                          <DropdownMenuItem
+                            onSelect={() => setCoverEditFor(s.id)}
+                            className="text-xs lowercase"
+                          >
+                            change cover
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            disabled={archiveMutation.isPending}
+                            onSelect={() =>
+                              archiveMutation.mutate({ storyId: s.id, archived: !s.archived })
+                            }
+                            className="text-xs lowercase"
+                          >
+                            {s.archived ? "unarchive" : "archive"}
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </main>
+        }
+      />
+
 
       <Sheet open={editOpen} onOpenChange={setEditOpen}>
         <SheetContent side="bottom" className="bg-background border-foreground/5 rounded-t-2xl sm:max-w-[480px] sm:mx-auto">

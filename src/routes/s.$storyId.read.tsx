@@ -16,6 +16,8 @@ import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionB
 import type { Highlight } from "@/lib/reader.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { BranchReactions } from "@/components/fs/BranchReactions";
+import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
+
 
 const storyQueryOptions = (id: string) =>
   queryOptions({
@@ -508,10 +510,89 @@ function ReaderRoute() {
 
       {/* ====== ARTICLE ====== */}
       {showArticle && (
+        <DesktopShell
+          railTopClassName="top-20"
+          left={
+            canonical.length > 0 ? (
+              <RailSection label="beats">
+                <ol className="space-y-0.5">
+                  {canonical.map((b, i) => {
+                    const active = i === currentBeatIndex;
+                    const bookmarked = bookmark?.branchId === b.id;
+                    return (
+                      <li key={b.id}>
+                        <button
+                          onClick={() => {
+                            branchRefs.current[b.id]?.scrollIntoView({ behavior: "smooth", block: "center" });
+                          }}
+                          className={cn(
+                            "w-full text-left flex items-baseline gap-2 px-2 py-1.5 rounded-md text-[11px] lowercase transition-colors",
+                            active
+                              ? "bg-accent/10 text-foreground"
+                              : "text-foreground/55 hover:bg-foreground/[0.03] hover:text-foreground",
+                          )}
+                        >
+                          <span className="text-foreground/35 tabular-nums shrink-0 w-6">
+                            {i + 1}
+                          </span>
+                          <span className="font-serif truncate flex-1">
+                            {b.text.slice(0, 60)}
+                          </span>
+                          {bookmarked && (
+                            <BookmarkCheck className="size-3 text-accent shrink-0" />
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </RailSection>
+            ) : null
+          }
+          right={
+            <div>
+              <RailSection label="progress">
+                <div className="text-[11px] text-foreground/60 lowercase space-y-1.5">
+                  <div className="flex justify-between">
+                    <span>beat</span>
+                    <span className="tabular-nums text-foreground/85">
+                      {currentBeatIndex + 1} / {canonical.length}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>words left</span>
+                    <span className="tabular-nums text-foreground/85">
+                      ~{remainingWords.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              </RailSection>
+              {nextStory && (
+                <RailSection label="up next">
+                  <Link
+                    to="/s/$storyId/read"
+                    params={{ storyId: nextStory.id }}
+                    search={{ beat: undefined }}
+                    className="block group rounded-xl overflow-hidden ring-1 ring-foreground/10 hover:ring-foreground/30 transition-all bg-foreground/[0.02]"
+                  >
+                    <div className="aspect-[16/10] relative">
+                      <img src={nextStory.cover} alt="" className="absolute inset-0 size-full object-cover group-hover:scale-[1.03] transition-transform duration-500" />
+                    </div>
+                    <div className="p-3">
+                      <div className="font-serif text-sm lowercase line-clamp-1">{nextStory.title}</div>
+                      <div className="text-[10px] text-foreground/50 lowercase line-clamp-2 mt-0.5">{nextStory.tagline}</div>
+                    </div>
+                  </Link>
+                </RailSection>
+              )}
+            </div>
+          }
+          center={
         <main
           className="mx-auto px-8 py-8 pb-32"
           style={{ maxWidth: `${measurePx}px` }}
         >
+
           {!ready ? null : (
             <article
               ref={articleRef}
@@ -686,7 +767,10 @@ function ReaderRoute() {
             </article>
           )}
         </main>
+        }
+        />
       )}
+
 
       {/* ====== Floating "jump back to bookmark" ====== */}
       {showArticle && bookmark && bookmarkIndex >= 0 && bookmarkOffscreen && (

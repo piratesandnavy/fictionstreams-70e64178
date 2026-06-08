@@ -9,7 +9,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { createStoryFn } from "@/lib/story.functions";
 import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
+import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/create")({
   head: () => ({
@@ -133,10 +135,92 @@ function CreateStoryRoute() {
     );
   };
 
+  const railLeft = (
+    <RailSection label="steps">
+      <ol className="space-y-1">
+        {STEPS.map((label, i) => {
+          const state = i < step ? "done" : i === step ? "active" : "todo";
+          return (
+            <li key={label}>
+              <button
+                onClick={() => i <= step && setStep(i)}
+                disabled={i > step}
+                className={cn(
+                  "w-full text-left flex items-center gap-2.5 px-2 py-2 rounded-md text-[12px] lowercase transition-colors",
+                  state === "active" && "bg-accent/10 text-foreground",
+                  state === "done" && "text-foreground/70 hover:bg-foreground/[0.03]",
+                  state === "todo" && "text-foreground/35 cursor-not-allowed",
+                )}
+              >
+                <span
+                  className={cn(
+                    "size-5 rounded-full inline-flex items-center justify-center text-[10px] tabular-nums",
+                    state === "active" && "bg-accent text-background",
+                    state === "done" && "bg-foreground/70 text-background",
+                    state === "todo" && "bg-foreground/10",
+                  )}
+                >
+                  {i + 1}
+                </span>
+                {label}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </RailSection>
+  );
+
+  const railRight = (
+    <div>
+      <RailSection label="live preview">
+        <div
+          className={cn(
+            "aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5",
+            gradient.gradient,
+          )}
+        >
+          {coverUrl && (
+            <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent" />
+          <div className="absolute bottom-3 left-3 right-3">
+            <div className="font-serif text-base lowercase text-background line-clamp-2 leading-tight">
+              {title.trim().toLowerCase() || "untitled story"}
+            </div>
+            <div className="text-[10px] text-background/80 lowercase mt-1 line-clamp-2">
+              {tagline.trim().toLowerCase() || "a line that pulls a reader in."}
+            </div>
+          </div>
+        </div>
+      </RailSection>
+      <RailSection label="summary">
+        <ul className="space-y-1.5 text-[11px] lowercase text-foreground/65">
+          <li className="flex justify-between gap-2">
+            <span>title</span>
+            <span className="truncate text-foreground/85">{title.trim() || "—"}</span>
+          </li>
+          <li className="flex justify-between gap-2">
+            <span>genre</span>
+            <span className="truncate text-foreground/85">{tags.join(", ") || "—"}</span>
+          </li>
+          <li className="flex justify-between gap-2">
+            <span>cadence</span>
+            <span className="truncate text-foreground/85">{cadence.label}</span>
+          </li>
+          <li className="flex justify-between gap-2">
+            <span>opening</span>
+            <span className="tabular-nums text-foreground/85">{beatLen}/280</span>
+          </li>
+        </ul>
+      </RailSection>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
-        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3">
+        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3 lg:max-w-[1280px]">
           <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <span className="font-serif text-sm lowercase text-foreground/60">start a story</span>
           <span className="ml-auto text-[10px] text-foreground/35 lowercase tabular-nums">
@@ -145,11 +229,13 @@ function CreateStoryRoute() {
         </div>
       </header>
 
+      <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
       <main className="max-w-[520px] mx-auto px-6 pt-4 pb-32">
-        {/* mini map */}
-        <div className="flex items-center gap-2 mb-8">
+        {/* mini map — mobile only (left rail on desktop) */}
+        <div className="flex items-center gap-2 mb-8 lg:hidden">
           {STEPS.map((label, i) => (
             <div key={label} className="flex-1">
+
               <div
                 className={cn(
                   "h-0.5 rounded-full transition-colors",
@@ -170,7 +256,8 @@ function CreateStoryRoute() {
 
         {/* live preview card — only on cover step */}
         {step === 1 && (
-          <div className="mb-8">
+          <div className="mb-8 lg:hidden">
+
             <button
               type="button"
               onClick={() => setCoverPickerOpen(true)}
@@ -404,44 +491,46 @@ function CreateStoryRoute() {
             )}
           </div>
         )}
-
-        {/* sticky bottom action bar */}
-        <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5">
-          <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center justify-between gap-3">
-            <button
-              onClick={() => (step === 0 ? navigate({ to: "/" }) : setStep((s) => s - 1))}
-              className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
-            >
-              {step === 0 ? "cancel" : "← back"}
-            </button>
-            {step < STEPS.length - 1 ? (
-              <button
-                onClick={() => canAdvance && setStep((s) => s + 1)}
-                disabled={!canAdvance}
-                className={cn(
-                  "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all",
-                  canAdvance
-                    ? "bg-foreground text-background hover:opacity-90"
-                    : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
-                )}
-              >
-                next →
-              </button>
-            ) : (
-              <button
-                onClick={launch}
-                className="px-5 py-2.5 rounded-full bg-accent text-background text-[12px] lowercase font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
-              >
-                <Sparkles className="size-3.5" />
-                open the season
-              </button>
-            )}
-          </div>
-        </div>
       </main>
+      } />
+
+      {/* sticky bottom action bar */}
+      <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5 z-30">
+        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center justify-between gap-3">
+          <button
+            onClick={() => (step === 0 ? navigate({ to: "/" }) : setStep((s) => s - 1))}
+            className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
+          >
+            {step === 0 ? "cancel" : "← back"}
+          </button>
+          {step < STEPS.length - 1 ? (
+            <button
+              onClick={() => canAdvance && setStep((s) => s + 1)}
+              disabled={!canAdvance}
+              className={cn(
+                "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all",
+                canAdvance
+                  ? "bg-foreground text-background hover:opacity-90"
+                  : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
+              )}
+            >
+              next →
+            </button>
+          ) : (
+            <button
+              onClick={launch}
+              className="px-5 py-2.5 rounded-full bg-accent text-background text-[12px] lowercase font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
+            >
+              <Sparkles className="size-3.5" />
+              open the season
+            </button>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
+
 
 function Field({
   label,
