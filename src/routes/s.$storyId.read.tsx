@@ -683,14 +683,7 @@ function ReaderRoute() {
                               <Link2 className="size-3" />
                             </button>
                             {revealed === b.id && (
-                              <span className="block mt-1.5 font-sans">
-                                <span className="text-[12px] text-foreground/40 lowercase">
-                                  — {b.author}, {b.stakes} ★
-                                </span>
-                                <span className="block mt-1.5">
-                                  <BranchReactions initial={b.reactions} />
-                                </span>
-                              </span>
+                              <RevealedBeatPanel branch={b} storyId={story.id} />
                             )}
                             {bIdx < para.length - 1 && " "}
                           </span>
