@@ -7,6 +7,7 @@ import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { renderInline } from "@/lib/inline-md";
 
 export function PendingProposal({
   proposal,
@@ -101,7 +102,7 @@ export function PendingProposal({
           trending ? "text-foreground/90" : "text-foreground/75",
         )}
       >
-        {proposal.text}
+        {renderInline(proposal.text)}
       </p>
 
       <div className="h-0.5 rounded-full bg-foreground/5 overflow-hidden">

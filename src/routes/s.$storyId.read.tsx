@@ -15,6 +15,7 @@ import { ReaderProgress, readerCounterLabel } from "@/components/fs/ReaderProgre
 import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionBar";
 import type { Highlight } from "@/lib/reader.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
+import { BranchReactions } from "@/components/fs/BranchReactions";
 
 const storyQueryOptions = (id: string) =>
   queryOptions({
@@ -574,8 +575,13 @@ function ReaderRoute() {
                               <Link2 className="size-3" />
                             </button>
                             {revealed === b.id && (
-                              <span className="text-[12px] text-foreground/40 lowercase ml-2 font-sans">
-                                — {b.author}, {b.stakes} ★
+                              <span className="block mt-1.5 font-sans">
+                                <span className="text-[12px] text-foreground/40 lowercase">
+                                  — {b.author}, {b.stakes} ★
+                                </span>
+                                <span className="block mt-1.5">
+                                  <BranchReactions initial={b.reactions} />
+                                </span>
                               </span>
                             )}
                             {bIdx < para.length - 1 && " "}

@@ -314,15 +314,6 @@ function StoryRoute() {
                 />
               ))}
 
-              {!roundClosed && parent && (
-                <button
-                  onClick={() => setComposerOpen(true)}
-                  className="w-full flex items-center justify-center gap-1.5 px-4 py-3 mt-8 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
-                >
-                  <Plus className="size-3.5" />
-                  propose a branch
-                </button>
-              )}
 
               <section id="pending" ref={pendingRef} className="space-y-4 pt-8 border-t border-foreground/5 scroll-mt-24">
                 <div className="flex items-center justify-between gap-2">

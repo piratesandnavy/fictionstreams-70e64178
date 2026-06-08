@@ -7,29 +7,11 @@ import { useLocalState } from "@/lib/use-local-state";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Eye, Pencil } from "lucide-react";
+import { renderInline as renderMd } from "@/lib/inline-md";
 
 const STAKES = [5, 10, 25, 50, 100, 200];
 const SOFT_TARGET = 240;
 const MAX = 280;
-
-// minimal inline markdown: **bold**, *italic*, _italic_
-function renderMd(text: string): React.ReactNode {
-  if (!text) return null;
-  const out: React.ReactNode[] = [];
-  const re = /(\*\*[^*]+\*\*|\*[^*]+\*|_[^_]+_)/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  let i = 0;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    const tok = m[0];
-    if (tok.startsWith("**")) out.push(<strong key={i++}>{tok.slice(2, -2)}</strong>);
-    else out.push(<em key={i++}>{tok.slice(1, -1)}</em>);
-    last = m.index + tok.length;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
-}
 
 export function ComposerDialog({
   open,

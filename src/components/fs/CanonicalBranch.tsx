@@ -8,6 +8,7 @@ import { BranchReactions } from "./BranchReactions";
 import { BranchNotes } from "./BranchNotes";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { renderInline } from "@/lib/inline-md";
 
 const weightClass: Record<Branch["weight"], string> = {
   high: "text-3xl leading-tight opacity-100",
@@ -61,7 +62,7 @@ export function CanonicalBranch({
             weightClass[branch.weight],
           )}
         >
-          {branch.text}
+          {renderInline(branch.text)}
         </p>
       </button>
 
