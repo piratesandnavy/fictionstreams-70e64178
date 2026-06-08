@@ -2,7 +2,7 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, RotateCcw, ArrowRight, Link2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, RotateCcw, ArrowRight, Link2, Share2 } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -505,6 +505,25 @@ function ReaderRoute() {
                 </button>
               )}
             </div>
+
+            <button
+              onClick={() => {
+                const url = `${window.location.origin}/s/${story.id}/read`;
+                const shareData = { title: story.title, text: `read "${story.title}" on fictionstreams`, url };
+                if (typeof navigator !== "undefined" && typeof (navigator as Navigator).share === "function") {
+                  (navigator as Navigator).share(shareData).catch(() => {});
+                } else if (typeof navigator !== "undefined" && navigator.clipboard) {
+                  navigator.clipboard
+                    .writeText(url)
+                    .then(() => toast.success("link copied — share with a friend"))
+                    .catch(() => toast.error("couldn't copy link"));
+                }
+              }}
+              className="mt-4 mx-auto flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] text-foreground/50 hover:text-foreground/80 lowercase transition-colors"
+            >
+              <Share2 className="size-3" />
+              share this story with a friend
+            </button>
           </div>
         </main>
       )}
