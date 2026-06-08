@@ -767,7 +767,10 @@ function ReaderRoute() {
             </article>
           )}
         </main>
+        }
+        />
       )}
+
 
       {/* ====== Floating "jump back to bookmark" ====== */}
       {showArticle && bookmark && bookmarkIndex >= 0 && bookmarkOffscreen && (
