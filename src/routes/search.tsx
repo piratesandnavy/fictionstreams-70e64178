@@ -4,7 +4,9 @@ import { stories } from "@/lib/mock-stories";
 import { contributors } from "@/lib/mock-story";
 import { Search as SearchIcon } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
+import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { cn } from "@/lib/utils";
+
 
 export const Route = createFileRoute("/search")({
   head: () => ({
