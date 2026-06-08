@@ -27,6 +27,7 @@ export function IntroOverlay() {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [demoChoice, setDemoChoice] = useState<string | null>(null);
+  const [handleReady, setHandleReady] = useState(false);
 
   // Auto-open on first visit only
   useEffect(() => {
