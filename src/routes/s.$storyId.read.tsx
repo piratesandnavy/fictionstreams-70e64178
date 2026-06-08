@@ -505,6 +505,25 @@ function ReaderRoute() {
                 </button>
               )}
             </div>
+
+            <button
+              onClick={() => {
+                const url = `${window.location.origin}/s/${story.id}/read`;
+                const shareData = { title: story.title, text: `read "${story.title}" on fictionstreams`, url };
+                if (typeof navigator !== "undefined" && "share" in navigator) {
+                  navigator.share(shareData).catch(() => {});
+                } else {
+                  navigator.clipboard
+                    .writeText(url)
+                    .then(() => toast.success("link copied — share with a friend"))
+                    .catch(() => toast.error("couldn't copy link"));
+                }
+              }}
+              className="mt-4 mx-auto flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] text-foreground/50 hover:text-foreground/80 lowercase transition-colors"
+            >
+              <Share2 className="size-3" />
+              share this story with a friend
+            </button>
           </div>
         </main>
       )}
