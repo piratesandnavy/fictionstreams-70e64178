@@ -51,42 +51,58 @@ export function StakePopover({
         onOpenAutoFocus={(e) => e.preventDefault()}
         className="w-[240px] p-3 bg-background border-foreground/10 rounded-xl"
       >
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[10px] text-foreground/40 lowercase">stake stars</span>
-          <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
-            {balance.toLocaleString()} ★
-          </span>
-        </div>
-        <div className="grid grid-cols-5 gap-1">
-          {QUICK.map((q) => (
+        {!user ? (
+          <div className="space-y-2">
+            <p className="text-[11px] text-foreground/60 lowercase leading-snug">
+              sign in to stake stars on this beat.
+            </p>
             <button
-              key={q}
-              onClick={() => submit(q)}
-              disabled={q > balance}
-              className="px-1 py-1.5 rounded-md text-[11px] tabular-nums ring-1 ring-foreground/10 hover:ring-accent/40 hover:bg-accent/5 transition-colors disabled:opacity-30"
+              onClick={() => { openSignIn(); setOpen(false); }}
+              className="w-full text-[11px] lowercase px-2 py-1.5 rounded-md bg-foreground text-background hover:opacity-90 transition-opacity"
             >
-              {q}
+              sign in to stake
             </button>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 mt-2 pt-2 border-t border-foreground/5">
-          <input
-            type="text"
-            inputMode="numeric"
-            value={custom}
-            onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 4))}
-            placeholder="custom"
-            aria-label="custom stake amount"
-            className="flex-1 bg-transparent text-[12px] py-1 px-2 ring-1 ring-foreground/10 rounded-md focus:outline-none focus:ring-foreground/30 tabular-nums"
-          />
-          <button
-            onClick={() => submit(Number(custom) || 0)}
-            disabled={!custom || Number(custom) <= 0 || Number(custom) > balance}
-            className="text-[11px] lowercase px-2 py-1 rounded-md bg-foreground text-background disabled:opacity-30"
-          >
-            stake
-          </button>
-        </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[10px] text-foreground/40 lowercase">stake stars</span>
+              <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
+                {balance.toLocaleString()} ★
+              </span>
+            </div>
+            <div className="grid grid-cols-5 gap-1">
+              {QUICK.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => submit(q)}
+                  disabled={q > balance}
+                  className="px-1 py-1.5 rounded-md text-[11px] tabular-nums ring-1 ring-foreground/10 hover:ring-accent/40 hover:bg-accent/5 transition-colors disabled:opacity-30"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
+            <div className="flex items-center gap-2 mt-2 pt-2 border-t border-foreground/5">
+              <input
+                type="text"
+                inputMode="numeric"
+                value={custom}
+                onChange={(e) => setCustom(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                placeholder="custom"
+                aria-label="custom stake amount"
+                className="flex-1 bg-transparent text-[12px] py-1 px-2 ring-1 ring-foreground/10 rounded-md focus:outline-none focus:ring-foreground/30 tabular-nums"
+              />
+              <button
+                onClick={() => submit(Number(custom) || 0)}
+                disabled={!custom || Number(custom) <= 0 || Number(custom) > balance}
+                className="text-[11px] lowercase px-2 py-1 rounded-md bg-foreground text-background disabled:opacity-30"
+              >
+                stake
+              </button>
+            </div>
+          </>
+        )}
       </PopoverContent>
     </Popover>
   );

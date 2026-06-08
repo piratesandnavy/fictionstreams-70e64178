@@ -1,64 +1,38 @@
-# Fix: reader jumps up when tapping bottom buttons on mobile
+# Sign-in note on staking stars when not signed in
 
-## Root cause
+## Problem
 
-In `src/routes/s.$storyId.read.tsx` the "post-gate placement" effect (lines 186–196) lists `scrollToBookmark` and `scrollToDivider` in its dependency array:
-
-```ts
-useEffect(() => {
-  if (!ready || !gateChoice) return;
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      if (gateChoice === "resume") scrollToBookmark();
-      else if (gateChoice === "latest") scrollToDivider();
-      else window.scrollTo({ top: 0, behavior: "auto" });
-    });
-  });
-}, [ready, gateChoice, scrollToBookmark, scrollToDivider]);
-```
-
-`scrollToBookmark` is a `useCallback` keyed on `bookmark`. As the user scrolls, the IntersectionObserver debounces a `setBookmark(id)` every ~500ms, which mutates `bookmark`, which recreates `scrollToBookmark`, which retriggers this effect — re-calling `scrollIntoView({ block: "center" })` on the current beat. At the bottom of the article this scrolls the viewport *up* from the action buttons ("jump to vote", "read from start", "back to live", floating "jump to beat N") onto whichever beat just became the bookmark. Mobile makes it more obvious because the buttons live just below the last beat.
-
-It should only run once — when the gate is dismissed.
+In `src/components/fs/StakePopover.tsx`, when a guest opens the stake popover the QUICK amount buttons and the custom "stake" button are all disabled by the `q > balance` / `Number(custom) > balance` checks (guest balance is 0), so taps do nothing and the user gets no explanation. `submit()` already routes to `openSignIn()` when `!user`, but it's unreachable because the buttons are disabled.
 
 ## Change
 
-Single edit in `src/routes/s.$storyId.read.tsx`:
+Single edit in `src/components/fs/StakePopover.tsx`:
 
-- Replace the effect's dependency list and body so the placement runs exactly once per gate choice and does not depend on the memoized callbacks. Concretely:
-  - Inline the scroll logic (so we don't depend on `scrollToBookmark` / `scrollToDivider` identities), OR
-  - Keep the helpers but drop them from deps and leave only `[ready, gateChoice]`, with an ESLint disable comment matching the rest of the file's pattern.
+When `!user`, replace the popover body (the QUICK grid + custom input/stake row) with a small sign-in note + button. The trigger pill stays as-is (already enabled). Example shape:
 
-Preferred form (matches the style already used elsewhere in this file, e.g. the deep-link effect at lines 137–147):
-
-```ts
-useEffect(() => {
-  if (!ready || !gateChoice) return;
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      if (gateChoice === "resume") {
-        const el = bookmark ? branchRefs.current[bookmark.branchId] : null;
-        el?.scrollIntoView({ behavior: "smooth", block: "center" });
-      } else if (gateChoice === "latest") {
-        dividerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      } else {
-        window.scrollTo({ top: 0, behavior: "auto" });
-      }
-    });
-  });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [ready, gateChoice]);
+```tsx
+<PopoverContent ...>
+  {!user ? (
+    <div className="space-y-2">
+      <p className="text-[11px] text-foreground/60 lowercase leading-snug">
+        sign in to stake stars on this beat.
+      </p>
+      <button
+        onClick={() => { openSignIn(); setOpen(false); }}
+        className="w-full text-[11px] lowercase px-2 py-1.5 rounded-md bg-foreground text-background hover:opacity-90"
+      >
+        sign in to stake
+      </button>
+    </div>
+  ) : (
+    /* existing balance row + QUICK grid + custom input */
+  )}
+</PopoverContent>
 ```
 
-This keeps the existing `scrollToBookmark` / `scrollToDivider` callbacks for the other call sites (gate buttons, floating jump-to-bookmark) — only the placement effect is decoupled.
+No prop, route, or caller change. `PendingProposal` and other places keep working unchanged.
 
 ## Out of scope
 
-- IntersectionObserver tuning, bookmark debounce, gate UI, and the floating "jump to beat N" button stay as-is.
-- No changes to the story page, rails, or any other route.
-
-## Verification
-
-- On mobile viewport, scroll to the bottom of the reader; tapping near "jump to vote" / "read from start" / "back to live" no longer jerks the page upward.
-- Resume / start / latest gate choices still place the viewport correctly on first entry.
-- Deep-link `?beat=...` still scrolls the targeted beat into view (separate effect, untouched).
+- Wallet, balance logic, submit flow for signed-in users.
+- Disabled styling of the trigger pill (only `disabled` prop controls it; that's caller-driven for closed rounds, untouched).
