@@ -1,25 +1,64 @@
-# Vote-now rail → shortcut straight to voting
+# Fix: reader jumps up when tapping bottom buttons on mobile
 
-Right now, every rail card on the home page (`vote now`, `trending`, `for you`) opens the reader (`/s/$storyId/read`), which lands the user on the gate with "start from the beginning" highlighted. For stories in the `vote now` rail, the actual intent is to vote on the open decision — not to start reading from beat 1.
+## Root cause
+
+In `src/routes/s.$storyId.read.tsx` the "post-gate placement" effect (lines 186–196) lists `scrollToBookmark` and `scrollToDivider` in its dependency array:
+
+```ts
+useEffect(() => {
+  if (!ready || !gateChoice) return;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (gateChoice === "resume") scrollToBookmark();
+      else if (gateChoice === "latest") scrollToDivider();
+      else window.scrollTo({ top: 0, behavior: "auto" });
+    });
+  });
+}, [ready, gateChoice, scrollToBookmark, scrollToDivider]);
+```
+
+`scrollToBookmark` is a `useCallback` keyed on `bookmark`. As the user scrolls, the IntersectionObserver debounces a `setBookmark(id)` every ~500ms, which mutates `bookmark`, which recreates `scrollToBookmark`, which retriggers this effect — re-calling `scrollIntoView({ block: "center" })` on the current beat. At the bottom of the article this scrolls the viewport *up* from the action buttons ("jump to vote", "read from start", "back to live", floating "jump to beat N") onto whichever beat just became the bookmark. Mobile makes it more obvious because the buttons live just below the last beat.
+
+It should only run once — when the gate is dismissed.
 
 ## Change
 
-In `src/routes/index.tsx`:
+Single edit in `src/routes/s.$storyId.read.tsx`:
 
-- Add an optional `voteTarget?: boolean` prop to `Rail`.
-- When `voteTarget` is true, override `linkProps` for every card in that rail to:
-  ```ts
-  { to: "/s/$storyId", params: { storyId: s.id }, hash: "pending" }
-  ```
-  This goes to the story page's pending-decision section — the same place the reader's "jump to the latest beat" button already navigates to (see `src/routes/s.$storyId.read.tsx` line ~477, which uses `hash: "pending"`).
-- Pass `voteTarget` on the `vote now` rail only:
-  ```tsx
-  <Rail icon={<Clock className="size-3" />} label="vote now" stories={closingSoon} voteTarget />
-  ```
-- Leave `trending` and `for you` rails unchanged (they still go to the reader).
+- Replace the effect's dependency list and body so the placement runs exactly once per gate choice and does not depend on the memoized callbacks. Concretely:
+  - Inline the scroll logic (so we don't depend on `scrollToBookmark` / `scrollToDivider` identities), OR
+  - Keep the helpers but drop them from deps and leave only `[ready, gateChoice]`, with an ESLint disable comment matching the rest of the file's pattern.
+
+Preferred form (matches the style already used elsewhere in this file, e.g. the deep-link effect at lines 137–147):
+
+```ts
+useEffect(() => {
+  if (!ready || !gateChoice) return;
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      if (gateChoice === "resume") {
+        const el = bookmark ? branchRefs.current[bookmark.branchId] : null;
+        el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else if (gateChoice === "latest") {
+        dividerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else {
+        window.scrollTo({ top: 0, behavior: "auto" });
+      }
+    });
+  });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [ready, gateChoice]);
+```
+
+This keeps the existing `scrollToBookmark` / `scrollToDivider` callbacks for the other call sites (gate buttons, floating jump-to-bookmark) — only the placement effect is decoupled.
 
 ## Out of scope
 
-- No change to the reader gate, the gate copy, or the "jump to the latest beat" button — that affordance stays for users who arrive via other paths.
-- No change to `closingSoon` selection logic, the countdown pill, or rail styling.
-- No routing, server-fn, or auth changes.
+- IntersectionObserver tuning, bookmark debounce, gate UI, and the floating "jump to beat N" button stay as-is.
+- No changes to the story page, rails, or any other route.
+
+## Verification
+
+- On mobile viewport, scroll to the bottom of the reader; tapping near "jump to vote" / "read from start" / "back to live" no longer jerks the page upward.
+- Resume / start / latest gate choices still place the viewport correctly on first entry.
+- Deep-link `?beat=...` still scrolls the targeted beat into view (separate effect, untouched).

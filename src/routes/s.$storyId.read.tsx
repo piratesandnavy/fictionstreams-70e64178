@@ -185,15 +185,20 @@ function ReaderRoute() {
   // After gate dismissal, place scroll where they asked
   useEffect(() => {
     if (!ready || !gateChoice) return;
-    // wait a frame so refs exist
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        if (gateChoice === "resume") scrollToBookmark();
-        else if (gateChoice === "latest") scrollToDivider();
-        else window.scrollTo({ top: 0, behavior: "auto" });
+        if (gateChoice === "resume") {
+          const el = bookmark ? branchRefs.current[bookmark.branchId] : null;
+          el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else if (gateChoice === "latest") {
+          dividerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else {
+          window.scrollTo({ top: 0, behavior: "auto" });
+        }
       });
     });
-  }, [ready, gateChoice, scrollToBookmark, scrollToDivider]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, gateChoice]);
 
   // intersection observer: track current paragraph for bookmark + floating button visibility
   useEffect(() => {
