@@ -88,9 +88,9 @@ function CreateStoryRoute() {
   const tagsOk = tags.length >= 1;
 
   const canAdvance =
-    step === 0 ? titleOk && tagsOk : step === 1 ? beatOk : true;
+    step === 0 ? titleOk && tagsOk && beatOk : true;
 
-  const STEPS = ["the pitch", "the first beat", "cadence & launch"];
+  const STEPS = ["the pitch", "cover", "cadence & launch"];
 
   const toggleTag = (t: StoryTag) =>
     setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].slice(0, 3)));
@@ -168,54 +168,56 @@ function CreateStoryRoute() {
           ))}
         </div>
 
-        {/* live preview card */}
-        <div className="mb-8">
-          <button
-            type="button"
-            onClick={() => setCoverPickerOpen(true)}
-            className={cn(
-              "aspect-[16/5] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5 group block text-left",
-              gradient.gradient,
-            )}
-            aria-label="change cover image"
-          >
-            {coverUrl && (
-              <img
-                src={coverUrl}
-                alt=""
-                className="absolute inset-0 size-full object-cover"
-              />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent" />
-            <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 px-2 py-1 rounded-full bg-foreground/60 backdrop-blur-sm text-[10px] lowercase text-background">
-              <ImageIcon className="size-3" />
-              change cover
-            </div>
-            <div className="absolute bottom-3 left-4 right-4">
-              <h2 className="font-serif text-2xl lowercase text-background drop-shadow-sm line-clamp-2 leading-tight">
-                {title.trim().toLowerCase() || "untitled story"}
-              </h2>
-              <p className="text-[11px] text-background/85 lowercase mt-1 line-clamp-2">
-                {tagline.trim().toLowerCase() || "a line that pulls a reader in."}
-              </p>
-            </div>
-            {tags.length > 0 && (
-              <div className="absolute top-3 left-3 flex gap-1.5">
-                {tags.map((t) => (
-                  <span
-                    key={t}
-                    className="text-[9px] text-background/95 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full"
-                  >
-                    {t}
-                  </span>
-                ))}
+        {/* live preview card — only on cover step */}
+        {step === 1 && (
+          <div className="mb-8">
+            <button
+              type="button"
+              onClick={() => setCoverPickerOpen(true)}
+              className={cn(
+                "aspect-[16/5] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5 group block text-left",
+                gradient.gradient,
+              )}
+              aria-label="change cover image"
+            >
+              {coverUrl && (
+                <img
+                  src={coverUrl}
+                  alt=""
+                  className="absolute inset-0 size-full object-cover"
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent" />
+              <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 px-2 py-1 rounded-full bg-foreground/60 backdrop-blur-sm text-[10px] lowercase text-background">
+                <ImageIcon className="size-3" />
+                change cover
               </div>
-            )}
-          </button>
-          <p className="text-[10px] text-foreground/35 lowercase mt-1.5 text-center">
-            tap the cover to choose an image
-          </p>
-        </div>
+              <div className="absolute bottom-3 left-4 right-4">
+                <h2 className="font-serif text-2xl lowercase text-background drop-shadow-sm line-clamp-2 leading-tight">
+                  {title.trim().toLowerCase() || "untitled story"}
+                </h2>
+                <p className="text-[11px] text-background/85 lowercase mt-1 line-clamp-2">
+                  {tagline.trim().toLowerCase() || "a line that pulls a reader in."}
+                </p>
+              </div>
+              {tags.length > 0 && (
+                <div className="absolute top-3 left-3 flex gap-1.5">
+                  {tags.map((t) => (
+                    <span
+                      key={t}
+                      className="text-[9px] text-background/95 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </button>
+            <p className="text-[10px] text-foreground/35 lowercase mt-1.5 text-center">
+              tap the cover to choose an image
+            </p>
+          </div>
+        )}
 
         <CoverPickerDialog
           open={coverPickerOpen}
@@ -275,32 +277,8 @@ function CreateStoryRoute() {
                 })}
               </div>
             </Field>
-            <Field label="cover gradient">
-              <div className="grid grid-cols-3 gap-2">
-                {GRADIENTS.map((g) => {
-                  const active = g.id === gradientId;
-                  return (
-                    <button
-                      key={g.id}
-                      onClick={() => setGradientId(g.id)}
-                      className={cn(
-                        "aspect-[3/2] rounded-lg bg-gradient-to-br ring-1 transition-all",
-                        g.gradient,
-                        active ? "ring-foreground scale-[1.02]" : "ring-foreground/10 hover:ring-foreground/30",
-                      )}
-                      aria-label={g.label}
-                    />
-                  );
-                })}
-              </div>
-            </Field>
-          </div>
-        )}
-
-        {step === 1 && (
-          <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
             <Field
-              label="the opening beat"
+              label="the opening epoch"
               hint="280 characters. set the world. leave a door open for everyone else."
             >
               <textarea
@@ -326,10 +304,45 @@ function CreateStoryRoute() {
             <div className="p-3 rounded-xl bg-accent/5 ring-1 ring-accent/20 flex items-start gap-2.5">
               <Wand2 className="size-3.5 text-accent shrink-0 mt-0.5" />
               <p className="text-[11px] text-foreground/60 lowercase leading-snug">
-                tip: end on a question, an object, or a sound. give the next reader something to
-                grab.
+                tip: end the opening epoch on a question, an object, or a sound. give the next reader something to grab.
               </p>
             </div>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
+            <Field label="cover image" hint="tap the preview above to pick or generate.">
+              <button
+                type="button"
+                onClick={() => setCoverPickerOpen(true)}
+                className="w-full text-left p-3 rounded-xl ring-1 ring-foreground/10 hover:ring-foreground/30 transition-colors flex items-center gap-3"
+              >
+                <ImageIcon className="size-4 text-foreground/50" />
+                <span className="text-[12px] lowercase text-foreground/70">
+                  {coverUrl ? "change cover image" : "choose or generate a cover"}
+                </span>
+              </button>
+            </Field>
+            <Field label="cover gradient" hint="shown when no image is set.">
+              <div className="grid grid-cols-3 gap-2">
+                {GRADIENTS.map((g) => {
+                  const active = g.id === gradientId;
+                  return (
+                    <button
+                      key={g.id}
+                      onClick={() => setGradientId(g.id)}
+                      className={cn(
+                        "aspect-[3/2] rounded-lg bg-gradient-to-br ring-1 transition-all",
+                        g.gradient,
+                        active ? "ring-foreground scale-[1.02]" : "ring-foreground/10 hover:ring-foreground/30",
+                      )}
+                      aria-label={g.label}
+                    />
+                  );
+                })}
+              </div>
+            </Field>
           </div>
         )}
 
