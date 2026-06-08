@@ -411,8 +411,9 @@ function ReaderRoute() {
           style={{ maxWidth: `${measurePx}px` }}
         >
           <BackButton fallback={{ to: "/s/$storyId", params: { storyId: story.id } }} label="back to story" />
-          <h1 className="font-serif text-sm lowercase text-foreground/60 truncate font-normal m-0">
-            {story.title}
+          <h1 className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-foreground/60 truncate font-medium m-0">
+            <BookOpen className="size-3.5" aria-hidden />
+            read mode
           </h1>
           <span className="ml-auto text-[10px] text-foreground/40 lowercase tabular-nums">
             {inArticle
