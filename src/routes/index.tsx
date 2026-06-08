@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
 import { useBookmark } from "@/lib/use-bookmark";
+import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -227,94 +228,195 @@ function Discovery() {
       </AlertDialog>
 
 
-      <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
-        <section className="mb-8">
-          <h2 className="font-serif italic text-[40px] sm:text-[48px] leading-[1.05] tracking-tight text-foreground text-balance">
-            Build by Writing.
-            <br />
-            <span className="text-foreground/85">Earn by Voting.</span>
-          </h2>
-          <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide">
-            collaborative micro-fiction.
-          </p>
-          <p className="text-[13px] text-foreground/45 mt-1.5 lowercase">
-            stories written by everyone, 280 characters at a time.
-          </p>
-        </section>
+      <DesktopShell
+        railTopClassName="top-16"
+        left={
+          <div>
+            <RailSection label="filter">
+              <div className="flex flex-col gap-1">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setFilter(f.id)}
+                    className={cn(
+                      "text-left px-3 py-1.5 rounded-full text-[12px] lowercase ring-1 transition-colors",
+                      filter === f.id
+                        ? "bg-foreground text-background ring-foreground"
+                        : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </RailSection>
+            <RailSection label="genre">
+              <div className="flex flex-col gap-0.5">
+                {TAGS.map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setTag(t.id)}
+                    className={cn(
+                      "text-left px-2.5 py-1 rounded-full text-[11px] lowercase transition-colors",
+                      tag === t.id
+                        ? "bg-accent/15 text-foreground ring-1 ring-accent/40"
+                        : "text-foreground/45 hover:text-foreground/80",
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </RailSection>
+          </div>
+        }
+        right={
+          mounted ? (
+            <div>
+              {closingSoon.length > 0 && (
+                <RailSection label="vote now">
+                  <RailList stories={closingSoon} voteTarget />
+                </RailSection>
+              )}
+              {trending.length > 0 && (
+                <RailSection label="trending">
+                  <RailList stories={trending} />
+                </RailSection>
+              )}
+              {forYou.length > 0 && (
+                <RailSection label="for you">
+                  <RailList stories={forYou} />
+                </RailSection>
+              )}
+            </div>
+          ) : null
+        }
+        center={
+          <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
+            <section className="mb-8">
+              <h2 className="font-serif italic text-[40px] sm:text-[48px] leading-[1.05] tracking-tight text-foreground text-balance">
+                Build by Writing.
+                <br />
+                <span className="text-foreground/85">Earn by Voting.</span>
+              </h2>
+              <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide">
+                collaborative micro-fiction.
+              </p>
+              <p className="text-[13px] text-foreground/45 mt-1.5 lowercase">
+                stories written by everyone, 280 characters at a time.
+              </p>
+            </section>
 
 
-        {/* rails */}
-        {showRails && (
-          <div className="space-y-7 mb-8">
-            <Rail
-              icon={<Clock className="size-3" />}
-              label="vote now"
-              stories={closingSoon}
-              voteTarget
-            />
-            <Rail
-              icon={<Flame className="size-3" />}
-              label="trending"
-              stories={trending}
-            />
-            {forYou.length > 0 && (
-              <Rail
-                icon={<Sparkles className="size-3" />}
-                label="for you"
-                stories={forYou}
-              />
+            {/* rails (mobile/tablet only; desktop surfaces these in the right rail) */}
+            {showRails && (
+              <div className="space-y-7 mb-8 lg:hidden">
+                <Rail
+                  icon={<Clock className="size-3" />}
+                  label="vote now"
+                  stories={closingSoon}
+                  voteTarget
+                />
+                <Rail
+                  icon={<Flame className="size-3" />}
+                  label="trending"
+                  stories={trending}
+                />
+                {forYou.length > 0 && (
+                  <Rail
+                    icon={<Sparkles className="size-3" />}
+                    label="for you"
+                    stories={forYou}
+                  />
+                )}
+              </div>
             )}
-          </div>
-        )}
 
-        <div className="flex gap-1.5 mb-3 overflow-x-auto no-scrollbar -mx-1 px-1">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setFilter(f.id)}
-              className={cn(
-                "shrink-0 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
-                filter === f.id
-                  ? "bg-foreground text-background ring-foreground"
-                  : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
+            <div className="flex gap-1.5 mb-3 overflow-x-auto no-scrollbar -mx-1 px-1 lg:hidden">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => setFilter(f.id)}
+                  className={cn(
+                    "shrink-0 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                    filter === f.id
+                      ? "bg-foreground text-background ring-foreground"
+                      : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
 
-        <div className="flex gap-1.5 mb-6 overflow-x-auto no-scrollbar -mx-1 px-1">
-          {TAGS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => setTag(t.id)}
-              className={cn(
-                "shrink-0 px-2.5 py-1 rounded-full text-[10px] lowercase transition-colors",
-                tag === t.id
-                  ? "bg-accent/15 text-foreground ring-1 ring-accent/40"
-                  : "text-foreground/45 hover:text-foreground/80",
-              )}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+            <div className="flex gap-1.5 mb-6 overflow-x-auto no-scrollbar -mx-1 px-1 lg:hidden">
+              {TAGS.map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setTag(t.id)}
+                  className={cn(
+                    "shrink-0 px-2.5 py-1 rounded-full text-[10px] lowercase transition-colors",
+                    tag === t.id
+                      ? "bg-accent/15 text-foreground ring-1 ring-accent/40"
+                      : "text-foreground/45 hover:text-foreground/80",
+                  )}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
 
-        {base.length === 0 ? (
-          <div className="py-20 text-center text-[12px] text-foreground/40 lowercase">
-            {filter === "following"
-              ? "no stories from authors you back yet. open any profile to back them."
-              : "nothing here yet."}
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {base.map((s, i) => (
-              <StoryCard key={s.id} s={s} variant={(i % 3) as 0 | 1 | 2} />
-            ))}
-          </div>
-        )}
-      </main>
+            {base.length === 0 ? (
+              <div className="py-20 text-center text-[12px] text-foreground/40 lowercase">
+                {filter === "following"
+                  ? "no stories from authors you back yet. open any profile to back them."
+                  : "nothing here yet."}
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {base.map((s, i) => (
+                  <StoryCard key={s.id} s={s} variant={(i % 3) as 0 | 1 | 2} />
+                ))}
+              </div>
+            )}
+          </main>
+        }
+      />
+    </div>
+  );
+}
+
+function RailList({ stories, voteTarget }: { stories: Story[]; voteTarget?: boolean }) {
+  return (
+    <div className="space-y-2">
+      {stories.map((s) => {
+        const linkProps = voteTarget
+          ? { to: "/s/$storyId" as const, params: { storyId: s.id }, hash: "pending" as const }
+          : { to: "/s/$storyId/read" as const, params: { storyId: s.id } };
+        return (
+          <Link
+            key={s.id}
+            {...linkProps}
+            className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-foreground/[0.03] transition-colors group"
+          >
+            <div className={cn("size-10 rounded-md bg-gradient-to-br shrink-0 ring-1 ring-foreground/5 overflow-hidden", s.gradient)}>
+              <img src={s.cover} alt="" loading="lazy" className="size-full object-cover" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-serif text-[13px] lowercase leading-tight line-clamp-2 text-foreground/85 group-hover:text-foreground">
+                {s.title}
+              </p>
+              <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-foreground/45 lowercase tabular-nums">
+                {voteTarget && s.closesAt ? (
+                  <CountdownPill closesAt={s.closesAt} />
+                ) : (
+                  <span>{s.stakes} ★</span>
+                )}
+              </div>
+            </div>
+          </Link>
+        );
+      })}
     </div>
   );
 }

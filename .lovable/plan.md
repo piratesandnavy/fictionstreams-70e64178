@@ -1,45 +1,65 @@
-# Story creation, layout, formatting, and reactions
+# Desktop layout: stop wasting screen real estate
 
-## 1. /create — restructure into 3 steps
+The app is mobile-first — every route caps content at a single 480–640px column centered on the page. On desktop (≥1024px) that leaves huge empty margins. The plan keeps the existing reading column as the anchor (it's load-bearing for typography, beat pacing, intro overlay, sheets) and fills the rails with content that's already in the app but currently buried behind taps, sheets, or extra routes.
 
-`src/routes/create.tsx`. Rewrite the step model only — keep all existing logic.
+## Approach
 
-- **Step 1 — the pitch**: title, tagline, genres, and the **opening epoch** textarea (currently step 2's "the opening beat"). Validation: title+tagline+tags AND opening epoch length 10–280.
-- **Step 2 — the cover**: move the cover preview card and gradient picker here, plus the `CoverPickerDialog` trigger. Remove the cover preview from the top of step 1.
-- **Step 3 — cadence & launch**: existing cadence picker + ready-to-open summary. Add a "co-authors" section beneath cadence with a disabled input + "coming soon — invite collaborators by @handle after launch" caption (UI only, no backend).
+Introduce a single shared desktop shell — a 3-column CSS grid that activates at `lg:` (1024px+):
 
-`STEPS` becomes `["the pitch", "cover", "cadence & launch"]`. Step labels in the mini map update accordingly. Use "opening epoch" wording in the step-1 field label.
+```text
+┌──────────┬─────────────────┬──────────┐
+│  left    │  center column  │  right   │
+│  rail    │  (existing 480– │  rail    │
+│  ~280px  │  640px)         │  ~320px  │
+└──────────┴─────────────────┴──────────┘
+```
 
-## 2. Remove redundant "propose a branch" above pending
+Below `lg`, rails collapse and the page renders exactly as today — no mobile regressions.
 
-`src/routes/s.$storyId.index.tsx` lines 317–325 — delete the dashed button block. The duplicate inside the pending section (added last turn) stays.
+The shell lives in a new `src/components/fs/DesktopShell.tsx` that takes `left`, `center`, `right` slots. Each route opts in by wrapping its current `<main>` in the shell and passing rail content. The center slot keeps its existing `max-w-[…] mx-auto` so the reading measure never changes.
 
-## 3. "Beat" → "epoch" only for the opening one
+## Per-route rails
 
-Only rename the user-facing label of the **first/opening** beat. Touch points:
+**/ (discovery — `src/routes/index.tsx`)**
+- Left rail: persistent genre filter chips + "your backed authors" list (currently only reachable via profile). Sticky.
+- Right rail: live leaderboard preview (top 5 from `Leaderboard.tsx`) + "rounds closing soon" (countdown list across all stories) — both already computed, just surfaced.
 
-- `src/routes/create.tsx` — field label "the opening beat" → "the opening epoch", hint copy, tip copy.
-- No other "beat" copy changes. Database column names, types, and existing UI labels ("beats", "1 backer", etc.) stay.
+**/s/$storyId (story — `src/routes/s.$storyId.index.tsx`)**
+- Left rail: season switcher expanded as a vertical timeline (today it's a dropdown in `TopBar`) + story metadata (genre, cadence, contributors count).
+- Right rail: `ContributorsRail`, `YourPosition`, and a condensed "pending branches at a glance" mini-list. These components exist; today they stack inline in the single column.
 
-## 4. Markdown bold rendering for branch text
+**/s/$storyId/read (reader — `src/routes/s.$storyId.read.tsx`)**
+- Left rail: chapter/season jump list + `ReaderProgress` pinned.
+- Right rail: `ReaderSettings` panel pinned open (today it's a sheet) + author card for the currently-revealed beat.
 
-`**ATTIC?!**` currently renders literally. The `parseInline` helper in `src/components/fs/ComposerDialog.tsx` (lines 15–35) already handles `**bold**` / `*italic*` / `_italic_`.
+**/u/$handle (profile)**
+- Left rail: `Sigil` + follow stats sticky.
+- Right rail: `Conviction` / `Estate` / `Voice` panels side-by-side instead of stacked.
 
-- Extract that helper into `src/lib/inline-md.tsx` as `renderInline(text: string): ReactNode`.
-- Update `ComposerDialog.tsx` to import from the new module.
-- Use `renderInline(proposal.text)` in `src/components/fs/PendingProposal.tsx` line 104.
-- Use `renderInline(branch.text)` in `src/components/fs/CanonicalBranch.tsx` line 64 (this preserves the existing snippet logic at line 21 — snippet stays plain-string for length math, full text renders via `renderInline`).
-- Read mode (`s.$storyId.read.tsx` line ~560 uses `<BeatText>` for highlight overlay): leave as-is; highlight segmentation depends on offsets matching plain text. Bold inside read-mode beats is out of scope (the screenshot issue is the pending card).
+**/search**
+- Left rail: filter facets (genre, status, cadence).
+- Right rail: trending searches / recent.
 
-## 5. Reactions per beat in read mode
+**/create**
+- Left rail: vertical step map (replaces the top step pills on desktop).
+- Right rail: live cover + ready-to-open summary always visible while editing steps 1 and 3.
 
-`src/routes/s.$storyId.read.tsx` already reveals "— author, N ★" when a beat is tapped (line 576–580). Append the existing `<BranchReactions />` component (`src/components/fs/BranchReactions.tsx`) inline beneath that reveal so taps surface chills / gasp / perfect / dark with counts.
+## What stays untouched
 
-- Render as a new line: `revealed === b.id && <span className="block mt-1.5"><BranchReactions /></span>`.
-- Keep current state — guests can tap (component uses local state). No backend wiring this turn; reactions are ephemeral like the existing `BranchReactions` on alternates.
+- `TopBar`, sheets (`AuthorSheet`, `WalletDrawer`, `SignInDialog`), `IntroOverlay`, `KeymapOverlay` — these are overlays and don't need desktop reshuffling.
+- The center column's max-width and typography. Reading measure is sacred.
+- Mobile (<1024px) renders identically to today.
+
+## Rollout order
+
+1. Build `DesktopShell` + apply to `/` (discovery) as the proof.
+2. Apply to `/s/$storyId` (story page — highest-value real estate).
+3. Reader, profile, search, create in subsequent passes.
 
 ## Out of scope
-- Persisting per-beat reactions to the database.
-- Co-author backend (tables, invites, notifications).
-- Bold/italic inside the read-mode reader with highlight overlay.
-- Renaming "beat" anywhere besides the opening-epoch field in /create.
+
+- Desktop-only features (multi-pane reader, hover previews, drag-to-stake). Pure layout reuse first.
+- Changing component internals beyond what's needed to render in a rail (e.g. removing a sticky bottom bar in favor of inline).
+- Tablet (768–1023px) — keeps mobile layout for now; rails activate only at `lg:`.
+
+Want me to start with discovery + story page, or roll it out everywhere in one pass?
