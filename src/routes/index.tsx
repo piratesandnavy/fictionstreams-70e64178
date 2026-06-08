@@ -309,8 +309,8 @@ function Discovery() {
           </div>
         ) : (
           <div className="space-y-6">
-            {base.map((s) => (
-              <StoryCard key={s.id} s={s} />
+            {base.map((s, i) => (
+              <StoryCard key={s.id} s={s} variant={(i % 3) as 0 | 1 | 2} />
             ))}
           </div>
         )}
@@ -319,7 +319,7 @@ function Discovery() {
   );
 }
 
-function StoryCard({ s }: { s: Story }) {
+function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
   const canonical = s.canonical ?? [];
   const hasCanonical = canonical.length > 0;
   const isUpcoming = s.status === "upcoming";
@@ -332,6 +332,9 @@ function StoryCard({ s }: { s: Story }) {
   const linkProps = readerTarget
     ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
     : { to: "/s/$storyId" as const, params: { storyId: s.id } };
+
+  const beatNum = canonical.length;
+  const beatNumPadded = String(beatNum).padStart(2, "0");
 
   return (
     <Link {...linkProps} className="block group">
@@ -366,10 +369,13 @@ function StoryCard({ s }: { s: Story }) {
             {bookmarkIdx + 1}/{canonical.length}
           </div>
         )}
-        <div className="absolute bottom-3 left-3 right-3 space-y-2">
+        <div className="absolute bottom-3 left-3 right-3 space-y-1.5">
           <h3 className="font-serif text-[22px] leading-[1.05] lowercase text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
             {s.title}
           </h3>
+          <p className="text-[11px] text-background/75 lowercase line-clamp-1 drop-shadow-sm">
+            {s.tagline}
+          </p>
           <div className="flex items-center gap-2 text-[10px] text-background/80 lowercase tabular-nums flex-wrap">
             <span>{s.contributors} authors</span>
             <span>·</span>
@@ -390,13 +396,49 @@ function StoryCard({ s }: { s: Story }) {
           </div>
         </div>
       </div>
-      <p className="text-[12px] text-foreground/55 lowercase">{s.tagline}</p>
-      <p className="font-serif text-sm text-foreground/60 italic leading-snug mt-2 line-clamp-2">
-        "{s.currentBeat}"
-      </p>
+
+      {/* last beat — three variants */}
+      {variant === 0 && (
+        <div className="border-l border-foreground/15 pl-3 mt-1">
+          <div className="text-[9px] tracking-widest uppercase text-foreground/40 mb-1">
+            latest beat
+          </div>
+          <p className="font-serif italic text-[13px] text-foreground/70 leading-snug line-clamp-2">
+            “{s.currentBeat}”
+          </p>
+        </div>
+      )}
+
+      {variant === 1 && (
+        <div className="mt-1 rounded-2xl rounded-tl-sm bg-foreground/[0.04] ring-1 ring-foreground/10 px-3 py-2">
+          <p className="font-serif italic text-[13px] text-foreground/75 leading-snug line-clamp-2">
+            “{s.currentBeat}”
+          </p>
+          {beatNum > 0 && (
+            <div className="text-[10px] text-foreground/40 lowercase mt-1 tabular-nums">
+              beat {beatNum}
+            </div>
+          )}
+        </div>
+      )}
+
+      {variant === 2 && (
+        <div className="mt-1 border-y border-foreground/10 py-2 flex gap-2 items-baseline">
+          {beatNum > 0 && (
+            <span className="font-mono text-[9px] tracking-wider text-foreground/35 shrink-0">
+              BEAT {beatNumPadded} /
+            </span>
+          )}
+          <p className="font-serif italic text-[13px] text-foreground/75 leading-snug line-clamp-2">
+            “{s.currentBeat}”
+            <span className="inline-block w-[1px] h-[0.9em] bg-foreground/40 ml-0.5 align-middle animate-pulse" />
+          </p>
+        </div>
+      )}
     </Link>
   );
 }
+
 
 function isUrgent(closesAt?: string): boolean {
   if (!closesAt) return false;
