@@ -373,6 +373,19 @@ function CreateStoryRoute() {
               </div>
             </Field>
 
+            <Field label="co-authors" hint="invite collaborators by @handle.">
+              <div className="p-3 rounded-xl ring-1 ring-dashed ring-foreground/15 bg-foreground/[0.02] space-y-1.5">
+                <input
+                  disabled
+                  placeholder="@handle, @handle …"
+                  className="w-full bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 cursor-not-allowed"
+                />
+                <p className="text-[10px] text-foreground/35 lowercase">
+                  coming soon — invite collaborators by @handle after launch.
+                </p>
+              </div>
+            </Field>
+
             <div className="p-4 rounded-2xl ring-1 ring-foreground/10 bg-foreground/[0.02] space-y-2">
               <div className="text-[10px] tracking-widest uppercase text-foreground/35">
                 ready to open
