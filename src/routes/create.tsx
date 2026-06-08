@@ -9,7 +9,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { createStoryFn } from "@/lib/story.functions";
 import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
+import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { toast } from "sonner";
+
 
 export const Route = createFileRoute("/create")({
   head: () => ({
