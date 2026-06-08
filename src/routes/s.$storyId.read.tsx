@@ -15,6 +15,7 @@ import { ReaderProgress, readerCounterLabel } from "@/components/fs/ReaderProgre
 import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionBar";
 import type { Highlight } from "@/lib/reader.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
+import { BranchReactions } from "@/components/fs/BranchReactions";
 
 const storyQueryOptions = (id: string) =>
   queryOptions({
