@@ -27,6 +27,7 @@ export function IntroOverlay() {
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [demoChoice, setDemoChoice] = useState<string | null>(null);
+  const [handleReady, setHandleReady] = useState(false);
 
   // Auto-open on first visit only
   useEffect(() => {
@@ -77,9 +78,9 @@ export function IntroOverlay() {
   };
   const back = () => setStep((s) => Math.max(0, s - 1));
 
-  // Gates: step 3 needs a stake demo pick · step 5 needs a valid handle · step 6 needs a story.
+  // Gates: step 3 needs a stake demo pick · step 5 needs a valid handle (or signed-in user) · step 6 needs a story.
   const canAdvance =
-    step === 3 ? !!demoChoice : step === 5 ? !!user : step === 6 ? !!picked : true;
+    step === 3 ? !!demoChoice : step === 5 ? handleReady || !!user : step === 6 ? !!picked : true;
 
   const nextLabel =
     step === 1
@@ -93,7 +94,7 @@ export function IntroOverlay() {
           : step === 4
             ? "next"
             : step === 5
-              ? user
+              ? handleReady || user
                 ? "this is me"
                 : "pick a handle"
               : step === 6
@@ -226,7 +227,7 @@ export function IntroOverlay() {
           {step === 2 && <StepLoop />}
           {step === 3 && <StepStake demoChoice={demoChoice} onPick={setDemoChoice} />}
           {step === 4 && <StepWallet />}
-          {step === 5 && <StepHandle />}
+          {step === 5 && <StepHandle onReadyChange={setHandleReady} />}
           {step === 6 && <StepPick picked={picked} onPick={setPicked} />}
           {step === 7 && (
             <Payoff
