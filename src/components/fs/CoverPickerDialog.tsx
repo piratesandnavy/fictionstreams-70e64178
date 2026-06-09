@@ -88,7 +88,13 @@ export function CoverPickerDialog({
     if (!preview?.isFinal || saving) return;
     setSaving(true);
     try {
-      const { url } = await uploadCover({ data: { b64: preview.b64 } });
+      // Resize to display size (768x1024, 3:4) and re-encode as WebP — cuts
+      // stored file size ~10x vs the raw model PNG. Covers never render larger
+      // than ~480px wide so this is visually lossless in-app.
+      const optimized = await optimizeForUpload(preview.dataUrl);
+      const { url } = await uploadCover({
+        data: { b64: optimized.b64, contentType: optimized.contentType },
+      });
       onPick(url);
       setPreview(null);
       onOpenChange(false);
