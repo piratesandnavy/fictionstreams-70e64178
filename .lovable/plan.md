@@ -1,27 +1,61 @@
-## Problem
+## 1. Faster, lighter AI covers
 
-On the reader gate (`src/routes/s.$storyId.read.tsx`, ~lines 442–448), the cover image and title overlap badly:
+**Switch the model.** In `src/routes/api/generate-cover.ts`, replace `openai/gpt-image-2` (slow, expensive, large PNGs) with `google/gemini-3.1-flash-image-preview` — "Nano Banana 2". Same SSE shape (Gateway normalizes events), but ~5–10× faster and noticeably cheaper. Rewrite the body for Gemini:
 
-- The title `<h1>` uses the default foreground color (near-black on the cream theme) and sits directly on top of a dark, busy illustration. Letters disappear into the artwork.
-- The scrim is `bg-gradient-to-t from-background via-background/40 to-background/10` — too weak at the top, so there's no protected band behind the title.
-- The title is anchored bottom-left over the image, so it competes with the focal subjects (faces, lodge) instead of having its own zone.
+- Use `messages: [{ role: "user", content: prompt }]` + `modalities: ["image", "text"]`.
+- Remove `prompt`, `quality`, `size`, `n`, `partial_images` (Gemini doesn't accept them; partials arrive naturally).
+- Keep `stream: true` so previews still render progressively.
 
-## Fix
+Keep the existing manga/anime prompt almost as-is — Gemini honors it. Add one line asking for a 3:4 portrait composition (since we can't pass `size`).
 
-Stop overlaying the title on the image. Give it a dedicated, legible zone underneath the cover, keeping the cover purely visual — same approach as `StoryHeader.tsx`, which already does this correctly elsewhere in the app.
+**Shrink the upload.** Right now `CoverPickerDialog` ships the raw model PNG (often 1024×1536, ~1–2 MB base64-encoded) to `uploadGeneratedCover`. Add a client-side step before upload:
 
-Concretely, in the gate block:
+1. Decode the final-frame data URL into an `Image`.
+2. Draw it onto an offscreen canvas at **768×1024** (cover display never needs more — covers render at ≤480 px wide).
+3. Export via `canvas.toBlob(..., "image/webp", 0.82)`.
+4. Convert blob → base64 and send to `uploadGeneratedCover`.
 
-1. Remove the absolute-positioned title/tagline overlay (lines 445–448) and remove the heavy scrim (line 444). Keep a very light bottom-only gradient on the image only if needed for the meta chip.
-2. Move `<h1>` + tagline into the card body, above the meta row (line 451):
-   - `h1`: `font-serif text-3xl lowercase leading-tight text-foreground` in a `px-5 pt-4` block.
-   - tagline: `text-[13px] text-foreground/60 lowercase mt-1`.
-3. Reduce the cover aspect from `16/10` to `16/9` so the image breathes and the card feels intentional rather than cropped.
+This cuts stored file size by roughly 8–12× vs. the original PNG and the visible cover quality is identical at the sizes we actually display.
 
-Result: title is full-contrast cream-on-black text in its own band, cover image is fully visible and uncropped by typography, and the card reads as cover → title → meta → actions — same hierarchy as the story page.
+**Accept WebP server-side.** In `src/lib/cover.functions.ts`:
+- Add an optional `contentType` field to the input (`"image/webp" | "image/png"`, default `"image/png"` for backward compat).
+- Pick the file extension (`.webp` / `.png`) from it and pass to the storage upload.
 
-## Out of scope
+No change to the public bucket; existing PNGs keep working.
 
-- Other surfaces (`StoryHeader`, discovery cards) — they already separate title from cover.
-- Typography scale, font choice, lowercase styling — unchanged.
-- The gate's action buttons and meta row.
+**Out of scope:** sharp/server-side re-encoding (not available in the Worker runtime), and changing the AI Gateway model catalog for other features.
+
+## 2. Duplicate "silk road" story
+
+Two rows from the same author, created 0.7 s apart — classic double-submit:
+
+| id | branches | seasons | stakes | follows |
+|---|---|---|---|---|
+| `the-silk-road` (keep) | 2 | — | 0 | 0 |
+| `the-silk-road-10yb` (delete) | 1 | 1 | 0 | 0 |
+
+Run a migration that deletes the duplicate plus its dependents:
+
+```sql
+DELETE FROM branches WHERE story_id = 'the-silk-road-10yb';
+DELETE FROM seasons  WHERE story_id = 'the-silk-road-10yb';
+DELETE FROM stories  WHERE id       = 'the-silk-road-10yb';
+```
+
+(No stakes, follows, bookmarks, or highlights point at it, so nothing else to clean up.)
+
+**Prevent recurrence — light touch.** The `create` form route already derives the id from the slug; the `-10yb` suffix means an existing-id fallback ran twice. I'll add a simple submit-lock in `src/routes/create.tsx` (disable the submit button + ignore re-entry while the create server fn is in flight) so a double-click can't create two stories under different ids.
+
+## Technical notes
+
+- Gemini image streaming uses the same `image_generation.partial_image` / `image_generation.completed` events post-Gateway, so `src/lib/streamImage.ts` and the `CoverPickerDialog` parser need **no** changes.
+- The 12 MB base64 cap in `uploadGeneratedCover` stays — WebPs will be well under 200 KB.
+- No new dependencies.
+
+## Files touched
+
+- `src/routes/api/generate-cover.ts` — model + body swap.
+- `src/components/fs/CoverPickerDialog.tsx` — canvas resize + WebP encode before upload.
+- `src/lib/cover.functions.ts` — accept `contentType`, store `.webp`.
+- `src/routes/create.tsx` — submit-lock on the create handler.
+- One migration to delete the duplicate story rows.

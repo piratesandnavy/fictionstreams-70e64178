@@ -13,7 +13,7 @@ function buildPrompt({ title, tagline, openingBeat, description }: Body) {
   const beat = (openingBeat || "").trim().slice(0, 240);
   const desc = (description || "").trim().slice(0, 240);
   return [
-    `A manga and anime style book cover illustration, 3:4 portrait composition.`,
+    `A manga and anime style book cover illustration. Strict 3:4 portrait composition (taller than wide), suitable for a digital book cover thumbnail.`,
     `Story title: "${t}".`,
     tl ? `Tagline: ${tl}.` : "",
     beat ? `Opening scene cue: ${beat}` : "",
@@ -43,6 +43,9 @@ export const Route = createFileRoute("/api/generate-cover")({
 
         const prompt = buildPrompt(body);
 
+        // Gemini "Nano Banana 2" — fast, cheap, native streaming partials.
+        // Uses the OpenRouter chat-completions image shape; Gateway normalizes
+        // SSE events into image_generation.partial_image / completed.
         const upstream = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
           method: "POST",
           headers: {
@@ -50,13 +53,10 @@ export const Route = createFileRoute("/api/generate-cover")({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            model: "openai/gpt-image-2",
-            prompt,
-            quality: "low",
-            size: "1024x1536",
-            n: 1,
+            model: "google/gemini-3.1-flash-image-preview",
+            messages: [{ role: "user", content: prompt }],
+            modalities: ["image", "text"],
             stream: true,
-            partial_images: 2,
           }),
         });
 

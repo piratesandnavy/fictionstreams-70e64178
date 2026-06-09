@@ -519,10 +519,16 @@ function CreateStoryRoute() {
           ) : (
             <button
               onClick={launch}
-              className="px-5 py-2.5 rounded-full bg-accent text-background text-[12px] lowercase font-medium hover:opacity-90 transition-opacity inline-flex items-center gap-1.5"
+              disabled={createMut.isPending}
+              className={cn(
+                "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-opacity inline-flex items-center gap-1.5",
+                createMut.isPending
+                  ? "bg-accent/60 text-background cursor-wait"
+                  : "bg-accent text-background hover:opacity-90",
+              )}
             >
               <Sparkles className="size-3.5" />
-              open the season
+              {createMut.isPending ? "opening…" : "open the season"}
             </button>
           )}
         </div>
