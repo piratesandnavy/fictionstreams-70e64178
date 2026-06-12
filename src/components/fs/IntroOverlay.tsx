@@ -41,6 +41,11 @@ export function IntroOverlay() {
     setSubmitting(false);
   }, [introOpen]);
 
+  // Auto-advance to payoff once the story is created.
+  useEffect(() => {
+    if (created && step === 4) setStep(5);
+  }, [created, step]);
+
   if (!introOpen) return null;
 
   const dismiss = () => {
@@ -57,11 +62,6 @@ export function IntroOverlay() {
     dismiss();
     navigate({ to: "/s/$storyId", params: { storyId: id } });
   };
-
-  // Auto-advance to payoff once the story is created.
-  useEffect(() => {
-    if (created && step === 4) setStep(5);
-  }, [created, step]);
 
   // Gates:
   //  step 2 (stake) needs a demo pick
