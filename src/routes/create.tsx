@@ -230,7 +230,7 @@ function CreateStoryRoute() {
       </header>
 
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
-      <main className="max-w-[520px] mx-auto px-6 pt-4 pb-32">
+      <main className="max-w-[520px] mx-auto px-6 pt-4 pb-40">
         {/* mini map — mobile only (left rail on desktop) */}
         <div className="flex items-center gap-2 mb-8 lg:hidden">
           {STEPS.map((label, i) => (
@@ -343,6 +343,36 @@ function CreateStoryRoute() {
                 {tagline.length}/140
               </div>
             </Field>
+            <Field
+              label="the opening epoch"
+              hint="280 characters. set the world. leave a door open for everyone else."
+            >
+              <textarea
+                value={openingBeat}
+                onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
+                placeholder="the static on the radio didn't sound like noise anymore. it sounded like someone trying to remember a name."
+                rows={5}
+                className="w-full bg-[#f4ede0]/60 outline-none font-serif italic text-[15px] leading-snug placeholder:text-foreground/35 rounded-xl p-5 ring-1 ring-foreground/15 focus:ring-foreground/50 transition-colors resize-none"
+              />
+              <div
+                className={cn(
+                  "text-[10px] tabular-nums text-right",
+                  beatLen > 280
+                    ? "text-rose-500"
+                    : beatLen > 240
+                      ? "text-amber-500"
+                      : "text-foreground/35",
+                )}
+              >
+                {beatLen} / 280
+              </div>
+              <div className="flex items-start gap-2 pt-1">
+                <Wand2 className="size-3 text-foreground/40 shrink-0 mt-[3px]" />
+                <p className="text-[11px] font-serif italic text-foreground/45 lowercase leading-snug">
+                  tip: end the opening epoch on a question, an object, or a sound. give the next reader something to grab.
+                </p>
+              </div>
+            </Field>
             <Field label="genre · pick up to 3" hint={tagsOk ? " " : "pick at least one."}>
               <div className="flex flex-wrap gap-1.5">
                 {ALL_TAGS.map((t) => {
@@ -364,36 +394,7 @@ function CreateStoryRoute() {
                 })}
               </div>
             </Field>
-            <Field
-              label="the opening epoch"
-              hint="280 characters. set the world. leave a door open for everyone else."
-            >
-              <textarea
-                value={openingBeat}
-                onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
-                placeholder="the static on the radio didn't sound like noise anymore. it sounded like someone trying to remember a name."
-                rows={5}
-                className="w-full bg-foreground/[0.02] outline-none font-serif italic text-[15px] leading-snug placeholder:text-foreground/25 rounded-xl p-4 ring-1 ring-foreground/10 focus:ring-foreground/40 transition-colors resize-none"
-              />
-              <div
-                className={cn(
-                  "text-[10px] tabular-nums text-right",
-                  beatLen > 280
-                    ? "text-rose-500"
-                    : beatLen > 240
-                      ? "text-amber-500"
-                      : "text-foreground/35",
-                )}
-              >
-                {beatLen} / 280
-              </div>
-            </Field>
-            <div className="p-3 rounded-xl bg-accent/5 ring-1 ring-accent/20 flex items-start gap-2.5">
-              <Wand2 className="size-3.5 text-accent shrink-0 mt-0.5" />
-              <p className="text-[11px] text-foreground/60 lowercase leading-snug">
-                tip: end the opening epoch on a question, an object, or a sound. give the next reader something to grab.
-              </p>
-            </div>
+
           </div>
         )}
 
@@ -496,7 +497,7 @@ function CreateStoryRoute() {
 
       {/* sticky bottom action bar */}
       <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5 z-30">
-        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center justify-between gap-3">
+        <div className="max-w-[520px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-between gap-3">
           <button
             onClick={() => (step === 0 ? navigate({ to: "/" }) : setStep((s) => s - 1))}
             className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
