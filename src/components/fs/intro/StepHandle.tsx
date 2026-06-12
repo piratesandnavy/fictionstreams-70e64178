@@ -1,4 +1,4 @@
-import { UserCircle2, Shuffle } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "../FsUiContext";
@@ -19,7 +19,6 @@ const SUGGEST = [
   "petalcode",
   "junewatch",
   "orrin",
-  "0xlyra",
   "longsignal",
 ];
 
@@ -32,6 +31,7 @@ export function StepHandle({ onReadyChange }: { onReadyChange?: (ready: boolean)
   const [handle, setHandle] = useState(() => user?.handle?.replace(/^@/, "") ?? "");
   const [hue, setHue] = useState(() => user?.hue ?? HUES[2]);
   const [suggestion] = useState(() => randHandle());
+  const [balance, setBalance] = useState(0);
 
   const clean = useMemo(() => handle.trim().replace(/^@/, "").toLowerCase(), [handle]);
   const valid = clean.length >= 2 && /^[a-z0-9_]+$/.test(clean);
@@ -40,42 +40,52 @@ export function StepHandle({ onReadyChange }: { onReadyChange?: (ready: boolean)
     onReadyChange?.(valid);
   }, [valid, onReadyChange]);
 
-  // Auto-persist on every valid change so the chrome "next" button gates correctly.
-  // (Sign-in is cheap; no network in this prototype.)
+  // Tick the ★ balance once on mount — wallet & handle live on the same page now.
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const target = 1240;
+    const dur = 900;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - start) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setBalance(Math.round(target * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   const persist = (h: string, c: string) => {
     if (h.length >= 2 && /^[a-z0-9_]+$/.test(h)) signIn(`@${h}`, c);
   };
 
   return (
-    <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-500">
-      <div className="inline-flex items-center gap-1.5 text-[10px] tracking-widest text-accent lowercase">
-        <UserCircle2 className="size-3" /> step 05 · claim your handle
+    <div className="space-y-6 animate-in fade-in duration-300">
+      <div className="text-[10px] tracking-[0.3em] uppercase text-ink/45">
+        No. 03 &mdash; Your Wallet &amp; Handle
       </div>
-      <h2 className="font-serif text-[28px] leading-[1.15] lowercase text-pretty">
-        readers know you by your handle.
+      <h2 className="font-serif text-[36px] leading-[1.08] text-ink text-balance">
+        A name to sign with. A purse to spend from.
       </h2>
-      <p className="text-[13px] text-foreground/55 lowercase leading-relaxed">
-        no email yet. no password. pick something lowercase you'd be happy to see
-        next to a beat that becomes canon.
+      <p className="font-serif italic text-[16px] leading-snug text-ink/65">
+        Lowercase, two or more letters. Your wallet is loaded — five <span>★</span> daily, more when a line you backed becomes canon.
       </p>
 
-      {/* preview */}
-      <div className="p-4 rounded-2xl ring-1 ring-foreground/10 bg-gradient-to-br from-accent/5 via-foreground/[0.02] to-transparent flex items-center gap-3">
-        <div className={cn("size-12 rounded-full outline-1 -outline-offset-1 outline-black/5 shrink-0", hue)} />
-        <div className="min-w-0 flex-1">
-          <div className="font-serif text-xl lowercase truncate">
-            @{clean || "you"}
-          </div>
-          <div className="text-[10px] text-foreground/40 lowercase">
-            {valid ? "looks good" : "2+ letters · a–z, 0–9, _ only"}
-          </div>
-        </div>
+      {/* Receipt-style balance */}
+      <div className="border-y-2 border-ink py-3 flex items-baseline justify-between">
+        <span className="text-[10px] tracking-[0.3em] uppercase text-ink/55">
+          opening balance
+        </span>
+        <span className="font-serif text-3xl text-ink tabular-nums">
+          {balance.toLocaleString()} <span className="text-ink/60">★</span>
+        </span>
       </div>
 
-      {/* input */}
-      <div>
-        <div className="flex items-center gap-2 px-3 py-2.5 rounded-xl ring-1 ring-foreground/10 focus-within:ring-foreground/40 transition-colors bg-foreground/[0.02]">
-          <span className="text-foreground/40 text-sm">@</span>
+      {/* Handle input — editorial, underlined */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 border-b border-ink/30 focus-within:border-ink pb-1.5">
+          <span className="font-serif text-ink/40 text-xl">@</span>
           <input
             value={handle}
             onChange={(e) => {
@@ -87,7 +97,7 @@ export function StepHandle({ onReadyChange }: { onReadyChange?: (ready: boolean)
             autoComplete="off"
             spellCheck={false}
             maxLength={20}
-            className="flex-1 bg-transparent outline-none text-sm lowercase placeholder:text-foreground/30"
+            className="flex-1 bg-transparent outline-none font-serif text-xl text-ink lowercase placeholder:text-ink/25"
           />
           <button
             type="button"
@@ -96,19 +106,20 @@ export function StepHandle({ onReadyChange }: { onReadyChange?: (ready: boolean)
               setHandle(s);
               persist(s, hue);
             }}
-            className="text-[10px] text-foreground/40 hover:text-foreground/80 lowercase inline-flex items-center gap-1"
+            className="text-[10px] text-ink/45 hover:text-ink/80 lowercase inline-flex items-center gap-1 italic"
           >
             <Shuffle className="size-3" />
             random
           </button>
         </div>
+        <p className="text-[11px] text-ink/45 italic">
+          {valid ? "looks good." : "two or more letters · a–z, 0–9, underscore."}
+        </p>
       </div>
 
-      {/* hue picker */}
-      <div>
-        <div className="text-[10px] tracking-widest text-foreground/35 uppercase mb-2">
-          your color
-        </div>
+      {/* Color picker — small, marginal */}
+      <div className="flex items-center gap-3">
+        <span className="text-[10px] tracking-[0.25em] uppercase text-ink/45">color</span>
         <div className="flex items-center gap-2">
           {HUES.map((h) => (
             <button
@@ -119,9 +130,9 @@ export function StepHandle({ onReadyChange }: { onReadyChange?: (ready: boolean)
               }}
               aria-label={`hue ${h}`}
               className={cn(
-                "size-7 rounded-full outline-1 -outline-offset-1 outline-black/5 transition-transform",
+                "size-5 rounded-full outline-1 -outline-offset-1 outline-ink/20 transition-transform",
                 h,
-                hue === h ? "ring-2 ring-foreground scale-110" : "hover:scale-105",
+                hue === h ? "ring-2 ring-ink scale-110" : "hover:scale-105",
               )}
             />
           ))}

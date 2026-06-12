@@ -1,72 +1,65 @@
-import { PenLine, Coins, Crown } from "lucide-react";
-import { cn } from "@/lib/utils";
-
-const stages = [
-  {
-    icon: PenLine,
-    label: "propose",
-    time: "24h",
-    desc: "anyone writes a candidate next beat. up to 280 chars.",
-  },
-  {
-    icon: Coins,
-    label: "stake",
-    time: "12h",
-    desc: "readers stake ★ on the beat they believe should be canon.",
-  },
-  {
-    icon: Crown,
-    label: "canonize",
-    time: "instant",
-    desc: "highest-staked beat becomes canon. winners earn ★.",
-  },
-];
-
 export function StepLoop() {
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
-      <div className="inline-flex items-center gap-1.5 text-[10px] tracking-widest text-accent lowercase">
-        <Coins className="size-3" /> step 02 · how a round works
+    <div className="space-y-7 animate-in fade-in duration-300">
+      <div className="text-[10px] tracking-[0.3em] uppercase text-ink/45">
+        No. 01 &mdash; The Loop
       </div>
-      <h2 className="font-serif text-[28px] leading-[1.15] lowercase text-pretty">
-        each line of canon is decided in a round.
+      <h2 className="font-serif text-[36px] leading-[1.08] text-ink text-balance">
+        Each line of canon is voted in.
       </h2>
-      <p className="text-[13px] text-foreground/55 lowercase leading-relaxed">
-        three phases. about 36 hours. then it repeats, forever, until the story ends.
+      <p className="font-serif italic text-[16px] leading-snug text-ink/65">
+        Three phases. About thirty-six hours. Then it repeats — forever, until the story ends.
       </p>
 
-      <ol className="space-y-2 mt-2">
-        {stages.map((s, i) => (
-          <li
-            key={s.label}
-            className={cn(
-              "relative p-3 rounded-xl ring-1 ring-foreground/10 bg-foreground/[0.02] flex gap-3 items-start",
-              "animate-in fade-in slide-in-from-bottom-2 duration-500 fill-mode-both",
-              i === 0 && "delay-100",
-              i === 1 && "delay-300",
-              i === 2 && "delay-500",
-            )}
-          >
-            <div className="size-8 rounded-lg bg-accent/10 ring-1 ring-accent/20 flex items-center justify-center shrink-0">
-              <s.icon className="size-4 text-accent" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline gap-2">
-                <span className="font-serif text-base lowercase">{s.label}</span>
-                <span className="text-[10px] text-foreground/40 lowercase tabular-nums">
-                  {s.time}
-                </span>
-              </div>
-              <p className="text-[11.5px] text-foreground/55 lowercase leading-snug mt-0.5">
-                {s.desc}
-              </p>
-            </div>
-            {i < stages.length - 1 && (
-              <div className="absolute -bottom-1 left-[26px] w-px h-2 bg-foreground/15" />
-            )}
-          </li>
-        ))}
-      </ol>
+      {/* Three-vignette spot illustration */}
+      <div className="grid grid-cols-3 gap-3 pt-2">
+        <Vignette label="propose" caption="24h">
+          <path d="M16 50 Q 32 30 56 30" />
+          <path d="M56 30 Q 50 26 48 22" />
+          <path d="M56 30 Q 50 34 48 38" />
+          <path d="M14 56 L 30 56 M 14 62 L 26 62" strokeWidth="0.6" />
+        </Vignette>
+        <Vignette label="stake" caption="12h">
+          <circle cx="36" cy="36" r="14" />
+          <path d="M30 36 L 36 26 L 42 36 L 36 46 Z" />
+          <path d="M22 60 L 50 60" strokeWidth="0.6" />
+        </Vignette>
+        <Vignette label="canon" caption="instant">
+          <path d="M20 46 L 30 30 L 36 38 L 44 22 L 52 46 Z" />
+          <path d="M20 52 L 52 52" />
+          <circle cx="44" cy="22" r="1.5" fill="currentColor" />
+        </Vignette>
+      </div>
+
+      <p className="font-serif text-[14px] leading-relaxed text-ink/75 pt-1">
+        Anyone writes a candidate next beat. Readers stake <span className="tracking-tight">★</span> on the one they believe should be canon. The highest-staked beat is canonized — and winners earn their share of the pool.
+      </p>
     </div>
+  );
+}
+
+function Vignette({
+  label,
+  caption,
+  children,
+}: {
+  label: string;
+  caption: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <figure className="flex flex-col items-center text-center">
+      <div className="w-full aspect-square border border-ink/15 p-3 bg-paper-tint">
+        <svg viewBox="0 0 72 72" className="w-full h-full text-ink" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          {children}
+        </svg>
+      </div>
+      <figcaption className="mt-2 font-serif italic text-[12px] text-ink/75">
+        {label}
+      </figcaption>
+      <span className="text-[9px] tracking-[0.2em] uppercase text-ink/35 tabular-nums">
+        {caption}
+      </span>
+    </figure>
   );
 }
