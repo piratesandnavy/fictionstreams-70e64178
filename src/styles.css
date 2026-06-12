@@ -51,6 +51,10 @@
   --color-ring-offset-background: var(--background);
   --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* Editorial onboarding tokens — fixed cream paper + ink, theme-independent. */
+  --color-paper: #f5f1e8;
+  --color-paper-tint: #ece6d6;
+  --color-ink: #1a1a17;
 }
 
 
