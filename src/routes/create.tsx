@@ -230,7 +230,7 @@ function CreateStoryRoute() {
       </header>
 
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
-      <main className="max-w-[520px] mx-auto px-6 pt-4 pb-32">
+      <main className="max-w-[520px] mx-auto px-6 pt-4 pb-40">
         {/* mini map — mobile only (left rail on desktop) */}
         <div className="flex items-center gap-2 mb-8 lg:hidden">
           {STEPS.map((label, i) => (
