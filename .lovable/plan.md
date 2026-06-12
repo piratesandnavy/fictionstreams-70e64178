@@ -1,73 +1,74 @@
-## the problem (recap)
+## Goal
 
-Onboarding is text-heavy, busy with chrome (map + side-quests), and ends in a passive "pick a season" — the reader leaves still a consumer, not an author. Redesign in New Yorker editorial style **and** turn the final beat into the user's first act of creation.
+Reshape onboarding into a paced, New Yorker-style sequence where the user writes their first story, *earns* a generated cover as a reward, then signs in to save it — with staking explained only after the magic moment, not before.
 
-## visual direction: New Yorker, not dashboard
+## New step order (8 screens total)
 
-- **One spread per idea.** Big serif headline, one illustration, one short paragraph, one action.
-- **Kill the chrome.** No treasure-map, no step labels, no side-quests. Replace with a 1px hairline progress rule at the top edge.
-- **Image-led.** Each step gets a single hero illustration (ink-on-cream, loose linework, Tom Bachtell / Roz Chast spot-illustration register). Icons stay only as small marks in body.
-- **Cut copy ~60%.** Per step: headline ≤8 words, italic deck ≤18 words, body ≤30 words.
-- **Editorial type.** `font-serif` headlines in Title Case at 36–42px, italic deck 16px, body 13–14px. Small-caps eyebrow ("No. 02 — The Loop") in foreground/45. Lowercase brand voice survives in body, not in headlines.
-- **Cream paper bg** (`#f7f4ec` with dark ink type) for the overlay only — breaks app theme intentionally, the way a magazine breaks from the website it's served on.
+```
+0  Welcome              (exists, restyled — NYer cover masthead)
+1  The Loop             (exists, restyled — illustrated)
+2  Wallet + Handle      (was step 3 — moves up; staking removed)
+3  Write the Draft      (NEW — title + tagline + first beat only)
+4  Reveal the Cover     (NEW — reward screen, AI cover renders large)
+5  Sign in & Publish    (NEW — account gate framed as "put your name on it")
+6  About Staking        (NEW — explained now that they have something to defend)
+7  Payoff               (exists — opens their story)
+```
 
-## new step structure (8 → 5)
+Step 2 (old interactive stake demo) is **removed** from onboarding — staking now lives at step 6 as a *story*, not a demo.
 
-1. **Welcome** — "Stories that grow with their readers." One illustration. CTA: *Begin*.
-2. **The Loop** — merges current Hook + Loop. Propose → Stake → Canonize as a single three-vignette illustrated diagram.
-3. **The Stake** — interactive demo stays (the one place interaction earns its keep); stripped of colored eyebrows.
-4. **Your Wallet & Handle** — merges Wallet + Handle. Receipt-style ★ balance card + handle input on one page.
-5. **Your First Story** *(new — replaces "pick a season")* — the reader becomes an author in three fields and a generated cover. Details below.
+## New Yorker visual language (applies to all 8 screens)
 
-Payoff frontispiece: "You're in." + balance + CTA → opens the story they just created.
+- **Masthead treatment**: each step has a thin top rule, tiny "PRICE" / "NO. 0X" / date-style metadata in the corners, and a serif display headline that dominates like a cover title.
+- **One bold illustration per screen** — flat, high-contrast, ink-on-cream. SVG, no AI cover gen for these.
+- Palette already in `styles.css`: `--color-paper` `#f5f1e8`, `--color-ink` `#1a1a17`. Add a single accent `--color-vermillion` `#c0392b` for spot color (the Eustace red).
+- Headlines: Instrument Serif (already loaded), tighter leading (1.02), larger sizes.
+- Body: serif italic for taglines, sans for UI.
+- Hairline rules (1px ink/15) between zones — never card shadows.
 
-## step 5 in detail — "your first story"
+## Screen-by-screen
 
-A single editorial spread, three fields stacked, cover preview to the right (or below on mobile). The reader fills:
+### 3 — Write the Draft (split from current StepFirstStory)
+Stripped to **just the three fields**, no cover panel, no submit. NYer cover layout: huge serif "Draft №1" headline at top, three editorial-style underlined fields stacked full-width. Live char counts as tiny tabular hints. CTA: **"summon the cover →"** (disabled until title+tagline ≥ min length; beat optional but encouraged).
 
-- **Title** — single-line input, serif display type, 80-char max. Placeholder: *"a working title — you can change it later"*.
-- **Tagline** — single line, italic, 160-char max. Placeholder: *"one sentence that makes a stranger curious"*.
-- **First beat** — textarea, 280-char max with live counter. Placeholder: *"the first line of canon. set the scene, leave a hook."* (Reuses the existing 280-char beat constraint from `createStoryFn`.)
-- **Cover** — on user click,  creates a cover from `/api/generate-cover` (already Gemini Flash Image after the prior plan, fast + cheap). The PRO readers can hit *Regenerate* once or twice, free users cannot regenerate, they have to upgrade. No manual upload, no template picker — onboarding stays one-decision-per-screen.
+### 4 — Reveal the Cover (NEW reward screen)
+Full-bleed paper background. The moment the user lands here, `/api/generate-cover` streams. The cover renders **large and centered** (max-w 420, aspect 3/4) inside a faux magazine frame: "THE NEW [HANDLE]" masthead-style header above it using their title, date stamp in corner, their tagline as the cover line below. Blurred partial frames sharpen to final (existing `streamImage` + blur pattern, unchanged). One regen allowed (existing one-shot rule). CTA: **"i'll keep it →"**. If generation fails: graceful "your cover will be drawn later" + continue.
 
-Submit calls the existing `createStoryFn` (`src/lib/story.functions.ts`) with: `title`, `tagline`, `synopsis: tagline`, `openingBeat: firstBeat`, `gradient: "from-stone-200 to-stone-400"` (neutral default, the cover IS the visual), `coverUrl` from the optimized WebP upload via `uploadGeneratedCover`, `tags: ["origin"]` (single seed tag — we don't ask for tags during onboarding; the user can edit in the story's settings later), `cadenceHours: 24` (standard one-round-a-day default).
+### 5 — Sign in & Publish (NEW)
+Framing copy: *"Every issue needs a name on the spine."* Google + email sign-in (existing `openSignIn` flow, or inline if cheap). On success, `createStoryFn` fires with the draft + uploaded cover, then auto-advances to step 6. Draft is held in component state across sign-in (same pattern already used).
 
-On success, the Payoff screen's CTA becomes *Open "Your Title"* and navigates to `/s/<id>`.
+### 6 — About Staking (NEW)
+Single-screen editorial explainer — not interactive. Illustration: a small ink drawing of two hands placing chips on a folded page. Three short stanzas:
+> *Readers don't just read. They back lines they believe should become canon. Stake on the right one, your name moves up the spine. Stake on the wrong one, the page turns without you.*
 
-### graceful failures
+CTA: **"open my story →"** → step 7 payoff → navigate to `/s/<id>`.
 
-- **Not signed in**: the step gates on `user` from `FsUiContext`. If somehow missing (handle step skipped via deep-link reopen), show a quiet "sign in to claim your story" affordance instead of the form. The handle step at #4 already establishes this, so it's a backstop.
-- **Cover generation fails**: keep the form usable; submit with `coverUrl: null` and let the story open with its gradient default. Show an unobtrusive *retry cover* link, not a blocking error.
-- **Submit fails** (e.g. handle missing, duplicate title collision): inline error under the submit button; don't dismiss the overlay.
-- **Reader skips**: a small *skip — I'll start a story later* link under the submit button dismisses the overlay and lands them on `/` instead.
+## Files
 
-### what onboarding deliberately does NOT collect
+**Edit**
+- `src/components/fs/IntroOverlay.tsx` — reorder steps to 8 indices; new gating; pass draft state down; orchestrate auto-create on sign-in.
+- `src/components/fs/intro/StepFirstStory.tsx` — slim to fields-only (rename → `StepDraft.tsx`); remove cover panel and submit.
+- `src/components/fs/intro/StepWelcome.tsx`, `StepLoop.tsx`, `StepHandle.tsx`, `Payoff.tsx` — restyle to NYer masthead language (typography + corner metadata + illustration polish only; no behavior change).
+- `src/styles.css` — add `--color-vermillion`; tighten serif headline utility class.
 
-- Tags beyond one seed — choosing tags is a content decision, not an onboarding one.
-- Cadence — defaulted, editable on the story page.
-- Synopsis separate from tagline — collapsed into tagline; author can expand later.
-- Cover upload / template / gradient picker — `CoverPickerDialog` already exists for the full flow on `/create`; onboarding intentionally narrows the surface to one ai-generated cover.
+**Create**
+- `src/components/fs/intro/StepDraft.tsx` (renamed from StepFirstStory, fields only)
+- `src/components/fs/intro/StepCoverReveal.tsx` (cover gen + magazine frame)
+- `src/components/fs/intro/StepPublish.tsx` (sign-in gate + auto-create)
+- `src/components/fs/intro/StepStakingStory.tsx` (editorial explainer)
 
-This keeps onboarding to **three text inputs + one tap** and reuses the existing creation server function untouched.
+**Delete**
+- `src/components/fs/intro/StepStake.tsx` (interactive demo no longer used)
+- Old `StepFirstStory.tsx` (replaced by StepDraft)
 
-## files to touch
+## Technical notes
 
-- `src/components/fs/IntroOverlay.tsx` — strip map + side-quests, collapse to 5 steps, new layout shell, cream theme, swap the Pick step for FirstStory.
-- `src/components/fs/intro/StepWelcome.tsx`, `StepLoop.tsx`, `StepStake.tsx`, `StepWallet.tsx`, `StepHandle.tsx`, `Payoff.tsx` — rewrite copy + layout; merge Hook into Loop; merge Wallet+Handle.
-- `src/components/fs/intro/StepHook.tsx`, `StepPick.tsx` — delete.
-- `**src/components/fs/intro/StepFirstStory.tsx**` *(new)* — three inputs + generated cover  + submit, using the existing `streamImage` helper and `createStoryFn` / `uploadGeneratedCover` server functions. Mirrors the cover-optimization (768×1024 WebP @ 0.82) already in `CoverPickerDialog`.
-- `src/assets/onboarding/*.png` — 5 illustrations (welcome, loop, stake, wallet, first-story).
-- `src/styles.css` — one new token for the cream paper bg.
+- Draft state (`title`, `tagline`, `beat`, `coverDataUrl`) lifts into `IntroOverlay` so steps 3 → 4 → 5 share it.
+- Cover upload + `createStoryFn` move into step 5's submit handler (after auth), keeping step 4 purely visual.
+- Reuse existing `streamImage`, `optimizeForUpload`, `uploadGeneratedCover`, `createStoryFn`, `openSignIn` — no new server work.
+- Auto-open key bumps `fs_intro_v5` → `fs_intro_v6` so existing users see the new flow once.
+- Progress bar denominator becomes 8.
 
-## what gets deleted
+## One question
 
-- Treasure-map block, side-quests, `STEP_LABELS`, `SideQuest`, `PROGRESS_KEY` persistence, per-step colored eyebrows, `slide-in-from-right-4` motion (replaced with a single 200ms cross-fade).
-
-## one thing I need from you
-
-The cream-paper background is the single biggest visual lever. Two options:
-
-- **A. Full editorial commitment** — cream bg + dark ink type for the onboarding overlay only, regardless of app theme. Most authentic.
-- **B. Theme-respecting** — keep dark bg in dark mode, cream only in light mode. Safer, less striking.
-
-I'll default to **A** unless you say otherwise.
+The staking explainer (step 6) — keep it as **a) a single static editorial page** (recommended; matches the "story, not demo" intent) or **b) restore a small tactile interaction** (one chip drop, no stakes)? Default **a** unless you say otherwise.
