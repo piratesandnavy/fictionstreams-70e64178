@@ -497,7 +497,7 @@ function CreateStoryRoute() {
 
       {/* sticky bottom action bar */}
       <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5 z-30">
-        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center justify-between gap-3">
+        <div className="max-w-[520px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-between gap-3">
           <button
             onClick={() => (step === 0 ? navigate({ to: "/" }) : setStep((s) => s - 1))}
             className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
