@@ -23,7 +23,7 @@ export function StepInvite({ signedIn }: { signedIn: boolean }) {
 
       <div className="space-y-5">
         <h2 className="font-serif text-[44px] leading-[1.04] text-ink text-balance">
-          Now, open the first issue of your own.
+          Now, create your first fiction.
         </h2>
         <p className="font-serif italic text-[17px] leading-snug text-ink/65 text-balance max-w-sm mx-auto">
           {signedIn
