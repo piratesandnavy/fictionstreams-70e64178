@@ -483,7 +483,7 @@ function ReaderRoute() {
                 <GateButton
                   primary={isCaughtUp}
                   icon={<ArrowDown className="size-5" />}
-                  label={isCaughtUp ? "jump to the live round" : "jump to the latest beat"}
+                  label={isCaughtUp ? "jump to the live round" : "jump to the vote"}
                   meta={
                     story.closesAt && roundCountdown.phase !== "closed" && roundCountdown.phase !== "pending"
                       ? `decision point · voting closes in ${roundCountdown.label}`
