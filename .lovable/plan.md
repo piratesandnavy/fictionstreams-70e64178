@@ -1,61 +1,73 @@
-## 1. Faster, lighter AI covers
+## the problem (recap)
 
-**Switch the model.** In `src/routes/api/generate-cover.ts`, replace `openai/gpt-image-2` (slow, expensive, large PNGs) with `google/gemini-3.1-flash-image-preview` — "Nano Banana 2". Same SSE shape (Gateway normalizes events), but ~5–10× faster and noticeably cheaper. Rewrite the body for Gemini:
+Onboarding is text-heavy, busy with chrome (map + side-quests), and ends in a passive "pick a season" — the reader leaves still a consumer, not an author. Redesign in New Yorker editorial style **and** turn the final beat into the user's first act of creation.
 
-- Use `messages: [{ role: "user", content: prompt }]` + `modalities: ["image", "text"]`.
-- Remove `prompt`, `quality`, `size`, `n`, `partial_images` (Gemini doesn't accept them; partials arrive naturally).
-- Keep `stream: true` so previews still render progressively.
+## visual direction: New Yorker, not dashboard
 
-Keep the existing manga/anime prompt almost as-is — Gemini honors it. Add one line asking for a 3:4 portrait composition (since we can't pass `size`).
+- **One spread per idea.** Big serif headline, one illustration, one short paragraph, one action.
+- **Kill the chrome.** No treasure-map, no step labels, no side-quests. Replace with a 1px hairline progress rule at the top edge.
+- **Image-led.** Each step gets a single hero illustration (ink-on-cream, loose linework, Tom Bachtell / Roz Chast spot-illustration register). Icons stay only as small marks in body.
+- **Cut copy ~60%.** Per step: headline ≤8 words, italic deck ≤18 words, body ≤30 words.
+- **Editorial type.** `font-serif` headlines in Title Case at 36–42px, italic deck 16px, body 13–14px. Small-caps eyebrow ("No. 02 — The Loop") in foreground/45. Lowercase brand voice survives in body, not in headlines.
+- **Cream paper bg** (`#f7f4ec` with dark ink type) for the overlay only — breaks app theme intentionally, the way a magazine breaks from the website it's served on.
 
-**Shrink the upload.** Right now `CoverPickerDialog` ships the raw model PNG (often 1024×1536, ~1–2 MB base64-encoded) to `uploadGeneratedCover`. Add a client-side step before upload:
+## new step structure (8 → 5)
 
-1. Decode the final-frame data URL into an `Image`.
-2. Draw it onto an offscreen canvas at **768×1024** (cover display never needs more — covers render at ≤480 px wide).
-3. Export via `canvas.toBlob(..., "image/webp", 0.82)`.
-4. Convert blob → base64 and send to `uploadGeneratedCover`.
+1. **Welcome** — "Stories that grow with their readers." One illustration. CTA: *Begin*.
+2. **The Loop** — merges current Hook + Loop. Propose → Stake → Canonize as a single three-vignette illustrated diagram.
+3. **The Stake** — interactive demo stays (the one place interaction earns its keep); stripped of colored eyebrows.
+4. **Your Wallet & Handle** — merges Wallet + Handle. Receipt-style ★ balance card + handle input on one page.
+5. **Your First Story** *(new — replaces "pick a season")* — the reader becomes an author in three fields and a generated cover. Details below.
 
-This cuts stored file size by roughly 8–12× vs. the original PNG and the visible cover quality is identical at the sizes we actually display.
+Payoff frontispiece: "You're in." + balance + CTA → opens the story they just created.
 
-**Accept WebP server-side.** In `src/lib/cover.functions.ts`:
-- Add an optional `contentType` field to the input (`"image/webp" | "image/png"`, default `"image/png"` for backward compat).
-- Pick the file extension (`.webp` / `.png`) from it and pass to the storage upload.
+## step 5 in detail — "your first story"
 
-No change to the public bucket; existing PNGs keep working.
+A single editorial spread, three fields stacked, cover preview to the right (or below on mobile). The reader fills:
 
-**Out of scope:** sharp/server-side re-encoding (not available in the Worker runtime), and changing the AI Gateway model catalog for other features.
+- **Title** — single-line input, serif display type, 80-char max. Placeholder: *"a working title — you can change it later"*.
+- **Tagline** — single line, italic, 160-char max. Placeholder: *"one sentence that makes a stranger curious"*.
+- **First beat** — textarea, 280-char max with live counter. Placeholder: *"the first line of canon. set the scene, leave a hook."* (Reuses the existing 280-char beat constraint from `createStoryFn`.)
+- **Cover** — on user click,  creates a cover from `/api/generate-cover` (already Gemini Flash Image after the prior plan, fast + cheap). The PRO readers can hit *Regenerate* once or twice, free users cannot regenerate, they have to upgrade. No manual upload, no template picker — onboarding stays one-decision-per-screen.
 
-## 2. Duplicate "silk road" story
+Submit calls the existing `createStoryFn` (`src/lib/story.functions.ts`) with: `title`, `tagline`, `synopsis: tagline`, `openingBeat: firstBeat`, `gradient: "from-stone-200 to-stone-400"` (neutral default, the cover IS the visual), `coverUrl` from the optimized WebP upload via `uploadGeneratedCover`, `tags: ["origin"]` (single seed tag — we don't ask for tags during onboarding; the user can edit in the story's settings later), `cadenceHours: 24` (standard one-round-a-day default).
 
-Two rows from the same author, created 0.7 s apart — classic double-submit:
+On success, the Payoff screen's CTA becomes *Open "Your Title"* and navigates to `/s/<id>`.
 
-| id | branches | seasons | stakes | follows |
-|---|---|---|---|---|
-| `the-silk-road` (keep) | 2 | — | 0 | 0 |
-| `the-silk-road-10yb` (delete) | 1 | 1 | 0 | 0 |
+### graceful failures
 
-Run a migration that deletes the duplicate plus its dependents:
+- **Not signed in**: the step gates on `user` from `FsUiContext`. If somehow missing (handle step skipped via deep-link reopen), show a quiet "sign in to claim your story" affordance instead of the form. The handle step at #4 already establishes this, so it's a backstop.
+- **Cover generation fails**: keep the form usable; submit with `coverUrl: null` and let the story open with its gradient default. Show an unobtrusive *retry cover* link, not a blocking error.
+- **Submit fails** (e.g. handle missing, duplicate title collision): inline error under the submit button; don't dismiss the overlay.
+- **Reader skips**: a small *skip — I'll start a story later* link under the submit button dismisses the overlay and lands them on `/` instead.
 
-```sql
-DELETE FROM branches WHERE story_id = 'the-silk-road-10yb';
-DELETE FROM seasons  WHERE story_id = 'the-silk-road-10yb';
-DELETE FROM stories  WHERE id       = 'the-silk-road-10yb';
-```
+### what onboarding deliberately does NOT collect
 
-(No stakes, follows, bookmarks, or highlights point at it, so nothing else to clean up.)
+- Tags beyond one seed — choosing tags is a content decision, not an onboarding one.
+- Cadence — defaulted, editable on the story page.
+- Synopsis separate from tagline — collapsed into tagline; author can expand later.
+- Cover upload / template / gradient picker — `CoverPickerDialog` already exists for the full flow on `/create`; onboarding intentionally narrows the surface to one ai-generated cover.
 
-**Prevent recurrence — light touch.** The `create` form route already derives the id from the slug; the `-10yb` suffix means an existing-id fallback ran twice. I'll add a simple submit-lock in `src/routes/create.tsx` (disable the submit button + ignore re-entry while the create server fn is in flight) so a double-click can't create two stories under different ids.
+This keeps onboarding to **three text inputs + one tap** and reuses the existing creation server function untouched.
 
-## Technical notes
+## files to touch
 
-- Gemini image streaming uses the same `image_generation.partial_image` / `image_generation.completed` events post-Gateway, so `src/lib/streamImage.ts` and the `CoverPickerDialog` parser need **no** changes.
-- The 12 MB base64 cap in `uploadGeneratedCover` stays — WebPs will be well under 200 KB.
-- No new dependencies.
+- `src/components/fs/IntroOverlay.tsx` — strip map + side-quests, collapse to 5 steps, new layout shell, cream theme, swap the Pick step for FirstStory.
+- `src/components/fs/intro/StepWelcome.tsx`, `StepLoop.tsx`, `StepStake.tsx`, `StepWallet.tsx`, `StepHandle.tsx`, `Payoff.tsx` — rewrite copy + layout; merge Hook into Loop; merge Wallet+Handle.
+- `src/components/fs/intro/StepHook.tsx`, `StepPick.tsx` — delete.
+- `**src/components/fs/intro/StepFirstStory.tsx**` *(new)* — three inputs + generated cover  + submit, using the existing `streamImage` helper and `createStoryFn` / `uploadGeneratedCover` server functions. Mirrors the cover-optimization (768×1024 WebP @ 0.82) already in `CoverPickerDialog`.
+- `src/assets/onboarding/*.png` — 5 illustrations (welcome, loop, stake, wallet, first-story).
+- `src/styles.css` — one new token for the cream paper bg.
 
-## Files touched
+## what gets deleted
 
-- `src/routes/api/generate-cover.ts` — model + body swap.
-- `src/components/fs/CoverPickerDialog.tsx` — canvas resize + WebP encode before upload.
-- `src/lib/cover.functions.ts` — accept `contentType`, store `.webp`.
-- `src/routes/create.tsx` — submit-lock on the create handler.
-- One migration to delete the duplicate story rows.
+- Treasure-map block, side-quests, `STEP_LABELS`, `SideQuest`, `PROGRESS_KEY` persistence, per-step colored eyebrows, `slide-in-from-right-4` motion (replaced with a single 200ms cross-fade).
+
+## one thing I need from you
+
+The cream-paper background is the single biggest visual lever. Two options:
+
+- **A. Full editorial commitment** — cream bg + dark ink type for the onboarding overlay only, regardless of app theme. Most authentic.
+- **B. Theme-respecting** — keep dark bg in dark mode, cream only in light mode. Safer, less striking.
+
+I'll default to **A** unless you say otherwise.
