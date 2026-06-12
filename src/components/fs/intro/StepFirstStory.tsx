@@ -20,7 +20,7 @@ export function StepFirstStory({
   onCreated: (s: FirstStoryResult) => void;
   busyChange?: (busy: boolean) => void;
 }) {
-  const { user } = useFsUi();
+  const { user, openSignIn } = useFsUi();
   const uploadCover = useServerFn(uploadGeneratedCover);
   const createStory = useServerFn(createStoryFn);
 
@@ -221,26 +221,36 @@ export function StepFirstStory({
       </div>
 
       {/* Submit */}
-      <div className="pt-2 border-t border-ink/15 flex items-center justify-between gap-3">
+      <div className="pt-2 border-t border-ink/15 flex items-center justify-between gap-3 flex-wrap">
         <p className="text-[11px] text-ink/45 italic">
           {user
             ? "season one will open the moment you publish."
-            : "sign in on the previous page first."}
+            : "sign in first — your story needs a name on it."}
         </p>
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!canSubmit}
-          className={cn(
-            "inline-flex items-center gap-2 px-5 py-2.5 text-[11px] tracking-[0.25em] uppercase font-medium border transition-colors",
-            canSubmit
-              ? "border-ink bg-ink text-paper hover:bg-paper hover:text-ink"
-              : "border-ink/20 text-ink/30 cursor-not-allowed",
-          )}
-        >
-          {submitting ? <Loader2 className="size-3.5 animate-spin" /> : null}
-          {submitting ? "publishing" : "publish &amp; open"}
-        </button>
+        {user ? (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!canSubmit}
+            className={cn(
+              "inline-flex items-center gap-2 px-5 py-2.5 text-[11px] tracking-[0.25em] uppercase font-medium border transition-colors",
+              canSubmit
+                ? "border-ink bg-ink text-paper hover:bg-paper hover:text-ink"
+                : "border-ink/20 text-ink/30 cursor-not-allowed",
+            )}
+          >
+            {submitting ? <Loader2 className="size-3.5 animate-spin" /> : null}
+            {submitting ? "publishing" : "publish"}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={openSignIn}
+            className="inline-flex items-center gap-2 px-5 py-2.5 text-[11px] tracking-[0.25em] uppercase font-medium border border-ink bg-ink text-paper hover:bg-paper hover:text-ink transition-colors"
+          >
+            sign in to publish
+          </button>
+        )}
       </div>
     </div>
   );
