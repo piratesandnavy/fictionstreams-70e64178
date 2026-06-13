@@ -146,23 +146,24 @@ function Discovery() {
             >
               <Search className="size-4" />
             </Link>
-            <button
-              onClick={openIntro}
-              className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
-              aria-label="how it works"
-              title="how it works"
-            >
-              <HelpCircle className="size-4" />
-            </button>
             {user ? (
-              <button
-                onClick={() => setSignOutOpen(true)}
-                className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
-                aria-label="sign out"
-                title="sign out"
+              <Link
+                to="/u/$handle"
+                params={{ handle: user.handle.replace(/^@/, "") }}
+                className="ml-1 p-0.5 rounded-full hover:ring-2 hover:ring-foreground/15 transition-all"
+                aria-label="your profile"
+                title="profile"
               >
-                <LogOut className="size-4" />
-              </button>
+                <span
+                  className={cn(
+                    "size-7 rounded-full flex items-center justify-center font-serif text-[13px] text-foreground/80",
+                    user.hue || "bg-amber-200",
+                  )}
+                  aria-hidden
+                >
+                  {(user.handle?.replace(/^@/, "")[0] ?? "y").toLowerCase()}
+                </span>
+              </Link>
             ) : (
               <button
                 onClick={openSignIn}
