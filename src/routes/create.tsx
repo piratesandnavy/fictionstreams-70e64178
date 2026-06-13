@@ -10,7 +10,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { createStoryFn } from "@/lib/story.functions";
 import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
+import { FirstPublishOverlay } from "@/components/fs/intro/FirstPublishOverlay";
 import { toast } from "sonner";
+
 
 
 export const Route = createFileRoute("/create")({
@@ -81,6 +83,7 @@ function CreateStoryRoute() {
   const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [openingBeat, setOpeningBeat] = useState("");
   const [cadenceId, setCadenceId] = useState(CADENCE[1].id);
+  const [firstPublishStoryId, setFirstPublishStoryId] = useState<string | null>(null);
 
   const gradient = GRADIENTS.find((g) => g.id === gradientId)!;
   const cadence = CADENCE.find((c) => c.id === cadenceId)!;
@@ -128,7 +131,13 @@ function CreateStoryRoute() {
             storyId: res.id,
             text: `you opened a new story: *${title.trim().toLowerCase()}*.`,
           });
-          navigate({ to: "/s/$storyId", params: { storyId: res.id } });
+          const firstPublishSeen =
+            typeof window !== "undefined" && localStorage.getItem("fs_first_publish_v1");
+          if (!firstPublishSeen) {
+            setFirstPublishStoryId(res.id);
+          } else {
+            navigate({ to: "/s/$storyId", params: { storyId: res.id } });
+          }
         },
         onError: (e: Error) => toast.error(e.message),
       },
@@ -219,6 +228,12 @@ function CreateStoryRoute() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {firstPublishStoryId && (
+        <FirstPublishOverlay
+          newStoryId={firstPublishStoryId}
+          onDismiss={() => setFirstPublishStoryId(null)}
+        />
+      )}
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
         <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3 lg:max-w-[1280px]">
           <BackButton fallback={{ to: "/" }} label="back to discovery" />
