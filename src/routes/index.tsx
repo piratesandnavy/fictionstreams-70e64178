@@ -326,6 +326,18 @@ function Discovery() {
                   label="trending"
                   stories={trending}
                 />
+                {continueReading.length > 0 && (
+                  <Rail
+                    icon={<BookmarkCheck className="size-3" />}
+                    label="continue reading"
+                    stories={continueReading.map((c) => c.story)}
+                    bookmarkBranchById={Object.fromEntries(
+                      continueReading
+                        .filter((c) => c.branchId)
+                        .map((c) => [c.story.id, c.branchId as string]),
+                    )}
+                  />
+                )}
                 {forYou.length > 0 && (
                   <Rail
                     icon={<Sparkles className="size-3" />}
