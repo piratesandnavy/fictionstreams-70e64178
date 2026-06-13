@@ -87,7 +87,7 @@ function ProfileRoute() {
       toast.error(e instanceof Error ? e.message : "couldn't update cover"),
   });
 
-  const { user, isFollowing, toggleFollow, openWallet } = useFsUi();
+  const { user, isFollowing, toggleFollow, openWallet, openIntro, signOut } = useFsUi();
   const wallet = useWallet();
 
   const { data: author, isLoading } = useQuery({
