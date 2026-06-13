@@ -228,6 +228,12 @@ function CreateStoryRoute() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {firstPublishStoryId && (
+        <FirstPublishOverlay
+          newStoryId={firstPublishStoryId}
+          onDismiss={() => setFirstPublishStoryId(null)}
+        />
+      )}
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
         <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3 lg:max-w-[1280px]">
           <BackButton fallback={{ to: "/" }} label="back to discovery" />
