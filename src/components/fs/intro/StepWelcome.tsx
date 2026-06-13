@@ -1,6 +1,12 @@
 export function StepWelcome() {
   return (
-    <div className="space-y-10 animate-in fade-in duration-500 text-center">
+    <div className="space-y-8 animate-in fade-in duration-500 text-center">
+      <div className="flex flex-col items-center gap-1">
+        <span className="font-serif lowercase text-[13px] tracking-[0.32em] text-ink/55">
+          fictionstreams
+        </span>
+        <span className="block h-px w-10 bg-ink/25" aria-hidden />
+      </div>
       <div className="flex items-center justify-center">
         {/* Spot illustration: branching quill */}
         <svg

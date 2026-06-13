@@ -56,3 +56,37 @@ export const cancelStakeFn = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const FIRST_PUBLISH_REWARD = 25;
+
+export const grantFirstPublishBonusFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { userId } = context;
+    // Idempotent insert: unique (user_id, reason) constraint prevents duplicates.
+    const { error: insertErr } = await supabaseAdmin
+      .from("wallet_rewards")
+      .insert({ user_id: userId, reason: "first_publish", amount: FIRST_PUBLISH_REWARD });
+    if (insertErr) {
+      // 23505 = unique violation → already granted; treat as no-op.
+      const code = (insertErr as { code?: string }).code;
+      if (code !== "23505") throw new Error(insertErr.message);
+      return { granted: false, amount: 0 };
+    }
+    // Ensure a wallet row exists, then bump available balance.
+    await supabaseAdmin
+      .from("wallet_balances")
+      .upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
+    const { data: w } = await supabaseAdmin
+      .from("wallet_balances")
+      .select("available")
+      .eq("user_id", userId)
+      .maybeSingle();
+    const current = Number(w?.available ?? 0);
+    const { error: updErr } = await supabaseAdmin
+      .from("wallet_balances")
+      .update({ available: current + FIRST_PUBLISH_REWARD, updated_at: new Date().toISOString() })
+      .eq("user_id", userId);
+    if (updErr) throw new Error(updErr.message);
+    return { granted: true, amount: FIRST_PUBLISH_REWARD };
+  });

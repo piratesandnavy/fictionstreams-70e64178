@@ -25,7 +25,6 @@ export function IntroOverlay() {
   const [step, setStep] = useState(0);
   const [awaitingAuth, setAwaitingAuth] = useState(false);
 
-  // Auto-open on first visit only.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const seen =
@@ -41,7 +40,6 @@ export function IntroOverlay() {
     }
   }, [introOpen]);
 
-  // If user signs in while waiting, send them to /create and close.
   useEffect(() => {
     if (awaitingAuth && user) {
       setAwaitingAuth(false);
@@ -63,7 +61,6 @@ export function IntroOverlay() {
       setStep((s) => s + 1);
       return;
     }
-    // Final CTA
     if (user) {
       dismiss();
       navigate({ to: "/create" });
@@ -75,14 +72,19 @@ export function IntroOverlay() {
 
   const back = () => setStep((s) => Math.max(0, s - 1));
 
+  const onInlineAuthRequested = () => {
+    setAwaitingAuth(true);
+  };
+
   const ctaLabel =
     step === 0
       ? "begin"
       : step === 1
         ? "continue"
-        : user
-          ? "start your first story"
-          : "sign in to start";
+        : "start your first story";
+
+  // On the final step, when signed out, the inline auth form owns the action.
+  const showBottomCta = !(step === 2 && !user);
 
   return (
     <div
@@ -101,20 +103,26 @@ export function IntroOverlay() {
         <div className="w-full max-w-md">
           {step === 0 && <StepWelcome />}
           {step === 1 && <StepLoop />}
-          {step === 2 && <StepInvite signedIn={!!user} />}
+          {step === 2 && (
+            <StepInvite
+              signedIn={!!user}
+              onAuthStarted={onInlineAuthRequested}
+            />
+          )}
         </div>
       </div>
 
-      {/* Bottom chrome: back · dots · cta */}
+      {/* Bottom chrome: centered CTA · dots · back */}
       <div className="px-8 pb-10 pt-4">
-        <div className="max-w-md mx-auto flex items-center justify-between gap-4">
-          <button
-            onClick={back}
-            disabled={step === 0}
-            className="inline-flex items-center gap-1 text-[11px] text-ink/45 hover:text-ink/80 italic transition-colors disabled:opacity-0 disabled:cursor-default w-24"
-          >
-            <ChevronLeft className="size-3" /> back
-          </button>
+        <div className="max-w-md mx-auto flex flex-col items-center gap-4">
+          {showBottomCta && (
+            <button
+              onClick={next}
+              className="px-7 py-2.5 text-[11px] tracking-[0.25em] uppercase font-medium border border-ink bg-ink text-paper hover:bg-paper hover:text-ink transition-colors whitespace-nowrap"
+            >
+              {ctaLabel}
+            </button>
+          )}
 
           <div className="flex items-center gap-2" aria-hidden>
             {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
@@ -128,14 +136,16 @@ export function IntroOverlay() {
             ))}
           </div>
 
-          <div className="w-24 flex justify-end">
+          {step > 0 ? (
             <button
-              onClick={next}
-              className="px-5 py-2.5 text-[11px] tracking-[0.25em] uppercase font-medium border border-ink bg-ink text-paper hover:bg-paper hover:text-ink transition-colors whitespace-nowrap"
+              onClick={back}
+              className="inline-flex items-center gap-1 text-[11px] text-ink/45 hover:text-ink/80 italic transition-colors"
             >
-              {ctaLabel}
+              <ChevronLeft className="size-3" /> back
             </button>
-          </div>
+          ) : (
+            <span className="h-[18px]" aria-hidden />
+          )}
         </div>
       </div>
     </div>
