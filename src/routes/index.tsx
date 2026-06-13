@@ -1,8 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useMemo, useEffect } from "react";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
 import { listStoriesFn } from "@/lib/stories.functions";
+import { listContinueReadingFn } from "@/lib/reader.functions";
 import { Search, Flame, Clock, Sparkles, BookmarkCheck, PenSquare, LogIn } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
@@ -107,6 +109,52 @@ function Discovery() {
     if (!user || following.length === 0) return [];
     return (stories ?? []).filter((s) => following.includes(s.author)).slice(0, 4);
   }, [user, following, stories]);
+
+  // continue reading: signed-in via server fn; signed-out via local bookmarks
+  const continueFn = useServerFn(listContinueReadingFn);
+  const continueQ = useQuery({
+    queryKey: ["continue-reading", user?.id],
+    queryFn: () => continueFn(),
+    enabled: !!user && mounted,
+    staleTime: 30_000,
+  });
+
+  const [localBookmarkIds, setLocalBookmarkIds] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (user || typeof window === "undefined") return;
+    const m = new Map<string, string>();
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith("fs_bookmark_")) continue;
+      try {
+        const v = JSON.parse(localStorage.getItem(k) || "null") as { branchId: string; ts: number } | null;
+        if (v?.branchId) m.set(k.slice("fs_bookmark_".length), v.branchId);
+      } catch {/* noop */}
+    }
+    setLocalBookmarkIds(m);
+  }, [user, mounted]);
+
+  const continueReading = useMemo<Array<{ story: Story; branchId: string | null }>>(() => {
+    const byId = new Map((stories ?? []).map((s) => [s.id, s]));
+    if (user) {
+      const items = continueQ.data ?? [];
+      return items
+        .map((it) => {
+          const story = byId.get(it.storyId);
+          return story ? { story, branchId: it.branchId } : null;
+        })
+        .filter((x): x is { story: Story; branchId: string | null } => !!x)
+        .slice(0, 8);
+    }
+    return [...localBookmarkIds.entries()]
+      .map(([sid, bid]): { story: Story; branchId: string | null } | null => {
+        const story = byId.get(sid);
+        return story ? { story, branchId: bid } : null;
+      })
+      .filter((x): x is { story: Story; branchId: string | null } => !!x)
+      .slice(0, 8);
+  }, [user, continueQ.data, localBookmarkIds, stories]);
+
 
   const showRails = mounted && filter === "all" && tag === "any";
 
@@ -227,6 +275,18 @@ function Discovery() {
                   <RailList stories={trending} />
                 </RailSection>
               )}
+              {continueReading.length > 0 && (
+                <RailSection label="continue reading">
+                  <RailList
+                    stories={continueReading.map((c) => c.story)}
+                    bookmarkBranchById={Object.fromEntries(
+                      continueReading
+                        .filter((c) => c.branchId)
+                        .map((c) => [c.story.id, c.branchId as string]),
+                    )}
+                  />
+                </RailSection>
+              )}
               {forYou.length > 0 && (
                 <RailSection label="for you">
                   <RailList stories={forYou} />
@@ -266,6 +326,18 @@ function Discovery() {
                   label="trending"
                   stories={trending}
                 />
+                {continueReading.length > 0 && (
+                  <Rail
+                    icon={<BookmarkCheck className="size-3" />}
+                    label="continue reading"
+                    stories={continueReading.map((c) => c.story)}
+                    bookmarkBranchById={Object.fromEntries(
+                      continueReading
+                        .filter((c) => c.branchId)
+                        .map((c) => [c.story.id, c.branchId as string]),
+                    )}
+                  />
+                )}
                 {forYou.length > 0 && (
                   <Rail
                     icon={<Sparkles className="size-3" />}
@@ -330,13 +402,30 @@ function Discovery() {
   );
 }
 
-function RailList({ stories, voteTarget }: { stories: Story[]; voteTarget?: boolean }) {
+function RailList({
+  stories,
+  voteTarget,
+  bookmarkBranchById,
+}: {
+  stories: Story[];
+  voteTarget?: boolean;
+  bookmarkBranchById?: Record<string, string>;
+}) {
   return (
     <div className="space-y-2">
       {stories.map((s) => {
+        const bookmarkBranch = bookmarkBranchById?.[s.id];
+        const canonical = s.canonical ?? [];
+        const hasCanonical = canonical.length > 0;
+        const bookmarkIdx = bookmarkBranch
+          ? canonical.findIndex((b) => b.id === bookmarkBranch)
+          : -1;
+        const readerTarget = !voteTarget && hasCanonical && s.status !== "upcoming";
         const linkProps = voteTarget
           ? { to: "/s/$storyId" as const, params: { storyId: s.id }, hash: "pending" as const }
-          : { to: "/s/$storyId/read" as const, params: { storyId: s.id } };
+          : readerTarget
+            ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
+            : { to: "/s/$storyId" as const, params: { storyId: s.id } };
         return (
           <Link
             key={s.id}
@@ -353,6 +442,16 @@ function RailList({ stories, voteTarget }: { stories: Story[]; voteTarget?: bool
               <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-foreground/45 lowercase tabular-nums">
                 {voteTarget && s.closesAt ? (
                   <CountdownPill closesAt={s.closesAt} />
+                ) : bookmarkIdx >= 0 ? (
+                  <span className="inline-flex items-center gap-0.5 text-accent">
+                    <BookmarkCheck className="size-3" />
+                    {bookmarkIdx + 1}/{canonical.length}
+                  </span>
+                ) : bookmarkBranch ? (
+                  <span className="inline-flex items-center gap-0.5 text-accent">
+                    <BookmarkCheck className="size-3" />
+                    reading
+                  </span>
                 ) : (
                   <span>{s.stakes} ★</span>
                 )}
@@ -497,11 +596,13 @@ function Rail({
   label,
   stories: items,
   voteTarget = false,
+  bookmarkBranchById,
 }: {
   icon: React.ReactNode;
   label: string;
   stories: Story[];
   voteTarget?: boolean;
+  bookmarkBranchById?: Record<string, string>;
 }) {
   if (items.length === 0) return null;
   const anyUrgent = items.some((s) => s.status !== "ended" && isUrgent(s.closesAt));
@@ -549,6 +650,16 @@ function Rail({
                     <CountdownPill closesAt={s.closesAt} variant="urgent" />
                   </div>
                 )}
+                {bookmarkBranchById?.[s.id] && (() => {
+                  const canon = s.canonical ?? [];
+                  const idx = canon.findIndex((b) => b.id === bookmarkBranchById[s.id]);
+                  return (
+                    <div className="absolute top-2 left-2 flex items-center gap-1 text-[10px] text-background/95 lowercase bg-accent/80 backdrop-blur-sm px-2 py-0.5 rounded-full">
+                      <BookmarkCheck className="size-3" />
+                      {idx >= 0 ? `${idx + 1}/${canon.length}` : "reading"}
+                    </div>
+                  );
+                })()}
                 <div className="absolute bottom-2 left-2 right-2">
                   <div className="font-serif text-[15px] leading-tight lowercase text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
                     {s.title}
