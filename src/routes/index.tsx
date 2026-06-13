@@ -596,11 +596,13 @@ function Rail({
   label,
   stories: items,
   voteTarget = false,
+  bookmarkBranchById,
 }: {
   icon: React.ReactNode;
   label: string;
   stories: Story[];
   voteTarget?: boolean;
+  bookmarkBranchById?: Record<string, string>;
 }) {
   if (items.length === 0) return null;
   const anyUrgent = items.some((s) => s.status !== "ended" && isUrgent(s.closesAt));
