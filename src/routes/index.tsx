@@ -110,6 +110,52 @@ function Discovery() {
     return (stories ?? []).filter((s) => following.includes(s.author)).slice(0, 4);
   }, [user, following, stories]);
 
+  // continue reading: signed-in via server fn; signed-out via local bookmarks
+  const continueFn = useServerFn(listContinueReadingFn);
+  const continueQ = useQuery({
+    queryKey: ["continue-reading", user?.id],
+    queryFn: () => continueFn(),
+    enabled: !!user && mounted,
+    staleTime: 30_000,
+  });
+
+  const [localBookmarkIds, setLocalBookmarkIds] = useState<Map<string, string>>(new Map());
+  useEffect(() => {
+    if (user || typeof window === "undefined") return;
+    const m = new Map<string, string>();
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith("fs_bookmark_")) continue;
+      try {
+        const v = JSON.parse(localStorage.getItem(k) || "null") as { branchId: string; ts: number } | null;
+        if (v?.branchId) m.set(k.slice("fs_bookmark_".length), v.branchId);
+      } catch {/* noop */}
+    }
+    setLocalBookmarkIds(m);
+  }, [user, mounted]);
+
+  const continueReading = useMemo<Array<{ story: Story; branchId: string | null }>>(() => {
+    const byId = new Map((stories ?? []).map((s) => [s.id, s]));
+    if (user) {
+      const items = continueQ.data ?? [];
+      return items
+        .map((it) => {
+          const story = byId.get(it.storyId);
+          return story ? { story, branchId: it.branchId } : null;
+        })
+        .filter((x): x is { story: Story; branchId: string | null } => !!x)
+        .slice(0, 8);
+    }
+    return [...localBookmarkIds.entries()]
+      .map(([sid, bid]) => {
+        const story = byId.get(sid);
+        return story ? { story, branchId: bid } : null;
+      })
+      .filter((x): x is { story: Story; branchId: string | null } => !!x)
+      .slice(0, 8);
+  }, [user, continueQ.data, localBookmarkIds, stories]);
+
+
   const showRails = mounted && filter === "all" && tag === "any";
 
   return (
