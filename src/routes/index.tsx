@@ -3,22 +3,14 @@ import { useState, useMemo, useEffect } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
 import { listStoriesFn } from "@/lib/stories.functions";
-import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle, PenSquare, LogIn, LogOut } from "lucide-react";
+import { Search, Flame, Clock, Sparkles, BookmarkCheck, PenSquare, LogIn } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
 import { useBookmark } from "@/lib/use-bookmark";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+
+
 
 const storiesQueryOptions = queryOptions({
   queryKey: ["stories"],
@@ -84,8 +76,7 @@ function Discovery() {
   const [filter, setFilter] = useState<FilterId>("all");
   const [tag, setTag] = useState<StoryTag | "any">("any");
   const [mounted, setMounted] = useState(false);
-  const [signOutOpen, setSignOutOpen] = useState(false);
-  const { following, user, openIntro, openSignIn, signOut } = useFsUi();
+  const { following, user, openSignIn } = useFsUi();
 
   // closesAt is now() + offset in DB → can drift across SSR/client.
   // Defer rail rendering until after mount to avoid hydration mismatches.
@@ -146,23 +137,24 @@ function Discovery() {
             >
               <Search className="size-4" />
             </Link>
-            <button
-              onClick={openIntro}
-              className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
-              aria-label="how it works"
-              title="how it works"
-            >
-              <HelpCircle className="size-4" />
-            </button>
             {user ? (
-              <button
-                onClick={() => setSignOutOpen(true)}
-                className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
-                aria-label="sign out"
-                title="sign out"
+              <Link
+                to="/u/$handle"
+                params={{ handle: user.handle.replace(/^@/, "") }}
+                className="ml-1 p-0.5 rounded-full hover:ring-2 hover:ring-foreground/15 transition-all"
+                aria-label="your profile"
+                title="profile"
               >
-                <LogOut className="size-4" />
-              </button>
+                <span
+                  className={cn(
+                    "size-7 rounded-full flex items-center justify-center font-serif text-[13px] text-foreground/80",
+                    user.hue || "bg-amber-200",
+                  )}
+                  aria-hidden
+                >
+                  {(user.handle?.replace(/^@/, "")[0] ?? "y").toLowerCase()}
+                </span>
+              </Link>
             ) : (
               <button
                 onClick={openSignIn}
@@ -177,55 +169,7 @@ function Discovery() {
         </div>
       </header>
 
-      <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}>
-        <AlertDialogContent className="bg-background border-foreground/10 sm:max-w-[380px] rounded-2xl">
-          {user && (
-            <div className="flex items-center gap-3">
-              <div
-                className={cn(
-                  "size-10 rounded-full flex items-center justify-center font-serif text-base text-foreground/80 shrink-0",
-                  user.hue || "bg-amber-200",
-                )}
-                aria-hidden
-              >
-                {(user.handle?.replace(/^@/, "")[0] ?? "y").toLowerCase()}
-              </div>
-              <div className="min-w-0">
-                <p className="text-[13px] lowercase truncate">{user.handle}</p>
-                <p className="text-[10px] text-foreground/45 lowercase">signed in</p>
-              </div>
-            </div>
-          )}
-          <AlertDialogHeader>
-            <AlertDialogTitle className="font-serif text-xl lowercase font-normal">
-              sign out?
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-[12px] text-foreground/55 lowercase">
-              you can sign back in any time. your stakes, bookmarks, and proposals stay safe.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {user && (
-            <Link
-              to="/u/$handle"
-              params={{ handle: user.handle }}
-              onClick={() => setSignOutOpen(false)}
-              className="block w-full text-center ring-1 ring-foreground/15 rounded-full py-2 text-[12px] lowercase hover:bg-foreground/5 transition-colors"
-            >
-              go to profile
-            </Link>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel className="text-[12px] lowercase">cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => signOut()}
-              className="text-[12px] lowercase bg-foreground text-background hover:opacity-90"
-              title="really sign out"
-            >
-              sign out
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+
 
 
       <DesktopShell
