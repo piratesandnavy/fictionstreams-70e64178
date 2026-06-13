@@ -147,7 +147,7 @@ function Discovery() {
         .slice(0, 8);
     }
     return [...localBookmarkIds.entries()]
-      .map(([sid, bid]) => {
+      .map(([sid, bid]): { story: Story; branchId: string | null } | null => {
         const story = byId.get(sid);
         return story ? { story, branchId: bid } : null;
       })
