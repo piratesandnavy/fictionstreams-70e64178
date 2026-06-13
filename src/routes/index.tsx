@@ -275,6 +275,18 @@ function Discovery() {
                   <RailList stories={trending} />
                 </RailSection>
               )}
+              {continueReading.length > 0 && (
+                <RailSection label="continue reading">
+                  <RailList
+                    stories={continueReading.map((c) => c.story)}
+                    bookmarkBranchById={Object.fromEntries(
+                      continueReading
+                        .filter((c) => c.branchId)
+                        .map((c) => [c.story.id, c.branchId as string]),
+                    )}
+                  />
+                </RailSection>
+              )}
               {forYou.length > 0 && (
                 <RailSection label="for you">
                   <RailList stories={forYou} />
