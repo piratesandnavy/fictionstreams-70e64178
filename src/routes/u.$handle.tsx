@@ -279,16 +279,34 @@ function ProfileRoute() {
 
             <div className="flex items-center gap-2 mt-4 lg:mt-6">
               {isOwn ? (
-                <button
-                  onClick={() => {
-                    setBio(author.bio ?? "");
-                    setEditOpen(true);
-                  }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
-                >
-                  <Pencil className="size-3" />
-                  edit bio
-                </button>
+                <>
+                  <button
+                    onClick={() => {
+                      setBio(author.bio ?? "");
+                      setEditOpen(true);
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
+                  >
+                    <Pencil className="size-3" />
+                    edit bio
+                  </button>
+                  <button
+                    onClick={openIntro}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
+                  >
+                    <HelpCircle className="size-3" />
+                    how it works
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (confirm("sign out?")) void signOut();
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 transition-colors"
+                  >
+                    <LogOut className="size-3" />
+                    sign out
+                  </button>
+                </>
               ) : (
                 <button
                   onClick={() => toggleFollow(author.handle)}
