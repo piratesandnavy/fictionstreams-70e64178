@@ -168,3 +168,54 @@ export const updateHighlightNoteFn = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true as const };
   });
+
+export type ContinueReadingItem = {
+  storyId: string;
+  lastAt: string;
+  branchId: string | null;
+};
+
+export const listContinueReadingFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<ContinueReadingItem[]> => {
+    const { supabase, userId } = context;
+    const [bm, br, st] = await Promise.all([
+      supabase
+        .from("reader_bookmarks")
+        .select("story_id, branch_id, updated_at")
+        .eq("user_id", userId),
+      supabase
+        .from("branches")
+        .select("story_id, created_at")
+        .eq("author_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(50),
+      supabase
+        .from("stakes")
+        .select("story_id, created_at")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
+    if (bm.error) throw new Error(bm.error.message);
+    if (br.error) throw new Error(br.error.message);
+    if (st.error) throw new Error(st.error.message);
+
+    const map = new Map<string, ContinueReadingItem>();
+    const bump = (storyId: string, at: string, branchId: string | null) => {
+      const cur = map.get(storyId);
+      if (!cur) {
+        map.set(storyId, { storyId, lastAt: at, branchId });
+      } else {
+        if (at > cur.lastAt) cur.lastAt = at;
+        if (branchId && !cur.branchId) cur.branchId = branchId;
+      }
+    };
+    for (const r of bm.data ?? []) bump(r.story_id, r.updated_at, r.branch_id);
+    for (const r of br.data ?? []) bump(r.story_id, r.created_at, null);
+    for (const r of st.data ?? []) bump(r.story_id, r.created_at, null);
+
+    return [...map.values()]
+      .sort((a, b) => (a.lastAt < b.lastAt ? 1 : -1))
+      .slice(0, 12);
+  });
