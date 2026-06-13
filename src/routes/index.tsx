@@ -650,6 +650,16 @@ function Rail({
                     <CountdownPill closesAt={s.closesAt} variant="urgent" />
                   </div>
                 )}
+                {bookmarkBranchById?.[s.id] && (() => {
+                  const canon = s.canonical ?? [];
+                  const idx = canon.findIndex((b) => b.id === bookmarkBranchById[s.id]);
+                  return (
+                    <div className="absolute top-2 left-2 flex items-center gap-1 text-[10px] text-background/95 lowercase bg-accent/80 backdrop-blur-sm px-2 py-0.5 rounded-full">
+                      <BookmarkCheck className="size-3" />
+                      {idx >= 0 ? `${idx + 1}/${canon.length}` : "reading"}
+                    </div>
+                  );
+                })()}
                 <div className="absolute bottom-2 left-2 right-2">
                   <div className="font-serif text-[15px] leading-tight lowercase text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
                     {s.title}
