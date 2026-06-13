@@ -7,7 +7,7 @@ import { archiveStoryFn, updateStoryCoverFn } from "@/lib/stories.functions";
 import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
-import { Pencil, MoreHorizontal } from "lucide-react";
+import { Pencil, MoreHorizontal, HelpCircle, LogOut } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { cn } from "@/lib/utils";
