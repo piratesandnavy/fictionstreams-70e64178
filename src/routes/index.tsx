@@ -390,13 +390,30 @@ function Discovery() {
   );
 }
 
-function RailList({ stories, voteTarget }: { stories: Story[]; voteTarget?: boolean }) {
+function RailList({
+  stories,
+  voteTarget,
+  bookmarkBranchById,
+}: {
+  stories: Story[];
+  voteTarget?: boolean;
+  bookmarkBranchById?: Record<string, string>;
+}) {
   return (
     <div className="space-y-2">
       {stories.map((s) => {
+        const bookmarkBranch = bookmarkBranchById?.[s.id];
+        const canonical = s.canonical ?? [];
+        const hasCanonical = canonical.length > 0;
+        const bookmarkIdx = bookmarkBranch
+          ? canonical.findIndex((b) => b.id === bookmarkBranch)
+          : -1;
+        const readerTarget = !voteTarget && hasCanonical && s.status !== "upcoming";
         const linkProps = voteTarget
           ? { to: "/s/$storyId" as const, params: { storyId: s.id }, hash: "pending" as const }
-          : { to: "/s/$storyId/read" as const, params: { storyId: s.id } };
+          : readerTarget
+            ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
+            : { to: "/s/$storyId" as const, params: { storyId: s.id } };
         return (
           <Link
             key={s.id}
@@ -413,6 +430,16 @@ function RailList({ stories, voteTarget }: { stories: Story[]; voteTarget?: bool
               <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-foreground/45 lowercase tabular-nums">
                 {voteTarget && s.closesAt ? (
                   <CountdownPill closesAt={s.closesAt} />
+                ) : bookmarkIdx >= 0 ? (
+                  <span className="inline-flex items-center gap-0.5 text-accent">
+                    <BookmarkCheck className="size-3" />
+                    {bookmarkIdx + 1}/{canonical.length}
+                  </span>
+                ) : bookmarkBranch ? (
+                  <span className="inline-flex items-center gap-0.5 text-accent">
+                    <BookmarkCheck className="size-3" />
+                    reading
+                  </span>
                 ) : (
                   <span>{s.stakes} ★</span>
                 )}
