@@ -3,7 +3,7 @@ import { useState, useMemo, useEffect } from "react";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
 import { listStoriesFn } from "@/lib/stories.functions";
-import { Search, Flame, Clock, Sparkles, BookmarkCheck, HelpCircle, PenSquare, LogIn, LogOut } from "lucide-react";
+import { Search, Flame, Clock, Sparkles, BookmarkCheck, PenSquare, LogIn } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
