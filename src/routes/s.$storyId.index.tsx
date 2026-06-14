@@ -303,9 +303,26 @@ function StoryRoute() {
         storyId={story.id}
         activeSeasonId={activeSeasonId}
         onSeasonChange={setActiveSeasonId}
-        onAdvanceTime={isUpcoming ? undefined : () => advanceRound()}
         readHref
         story={story}
+        closeVote={
+          isUpcoming
+            ? undefined
+            : {
+                votes: closeVoteTally?.votes ?? 0,
+                contributors: closeVoteTally?.contributors ?? 0,
+                voted: hasVotedLocal === (closeVoteTally?.roundKey ?? ""),
+                pending: closeVoteMut.isPending,
+                onVote: () => {
+                  if (!user) {
+                    openSignIn();
+                    return;
+                  }
+                  setHasVotedLocal(closeVoteTally?.roundKey ?? "");
+                  closeVoteMut.mutate();
+                },
+              }
+        }
       />
 
       {story.archived && isAuthor && (
