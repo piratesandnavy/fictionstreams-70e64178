@@ -200,6 +200,30 @@ export type Database = {
           },
         ]
       }
+      close_votes: {
+        Row: {
+          created_at: string
+          id: string
+          round_key: string
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          round_key: string
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          round_key?: string
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       follows: {
         Row: {
           created_at: string
