@@ -19,7 +19,7 @@ import { useLocalState } from "@/lib/use-local-state";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
 import { useWallet } from "@/lib/use-wallet";
 import { getStoryFn, archiveStoryFn } from "@/lib/stories.functions";
-import { proposeBranchFn, markCanonFn, getProposalTalliesFn } from "@/lib/story.functions";
+import { proposeBranchFn, markCanonFn, getProposalTalliesFn, getCloseVoteTallyFn, castCloseVoteFn } from "@/lib/story.functions";
 import type { Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
 import { toast } from "sonner";
