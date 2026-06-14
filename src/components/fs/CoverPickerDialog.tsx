@@ -15,6 +15,7 @@ import marble from "@/assets/covers/templates/marble.jpg.asset.json";
 import nebula from "@/assets/covers/templates/nebula.jpg.asset.json";
 import { streamImage } from "@/lib/streamImage";
 import { uploadGeneratedCover } from "@/lib/cover.functions";
+import { optimizeForUpload } from "@/lib/cover-image";
 
 const GALLERY: { id: string; label: string; url: string }[] = [
   { id: "leather", label: "leather", url: leather.url },
