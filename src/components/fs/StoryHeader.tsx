@@ -4,6 +4,8 @@ import { CountdownPill } from "./CountdownPill";
 import { AuthorLink } from "./AuthorLink";
 import { BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useReaderState } from "@/lib/use-reader-state";
+
 
 export function StoryHeader({
   story,
