@@ -287,9 +287,9 @@ function CreateStoryRoute() {
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
       <main className="max-w-[520px] mx-auto px-6 pt-4 pb-40">
         {/* mini map — mobile only */}
-        <div className="flex items-center gap-2 mb-8 lg:hidden">
+        <div className="grid grid-cols-3 gap-2 mb-8 lg:hidden items-start">
           {STEPS.map((label, i) => (
-            <div key={label} className="flex-1">
+            <div key={label}>
               <div
                 className={cn(
                   "h-0.5 rounded-full transition-colors",
@@ -298,7 +298,7 @@ function CreateStoryRoute() {
               />
               <div
                 className={cn(
-                  "text-[9px] tracking-widest uppercase mt-1.5",
+                  "text-[9px] tracking-widest uppercase mt-1.5 leading-tight",
                   i === step ? "text-foreground" : "text-foreground/35",
                 )}
               >
