@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from "react";
+import { PendingProposal } from "@/components/fs/PendingProposal";
+import type { Proposal } from "@/lib/mock-story";
+
+type Tally = { totalStake: number; stakerCount: number };
+
+interface Props {
+  proposals: Proposal[];
+  storyId: string;
+  closesAt?: string;
+  closed: boolean;
+  talliesByBranch: Map<string, Tally>;
+  totalStakeAll: number;
+}
+
+export function PendingBranchesCarousel({
+  proposals,
+  storyId,
+  closesAt,
+  closed,
+  talliesByBranch,
+  totalStakeAll,
+}: Props) {
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || proposals.length <= 1) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible) {
+          const idx = slideRefs.current.indexOf(visible.target as HTMLDivElement);
+          if (idx >= 0) setActive(idx);
+        }
+      },
+      { root: track, threshold: [0.5, 0.75, 1] },
+    );
+    slideRefs.current.forEach((el) => el && observer.observe(el));
+    return () => observer.disconnect();
+  }, [proposals.length]);
+
+  const scrollTo = (idx: number) => {
+    slideRefs.current[idx]?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  };
+
+  return (
+    <div role="region" aria-roledescription="carousel" aria-label="pending branches">
+      {proposals.length > 1 && (
+        <div className="flex items-center justify-center gap-1.5 pb-3">
+          {proposals.map((p, i) => (
+            <button
+              key={p.id}
+              onClick={() => scrollTo(i)}
+              aria-label={`go to branch ${i + 1}`}
+              aria-current={i === active}
+              className={`h-1.5 rounded-full transition-all ${
+                i === active ? "w-5 bg-foreground/70" : "w-1.5 bg-foreground/20"
+              }`}
+            />
+          ))}
+        </div>
+      )}
+
+      <div
+        ref={trackRef}
+        className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth -mx-6 px-6 gap-3 no-scrollbar"
+      >
+        {proposals.map((p, i) => {
+          const t = talliesByBranch.get(p.id);
+          const totalStake = t?.totalStake ?? 0;
+          const sharePct =
+            totalStakeAll > 0
+              ? Math.round((totalStake / totalStakeAll) * 100)
+              : Math.round(100 / Math.max(proposals.length, 1));
+          return (
+            <div
+              key={p.id}
+              ref={(el) => {
+                slideRefs.current[i] = el;
+              }}
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`branch ${i + 1} of ${proposals.length}`}
+              className={`snap-center shrink-0 ${
+                proposals.length > 1 ? "w-[88%]" : "w-full"
+              }`}
+            >
+              <PendingProposal
+                proposal={p}
+                storyId={storyId}
+                closesAt={closesAt}
+                closed={closed}
+                sharePct={sharePct}
+                totalStake={totalStake}
+                stakerCount={t?.stakerCount ?? 0}
+              />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
