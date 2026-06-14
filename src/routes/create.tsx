@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { Sparkles, Loader2, Check, Lock, RefreshCw } from "lucide-react";
+import { Sparkles, Loader2, Check, RefreshCw } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
