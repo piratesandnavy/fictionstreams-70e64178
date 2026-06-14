@@ -132,7 +132,7 @@ function StoryRoute() {
   const markCanon = useServerFn(markCanonFn);
   const archive = useServerFn(archiveStoryFn);
   const castCloseVote = useServerFn(castCloseVoteFn);
-  const { openSignIn } = useFsUi();
+  
   const { data: closeVoteTally } = useQuery(closeVoteQuery(storyId));
   const closeVoteMut = useMutation({
     mutationFn: () => castCloseVote({ data: { storyId } }),
