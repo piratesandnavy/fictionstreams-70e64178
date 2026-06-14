@@ -1,19 +1,19 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { Sparkles, Wand2, ImageIcon } from "lucide-react";
+import { Sparkles, Loader2, Check, Lock, RefreshCw } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { createStoryFn } from "@/lib/story.functions";
-import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { FirstPublishOverlay } from "@/components/fs/intro/FirstPublishOverlay";
+import { streamImage } from "@/lib/streamImage";
+import { uploadGeneratedCover } from "@/lib/cover.functions";
+import { optimizeForUpload } from "@/lib/cover-image";
 import { toast } from "sonner";
-
-
 
 export const Route = createFileRoute("/create")({
   head: () => ({
@@ -25,14 +25,7 @@ export const Route = createFileRoute("/create")({
   component: CreateStoryRoute,
 });
 
-const GRADIENTS: { id: string; label: string; gradient: string }[] = [
-  { id: "ember", label: "ember", gradient: "from-rose-300/50 via-amber-200/40 to-orange-200/40" },
-  { id: "ocean", label: "ocean", gradient: "from-sky-300/50 via-cyan-200/40 to-emerald-200/40" },
-  { id: "violet", label: "violet", gradient: "from-violet-300/50 via-fuchsia-200/40 to-rose-200/40" },
-  { id: "stone", label: "stone", gradient: "from-stone-300/50 via-neutral-200/40 to-zinc-200/40" },
-  { id: "forest", label: "forest", gradient: "from-emerald-300/50 via-teal-200/40 to-lime-200/30" },
-  { id: "noir", label: "noir", gradient: "from-zinc-700/40 via-slate-600/30 to-stone-700/40" },
-];
+const DEFAULT_GRADIENT = "from-stone-300/50 via-neutral-200/40 to-zinc-200/40";
 
 const ALL_TAGS: { id: StoryTag; label: string }[] = [
   { id: "noir", label: "noir" },
@@ -41,6 +34,7 @@ const ALL_TAGS: { id: StoryTag; label: string }[] = [
   { id: "literary", label: "literary" },
   { id: "mystery", label: "mystery" },
   { id: "romance", label: "romance" },
+  { id: "comedy", label: "comedy" },
 ];
 
 const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
@@ -49,18 +43,12 @@ const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
   { id: "weekly", label: "weekly · 7d", hours: 168, desc: "long arcs. seasonal cadence." },
 ];
 
-// transparent 1x1 SVG so cards render the gradient cleanly without an image asset.
-const BLANK_COVER =
-  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1'/>";
-void BLANK_COVER;
-
-
-
 function CreateStoryRoute() {
   const navigate = useNavigate();
   const { user, openSignIn, addNotification } = useFsUi();
   const qc = useQueryClient();
   const create = useServerFn(createStoryFn);
+  const uploadCover = useServerFn(uploadGeneratedCover);
   const createMut = useMutation({
     mutationFn: (input: {
       title: string;
@@ -78,29 +66,80 @@ function CreateStoryRoute() {
   const [title, setTitle] = useState("");
   const [tagline, setTagline] = useState("");
   const [tags, setTags] = useState<StoryTag[]>([]);
-  const [gradientId, setGradientId] = useState(GRADIENTS[0].id);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
-  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
   const [openingBeat, setOpeningBeat] = useState("");
   const [cadenceId, setCadenceId] = useState(CADENCE[1].id);
   const [firstPublishStoryId, setFirstPublishStoryId] = useState<string | null>(null);
 
-  const gradient = GRADIENTS.find((g) => g.id === gradientId)!;
+  // cover-generation state
+  const [coverPreview, setCoverPreview] = useState<{ dataUrl: string; isFinal: boolean } | null>(null);
+  const [coverGenerating, setCoverGenerating] = useState(false);
+  const [coverError, setCoverError] = useState<string | null>(null);
+  const [coverSaving, setCoverSaving] = useState(false);
+  const triggeredRef = useRef(false);
+
   const cadence = CADENCE.find((c) => c.id === cadenceId)!;
   const beatLen = openingBeat.length;
   const titleOk = title.trim().length >= 3 && tagline.trim().length >= 8;
   const beatOk = beatLen >= 10 && beatLen <= 280;
   const tagsOk = tags.length >= 1;
-
-  const canAdvance =
-    step === 0 ? titleOk && tagsOk && beatOk : true;
+  const step0Ok = titleOk && tagsOk && beatOk;
 
   const STEPS = ["the pitch", "cover", "cadence & launch"];
 
   const toggleTag = (t: StoryTag) =>
     setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].slice(0, 3)));
 
-  
+  const generateCover = async () => {
+    setCoverGenerating(true);
+    setCoverPreview(null);
+    setCoverError(null);
+    try {
+      await streamImage(
+        "/api/generate-cover",
+        { title, tagline, openingBeat, description: "" },
+        (frame) => setCoverPreview(frame),
+      );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "generation failed";
+      setCoverError(msg.toLowerCase());
+      if (msg.includes("402") || msg.toLowerCase().includes("credit")) {
+        toast.error("ai credits exhausted. add credits in workspace settings.");
+      } else if (msg.includes("429")) {
+        toast.error("too many requests. try again in a moment.");
+      } else {
+        toast.error(msg.toLowerCase());
+      }
+    } finally {
+      setCoverGenerating(false);
+    }
+  };
+
+  // auto-generate when entering step 1
+  useEffect(() => {
+    if (step === 1 && !triggeredRef.current && !coverUrl && !coverPreview && !coverGenerating) {
+      triggeredRef.current = true;
+      generateCover();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
+  const useThisCover = async () => {
+    if (!coverPreview?.isFinal || coverSaving) return;
+    setCoverSaving(true);
+    try {
+      const optimized = await optimizeForUpload(coverPreview.dataUrl);
+      const { url } = await uploadCover({
+        data: { b64: optimized.b64, contentType: optimized.contentType },
+      });
+      setCoverUrl(url);
+      setStep(2);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message.toLowerCase() : "could not save cover");
+    } finally {
+      setCoverSaving(false);
+    }
+  };
 
   const launch = () => {
     if (!user) {
@@ -117,7 +156,7 @@ function CreateStoryRoute() {
         title: title.trim(),
         tagline: tagline.trim(),
         synopsis: tagline.trim(),
-        gradient: gradient.gradient,
+        gradient: DEFAULT_GRADIENT,
         coverUrl: coverUrl ?? undefined,
         openingBeat: openingBeat.trim(),
         tags,
@@ -156,7 +195,7 @@ function CreateStoryRoute() {
                 disabled={i > step}
                 className={cn(
                   "w-full text-left flex items-center gap-2.5 px-2 py-2 rounded-md text-[12px] lowercase transition-colors",
-                  state === "active" && "bg-accent/10 text-foreground",
+                  state === "active" && "bg-foreground/[0.04] text-foreground",
                   state === "done" && "text-foreground/70 hover:bg-foreground/[0.03]",
                   state === "todo" && "text-foreground/35 cursor-not-allowed",
                 )}
@@ -164,7 +203,7 @@ function CreateStoryRoute() {
                 <span
                   className={cn(
                     "size-5 rounded-full inline-flex items-center justify-center text-[10px] tabular-nums",
-                    state === "active" && "bg-accent text-background",
+                    state === "active" && "bg-foreground text-background",
                     state === "done" && "bg-foreground/70 text-background",
                     state === "todo" && "bg-foreground/10",
                   )}
@@ -186,7 +225,7 @@ function CreateStoryRoute() {
         <div
           className={cn(
             "aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5",
-            gradient.gradient,
+            DEFAULT_GRADIENT,
           )}
         >
           {coverUrl && (
@@ -246,21 +285,20 @@ function CreateStoryRoute() {
 
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
       <main className="max-w-[520px] mx-auto px-6 pt-4 pb-40">
-        {/* mini map — mobile only (left rail on desktop) */}
+        {/* mini map — mobile only */}
         <div className="flex items-center gap-2 mb-8 lg:hidden">
           {STEPS.map((label, i) => (
             <div key={label} className="flex-1">
-
               <div
                 className={cn(
                   "h-0.5 rounded-full transition-colors",
-                  i < step ? "bg-foreground/70" : i === step ? "bg-accent" : "bg-foreground/10",
+                  i < step ? "bg-foreground/70" : i === step ? "bg-foreground" : "bg-foreground/10",
                 )}
               />
               <div
                 className={cn(
                   "text-[9px] tracking-widest uppercase mt-1.5",
-                  i === step ? "text-accent" : "text-foreground/35",
+                  i === step ? "text-foreground" : "text-foreground/35",
                 )}
               >
                 {label}
@@ -269,87 +307,22 @@ function CreateStoryRoute() {
           ))}
         </div>
 
-        {/* live preview card — only on cover step */}
-        {step === 1 && (
-          <div className="mb-8 lg:hidden">
-
-            <button
-              type="button"
-              onClick={() => setCoverPickerOpen(true)}
-              className={cn(
-                "aspect-[16/5] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5 group block text-left",
-                gradient.gradient,
-              )}
-              aria-label="change cover image"
-            >
-              {coverUrl && (
-                <img
-                  src={coverUrl}
-                  alt=""
-                  className="absolute inset-0 size-full object-cover"
-                />
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent" />
-              <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 px-2 py-1 rounded-full bg-foreground/60 backdrop-blur-sm text-[10px] lowercase text-background">
-                <ImageIcon className="size-3" />
-                change cover
-              </div>
-              <div className="absolute bottom-3 left-4 right-4">
-                <h2 className="font-serif text-2xl lowercase text-background drop-shadow-sm line-clamp-2 leading-tight">
-                  {title.trim().toLowerCase() || "untitled story"}
-                </h2>
-                <p className="text-[11px] text-background/85 lowercase mt-1 line-clamp-2">
-                  {tagline.trim().toLowerCase() || "a line that pulls a reader in."}
-                </p>
-              </div>
-              {tags.length > 0 && (
-                <div className="absolute top-3 left-3 flex gap-1.5">
-                  {tags.map((t) => (
-                    <span
-                      key={t}
-                      className="text-[9px] text-background/95 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full"
-                    >
-                      {t}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </button>
-            <p className="text-[10px] text-foreground/35 lowercase mt-1.5 text-center">
-              tap the cover to choose an image
-            </p>
-          </div>
-        )}
-
-        <CoverPickerDialog
-          open={coverPickerOpen}
-          onOpenChange={setCoverPickerOpen}
-          current={coverUrl}
-          onPick={setCoverUrl}
-          title={title}
-          tagline={tagline}
-          openingBeat={openingBeat}
-        />
-
         {step === 0 && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-            <Field label="title" hint="lowercase looks best. 3+ characters.">
+          <div className="space-y-7 animate-in fade-in slide-in-from-right-4 duration-300">
+            <Field label="title">
               <input
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="the long quiet"
+                placeholder="lowercase looks best. 3+ characters."
                 maxLength={60}
                 className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2"
               />
             </Field>
-            <Field
-              label="tagline"
-              hint="one sentence. the line that makes a reader click."
-            >
+            <Field label="tagline">
               <textarea
                 value={tagline}
                 onChange={(e) => setTagline(e.target.value)}
-                placeholder="every radio on earth stopped playing music at the same time."
+                placeholder="one sentence. the line that makes a reader click."
                 rows={2}
                 maxLength={140}
                 className="w-full bg-transparent outline-none text-base font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none"
@@ -358,16 +331,13 @@ function CreateStoryRoute() {
                 {tagline.length}/140
               </div>
             </Field>
-            <Field
-              label="the opening epoch"
-              hint="280 characters. set the world. leave a door open for everyone else."
-            >
+            <Field label="the opening epoch">
               <textarea
                 value={openingBeat}
                 onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
-                placeholder="the static on the radio didn't sound like noise anymore. it sounded like someone trying to remember a name."
+                placeholder="280 characters. set the world. leave a door open for everyone else."
                 rows={5}
-                className="w-full bg-[#f4ede0]/60 outline-none font-serif italic text-[15px] leading-snug placeholder:text-foreground/35 rounded-xl p-5 ring-1 ring-foreground/15 focus:ring-foreground/50 transition-colors resize-none"
+                className="w-full bg-transparent outline-none font-serif lowercase text-[15px] leading-snug placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none"
               />
               <div
                 className={cn(
@@ -381,14 +351,8 @@ function CreateStoryRoute() {
               >
                 {beatLen} / 280
               </div>
-              <div className="flex items-start gap-2 pt-1">
-                <Wand2 className="size-3 text-foreground/40 shrink-0 mt-[3px]" />
-                <p className="text-[11px] font-serif italic text-foreground/45 lowercase leading-snug">
-                  tip: end the opening epoch on a question, an object, or a sound. give the next reader something to grab.
-                </p>
-              </div>
             </Field>
-            <Field label="genre · pick up to 3" hint={tagsOk ? " " : "pick at least one."}>
+            <Field label="genre · pick up to 3">
               <div className="flex flex-wrap gap-1.5">
                 {ALL_TAGS.map((t) => {
                   const on = tags.includes(t.id);
@@ -409,43 +373,83 @@ function CreateStoryRoute() {
                 })}
               </div>
             </Field>
-
           </div>
         )}
 
         {step === 1 && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-            <Field label="cover image" hint="tap the preview above to pick or generate.">
-              <button
-                type="button"
-                onClick={() => setCoverPickerOpen(true)}
-                className="w-full text-left p-3 rounded-xl ring-1 ring-foreground/10 hover:ring-foreground/30 transition-colors flex items-center gap-3"
-              >
-                <ImageIcon className="size-4 text-foreground/50" />
-                <span className="text-[12px] lowercase text-foreground/70">
-                  {coverUrl ? "change cover image" : "choose or generate a cover"}
-                </span>
-              </button>
-            </Field>
-            <Field label="cover gradient" hint="shown when no image is set.">
-              <div className="grid grid-cols-3 gap-2">
-                {GRADIENTS.map((g) => {
-                  const active = g.id === gradientId;
-                  return (
-                    <button
-                      key={g.id}
-                      onClick={() => setGradientId(g.id)}
-                      className={cn(
-                        "aspect-[3/2] rounded-lg bg-gradient-to-br ring-1 transition-all",
-                        g.gradient,
-                        active ? "ring-foreground scale-[1.02]" : "ring-foreground/10 hover:ring-foreground/30",
-                      )}
-                      aria-label={g.label}
-                    />
-                  );
-                })}
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300 flex flex-col items-center pt-4">
+            <div
+              className={cn(
+                "relative w-full max-w-[280px] aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-br ring-1 ring-foreground/10",
+                DEFAULT_GRADIENT,
+              )}
+            >
+              {coverPreview && (
+                <img
+                  src={coverPreview.dataUrl}
+                  alt="cover preview"
+                  className={cn(
+                    "absolute inset-0 size-full object-cover transition-[filter] duration-500",
+                    coverPreview.isFinal ? "blur-0" : "blur-2xl scale-105",
+                  )}
+                />
+              )}
+              {coverGenerating && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/80 backdrop-blur-sm text-[11px] text-foreground/70 lowercase">
+                    <Loader2 className="size-3 animate-spin" />
+                    drawing your cover…
+                  </div>
+                </div>
+              )}
+              {!coverGenerating && !coverPreview && coverError && (
+                <div className="absolute inset-0 flex items-center justify-center p-6 text-center">
+                  <p className="text-[11px] text-foreground/60 lowercase">{coverError}</p>
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-transparent to-transparent pointer-events-none" />
+              <div className="absolute bottom-3 left-3 right-3 pointer-events-none">
+                <div className="font-serif text-lg lowercase text-background drop-shadow line-clamp-2 leading-tight">
+                  {title.trim().toLowerCase() || "untitled"}
+                </div>
               </div>
-            </Field>
+            </div>
+
+            {coverPreview?.isFinal && !coverGenerating ? (
+              <div className="grid grid-cols-2 gap-2 w-full max-w-[280px]">
+                <button
+                  onClick={() => toast.info("regenerate is a pro feature — coming soon.")}
+                  disabled={coverSaving}
+                  className="relative p-2.5 rounded-xl bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/55 text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
+                >
+                  <Lock className="size-3" />
+                  regenerate
+                  <span className="absolute -top-1.5 -right-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-foreground text-background font-medium">
+                    pro
+                  </span>
+                </button>
+                <button
+                  onClick={useThisCover}
+                  disabled={coverSaving}
+                  className="p-2.5 rounded-xl bg-foreground text-background text-[12px] lowercase inline-flex items-center justify-center gap-1.5 disabled:opacity-60"
+                >
+                  {coverSaving ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Check className="size-3.5" />
+                  )}
+                  use this cover
+                </button>
+              </div>
+            ) : !coverGenerating && coverError ? (
+              <button
+                onClick={generateCover}
+                className="p-2.5 px-5 rounded-xl bg-foreground text-background text-[12px] lowercase inline-flex items-center justify-center gap-1.5"
+              >
+                <RefreshCw className="size-3.5" />
+                try again
+              </button>
+            ) : null}
           </div>
         )}
 
@@ -462,7 +466,7 @@ function CreateStoryRoute() {
                       className={cn(
                         "w-full text-left p-3 rounded-xl ring-1 transition-all",
                         on
-                          ? "ring-accent/50 bg-accent/5"
+                          ? "ring-foreground/40 bg-foreground/[0.04]"
                           : "ring-foreground/10 hover:ring-foreground/30",
                       )}
                     >
@@ -519,13 +523,28 @@ function CreateStoryRoute() {
           >
             {step === 0 ? "cancel" : "← back"}
           </button>
-          {step < STEPS.length - 1 ? (
+
+          {step === 0 ? (
             <button
-              onClick={() => canAdvance && setStep((s) => s + 1)}
-              disabled={!canAdvance}
+              onClick={() => step0Ok && setStep(1)}
+              disabled={!step0Ok}
+              className={cn(
+                "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all inline-flex items-center gap-1.5",
+                step0Ok
+                  ? "bg-foreground text-background hover:opacity-90"
+                  : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
+              )}
+            >
+              <Sparkles className="size-3.5" />
+              create a cover image
+            </button>
+          ) : step === 1 ? (
+            <button
+              onClick={() => coverUrl && setStep(2)}
+              disabled={!coverUrl}
               className={cn(
                 "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all",
-                canAdvance
+                coverUrl
                   ? "bg-foreground text-background hover:opacity-90"
                   : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
               )}
@@ -539,8 +558,8 @@ function CreateStoryRoute() {
               className={cn(
                 "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-opacity inline-flex items-center gap-1.5",
                 createMut.isPending
-                  ? "bg-accent/60 text-background cursor-wait"
-                  : "bg-accent text-background hover:opacity-90",
+                  ? "bg-foreground/60 text-background cursor-wait"
+                  : "bg-foreground text-background hover:opacity-90",
               )}
             >
               <Sparkles className="size-3.5" />
@@ -552,7 +571,6 @@ function CreateStoryRoute() {
     </div>
   );
 }
-
 
 function Field({
   label,
