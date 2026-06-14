@@ -110,7 +110,7 @@ export const updateNotificationPreferencesFn = createServerFn({ method: "POST" }
         .select("prefs")
         .eq("user_id", userId)
         .maybeSingle();
-      const current = ((existing?.prefs ?? {}) as Record<string, boolean>) ?? {};
+      const current = (existing?.prefs ?? {}) as Record<string, boolean>;
       merged = { ...current, ...data.prefs };
     }
     const patch: Record<string, unknown> = {};
