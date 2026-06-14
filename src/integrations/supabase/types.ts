@@ -522,6 +522,94 @@ export type Database = {
           },
         ]
       }
+      story_collaborators: {
+        Row: {
+          created_at: string
+          id: string
+          invited_by: string | null
+          role: Database["public"]["Enums"]["story_collaborator_role"]
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          role?: Database["public"]["Enums"]["story_collaborator_role"]
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          role?: Database["public"]["Enums"]["story_collaborator_role"]
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_collaborators_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          invited_by: string
+          invitee_email: string | null
+          invitee_handle: string | null
+          invitee_user_id: string | null
+          role: Database["public"]["Enums"]["story_collaborator_role"]
+          status: Database["public"]["Enums"]["invitation_status"]
+          story_id: string
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          invited_by: string
+          invitee_email?: string | null
+          invitee_handle?: string | null
+          invitee_user_id?: string | null
+          role?: Database["public"]["Enums"]["story_collaborator_role"]
+          status?: Database["public"]["Enums"]["invitation_status"]
+          story_id: string
+          token: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          invitee_email?: string | null
+          invitee_handle?: string | null
+          invitee_user_id?: string | null
+          role?: Database["public"]["Enums"]["story_collaborator_role"]
+          status?: Database["public"]["Enums"]["invitation_status"]
+          story_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_invitations_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -618,6 +706,12 @@ export type Database = {
     Enums: {
       app_role: "admin" | "moderator" | "user"
       branch_weight: "high" | "mid" | "low"
+      invitation_status:
+        | "pending"
+        | "accepted"
+        | "declined"
+        | "revoked"
+        | "expired"
       notification_kind:
         | "round_settled"
         | "branch_canon"
@@ -627,8 +721,11 @@ export type Database = {
         | "reaction"
         | "follow"
         | "system"
+        | "collab_invite"
+        | "collab_accepted"
       season_status: "upcoming" | "live" | "ended"
       stake_status: "pending" | "won" | "lost" | "refunded"
+      story_collaborator_role: "co_author" | "editor" | "viewer"
       story_status: "upcoming" | "new" | "live" | "ending-soon" | "ended"
     }
     CompositeTypes: {
@@ -759,6 +856,13 @@ export const Constants = {
     Enums: {
       app_role: ["admin", "moderator", "user"],
       branch_weight: ["high", "mid", "low"],
+      invitation_status: [
+        "pending",
+        "accepted",
+        "declined",
+        "revoked",
+        "expired",
+      ],
       notification_kind: [
         "round_settled",
         "branch_canon",
@@ -768,9 +872,12 @@ export const Constants = {
         "reaction",
         "follow",
         "system",
+        "collab_invite",
+        "collab_accepted",
       ],
       season_status: ["upcoming", "live", "ended"],
       stake_status: ["pending", "won", "lost", "refunded"],
+      story_collaborator_role: ["co_author", "editor", "viewer"],
       story_status: ["upcoming", "new", "live", "ending-soon", "ended"],
     },
   },

@@ -3,13 +3,14 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { Sparkles, Loader2, Check, Lock, X } from "lucide-react";
+import { Sparkles, Loader2, Check, Lock, X, AtSign, Mail } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { createStoryFn } from "@/lib/story.functions";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
-import { FirstPublishOverlay } from "@/components/fs/intro/FirstPublishOverlay";
+import { PublishCelebrationOverlay } from "@/components/fs/intro/FirstPublishOverlay";
+import { inviteCollaboratorsFn, type CollabRole } from "@/lib/collaborators.functions";
 import { streamImage } from "@/lib/streamImage";
 import { uploadGeneratedCover } from "@/lib/cover.functions";
 import { optimizeForUpload } from "@/lib/cover-image";
@@ -79,9 +80,13 @@ function CreateStoryRoute() {
   const [cadenceId, setCadenceId] = useState(CADENCE[1].id);
   const [firstPublishStoryId, setFirstPublishStoryId] = useState<string | null>(null);
 
-  // co-authors (UI only — invitations TODO until backend support lands)
-  const [coAuthors, setCoAuthors] = useState<string[]>([]);
-  const [coAuthorDraft, setCoAuthorDraft] = useState("");
+  // co-authors — invites sent at publish time via inviteCollaboratorsFn
+  type PendingInvite = { id: string; kind: "handle" | "email"; value: string; role: CollabRole };
+  const [coInvites, setCoInvites] = useState<PendingInvite[]>([]);
+  const [coDraft, setCoDraft] = useState("");
+  const [coMode, setCoMode] = useState<"handle" | "email">("handle");
+  const [coRole, setCoRole] = useState<CollabRole>("co_author");
+  const sendInvites = useServerFn(inviteCollaboratorsFn);
 
   // cover-generation state
   const [coverPreview, setCoverPreview] = useState<{ dataUrl: string; isFinal: boolean } | null>(null);
@@ -144,23 +149,31 @@ function CreateStoryRoute() {
     }
   };
 
-  const addCoAuthorsFromDraft = () => {
-    const parsed = coAuthorDraft
-      .split(/[\s,]+/)
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean)
-      .map((s) => (s.startsWith("@") ? s : `@${s}`))
-      .filter((s) => /^@[a-z0-9_-]{2,24}$/.test(s));
-    if (!parsed.length) return;
-    setCoAuthors((prev) => {
-      const merged = Array.from(new Set([...prev, ...parsed]));
-      return merged.slice(0, 5);
-    });
-    setCoAuthorDraft("");
+  const addInviteFromDraft = () => {
+    const raw = coDraft.trim().toLowerCase();
+    if (!raw) return;
+    if (coMode === "handle") {
+      const value = raw.startsWith("@") ? raw : `@${raw}`;
+      if (!/^@[a-z0-9_-]{2,32}$/.test(value)) {
+        toast.error("handles look like @name (2–32 chars, letters/numbers/_/-).");
+        return;
+      }
+      if (coInvites.some((i) => i.kind === "handle" && i.value === value)) return;
+      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "handle" as const, value, role: coRole }].slice(0, 10));
+    } else {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
+        toast.error("that doesn't look like an email.");
+        return;
+      }
+      if (coInvites.some((i) => i.kind === "email" && i.value === raw)) return;
+      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "email" as const, value: raw, role: coRole }].slice(0, 10));
+    }
+    setCoDraft("");
   };
 
-  const removeCoAuthor = (h: string) =>
-    setCoAuthors((prev) => prev.filter((x) => x !== h));
+  const removeInvite = (id: string) => setCoInvites((prev) => prev.filter((i) => i.id !== id));
+  const setInviteRole = (id: string, role: CollabRole) =>
+    setCoInvites((prev) => prev.map((i) => (i.id === id ? { ...i, role } : i)));
 
   const launch = () => {
     if (!user) {
@@ -184,23 +197,36 @@ function CreateStoryRoute() {
         cadenceHours: cadence.hours,
       },
       {
-        onSuccess: (res) => {
+        onSuccess: async (res) => {
           qc.invalidateQueries({ queryKey: ["stories"] });
           addNotification({
             type: "round_settled",
             storyId: res.id,
             text: `you opened a new story: *${title.trim().toLowerCase()}*.`,
           });
-          if (coAuthors.length) {
-            toast.success(`co-author invites queued for ${coAuthors.join(", ")}.`);
+          // Fire collaborator invitations.
+          if (coInvites.length) {
+            try {
+              await sendInvites({
+                data: {
+                  storyId: res.id,
+                  invites: coInvites.map((i) => ({
+                    handle: i.kind === "handle" ? i.value : undefined,
+                    email: i.kind === "email" ? i.value : undefined,
+                    role: i.role,
+                  })),
+                },
+              });
+              const emailCount = coInvites.filter((i) => i.kind === "email").length;
+              toast.success(
+                `${coInvites.length} invitation${coInvites.length > 1 ? "s" : ""} sent` +
+                  (emailCount ? ` · email delivery pending domain setup` : ""),
+              );
+            } catch (e) {
+              toast.error(e instanceof Error ? e.message : "could not send invitations");
+            }
           }
-          const firstPublishSeen =
-            typeof window !== "undefined" && localStorage.getItem("fs_first_publish_v1");
-          if (!firstPublishSeen) {
-            setFirstPublishStoryId(res.id);
-          } else {
-            navigate({ to: "/s/$storyId", params: { storyId: res.id } });
-          }
+          setFirstPublishStoryId(res.id);
         },
         onError: (e: Error) => toast.error(e.message),
       },
@@ -298,7 +324,7 @@ function CreateStoryRoute() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {firstPublishStoryId && (
-        <FirstPublishOverlay
+        <PublishCelebrationOverlay
           newStoryId={firstPublishStoryId}
           onDismiss={() => setFirstPublishStoryId(null)}
         />
@@ -338,74 +364,17 @@ function CreateStoryRoute() {
         </div>
 
         {step === 0 && (
-          <div className="space-y-7 animate-in fade-in slide-in-from-right-4 duration-300">
-            <Field label="title">
-              <input
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="lowercase looks best. 3+ characters."
-                maxLength={60}
-                className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2"
-              />
-            </Field>
-            <Field label="genre · pick up to 3">
-              <div className="-mx-6 px-6 overflow-x-auto">
-                <div className="flex gap-1.5 snap-x w-max">
-                  {ALL_TAGS.map((t) => {
-                    const on = tags.includes(t.id);
-                    return (
-                      <button
-                        key={t.id}
-                        onClick={() => toggleTag(t.id)}
-                        className={cn(
-                          "snap-start whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors",
-                          on
-                            ? "bg-foreground text-background ring-foreground"
-                            : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
-                        )}
-                      >
-                        {t.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </Field>
-            <Field label="the opening epoch">
-              <textarea
-                value={openingBeat}
-                onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
-                placeholder="280 characters. set the world. leave a door open for everyone else."
-                rows={5}
-                className="w-full bg-transparent outline-none font-serif lowercase text-[15px] leading-snug placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none"
-              />
-              <div
-                className={cn(
-                  "text-[10px] tabular-nums text-right",
-                  beatLen > 280
-                    ? "text-rose-500"
-                    : beatLen > 240
-                      ? "text-amber-500"
-                      : "text-foreground/35",
-                )}
-              >
-                {beatLen} / 280
-              </div>
-            </Field>
-            <Field label="tagline">
-              <textarea
-                value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
-                placeholder="one sentence. the line that makes a reader click."
-                rows={2}
-                maxLength={140}
-                className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none leading-snug"
-              />
-              <div className="text-[10px] text-foreground/35 tabular-nums text-right">
-                {tagline.length}/140
-              </div>
-            </Field>
-          </div>
+          <PitchStep
+            title={title}
+            setTitle={setTitle}
+            openingBeat={openingBeat}
+            setOpeningBeat={setOpeningBeat}
+            beatLen={beatLen}
+            tagline={tagline}
+            setTagline={setTagline}
+            tags={tags}
+            toggleTag={toggleTag}
+          />
         )}
 
         {step === 1 && (
@@ -543,48 +512,105 @@ function CreateStoryRoute() {
               </div>
             </Field>
 
-            <Field label="co-authors" hint="invite collaborators by @handle.">
+            <Field label="co-authors" hint="invite by @handle or email.">
               <div className="space-y-2">
-                {coAuthors.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {coAuthors.map((h) => (
-                      <span
-                        key={h}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-foreground/[0.06] text-[11px] lowercase text-foreground/80"
+                {coInvites.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {coInvites.map((inv) => (
+                      <li
+                        key={inv.id}
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-foreground/[0.04] text-[12px] lowercase"
                       >
-                        {h}
+                        {inv.kind === "handle" ? (
+                          <AtSign className="size-3 text-foreground/45 shrink-0" />
+                        ) : (
+                          <Mail className="size-3 text-foreground/45 shrink-0" />
+                        )}
+                        <span className="truncate flex-1 text-foreground/85">{inv.value}</span>
+                        <select
+                          value={inv.role}
+                          onChange={(e) => setInviteRole(inv.id, e.target.value as CollabRole)}
+                          className="bg-transparent text-[11px] text-foreground/65 outline-none cursor-pointer"
+                        >
+                          <option value="co_author">co-author</option>
+                          <option value="editor">editor</option>
+                          <option value="viewer">viewer</option>
+                        </select>
                         <button
-                          onClick={() => removeCoAuthor(h)}
+                          onClick={() => removeInvite(inv.id)}
                           className="text-foreground/40 hover:text-foreground transition-colors"
-                          aria-label={`remove ${h}`}
+                          aria-label={`remove ${inv.value}`}
                         >
                           <X className="size-3" />
                         </button>
-                      </span>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
-                <div className="p-3 rounded-xl ring-1 ring-foreground/10 bg-foreground/[0.02] space-y-1.5">
-                  <input
-                    value={coAuthorDraft}
-                    onChange={(e) => setCoAuthorDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === ",") {
-                        e.preventDefault();
-                        addCoAuthorsFromDraft();
+                <div className="p-2.5 rounded-xl ring-1 ring-foreground/10 bg-foreground/[0.02] space-y-2">
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setCoMode("handle")}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-[11px] lowercase transition-colors",
+                        coMode === "handle"
+                          ? "bg-foreground text-background"
+                          : "text-foreground/55 hover:text-foreground",
+                      )}
+                    >
+                      @handle
+                    </button>
+                    <button
+                      onClick={() => setCoMode("email")}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-[11px] lowercase transition-colors",
+                        coMode === "email"
+                          ? "bg-foreground text-background"
+                          : "text-foreground/55 hover:text-foreground",
+                      )}
+                    >
+                      email
+                    </button>
+                    <select
+                      value={coRole}
+                      onChange={(e) => setCoRole(e.target.value as CollabRole)}
+                      className="ml-auto bg-transparent text-[11px] text-foreground/65 outline-none cursor-pointer"
+                    >
+                      <option value="co_author">co-author</option>
+                      <option value="editor">editor</option>
+                      <option value="viewer">viewer</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      value={coDraft}
+                      onChange={(e) => setCoDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addInviteFromDraft();
+                        }
+                      }}
+                      disabled={coInvites.length >= 10}
+                      placeholder={
+                        coInvites.length >= 10
+                          ? "max 10 invites"
+                          : coMode === "handle"
+                            ? "@handle"
+                            : "name@studio.com"
                       }
-                    }}
-                    onBlur={addCoAuthorsFromDraft}
-                    disabled={coAuthors.length >= 5}
-                    placeholder={
-                      coAuthors.length >= 5
-                        ? "max 5 co-authors"
-                        : "@handle, @handle …"
-                    }
-                    className="w-full bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 disabled:cursor-not-allowed"
-                  />
+                      className="flex-1 bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 disabled:cursor-not-allowed"
+                    />
+                    <button
+                      onClick={addInviteFromDraft}
+                      disabled={!coDraft.trim() || coInvites.length >= 10}
+                      className="px-2.5 py-1 rounded-full bg-foreground text-background text-[11px] lowercase disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      add
+                    </button>
+                  </div>
                   <p className="text-[10px] text-foreground/45 lowercase">
-                    they'll get an invite to co-write when the season opens.
+                    invites send when the season opens. they can also accept via a shareable link.
                   </p>
                 </div>
               </div>
@@ -716,6 +742,112 @@ function Field({
         {hint && <span className="text-[10px] text-foreground/35 lowercase">{hint}</span>}
       </div>
       {children}
+    </div>
+  );
+}
+
+const TOP_GENRES: StoryTag[] = ["literary", "romance", "sci-fi"];
+
+function PitchStep({
+  title,
+  setTitle,
+  openingBeat,
+  setOpeningBeat,
+  beatLen,
+  tagline,
+  setTagline,
+  tags,
+  toggleTag,
+}: {
+  title: string;
+  setTitle: (v: string) => void;
+  openingBeat: string;
+  setOpeningBeat: (v: string) => void;
+  beatLen: number;
+  tagline: string;
+  setTagline: (v: string) => void;
+  tags: StoryTag[];
+  toggleTag: (t: StoryTag) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const visibleIds = new Set<StoryTag>([...TOP_GENRES, ...tags]);
+  const collapsedTags = ALL_TAGS.filter((t) => visibleIds.has(t.id));
+  const shownTags = expanded ? ALL_TAGS : collapsedTags;
+  const hiddenCount = ALL_TAGS.length - collapsedTags.length;
+
+  return (
+    <div className="space-y-9 animate-in fade-in slide-in-from-right-4 duration-300">
+      <Field label="title">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="lowercase looks best. 3+ characters."
+          maxLength={60}
+          className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2"
+        />
+      </Field>
+
+      <Field label="the opening epoch">
+        <textarea
+          value={openingBeat}
+          onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
+          placeholder="280 characters. set the world. leave a door open for everyone else."
+          rows={5}
+          className="w-full bg-transparent outline-none font-serif lowercase text-[15px] leading-snug placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none"
+        />
+        <div
+          className={cn(
+            "text-[10px] tabular-nums text-right",
+            beatLen > 280 ? "text-rose-500" : beatLen > 240 ? "text-amber-500" : "text-foreground/35",
+          )}
+        >
+          {beatLen} / 280
+        </div>
+      </Field>
+
+      <Field label="tagline">
+        <textarea
+          value={tagline}
+          onChange={(e) => setTagline(e.target.value)}
+          placeholder="one sentence. the line that makes a reader click."
+          rows={2}
+          maxLength={140}
+          className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none leading-snug"
+        />
+        <div className="text-[10px] text-foreground/35 tabular-nums text-right">
+          {tagline.length}/140
+        </div>
+      </Field>
+
+      <Field label="genre · pick up to 3">
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {shownTags.map((t) => {
+            const on = tags.includes(t.id);
+            return (
+              <button
+                key={t.id}
+                onClick={() => toggleTag(t.id)}
+                className={cn(
+                  "whitespace-nowrap px-3 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                  on
+                    ? "bg-foreground text-background ring-foreground"
+                    : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
+                )}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+          {hiddenCount > 0 && (
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="whitespace-nowrap px-3 py-1 rounded-full text-[11px] lowercase ring-1 ring-foreground/10 text-foreground/55 hover:text-foreground hover:ring-foreground/30 transition-colors"
+            >
+              {expanded ? "– less" : `+ more`}
+            </button>
+          )}
+        </div>
+      </Field>
     </div>
   );
 }
