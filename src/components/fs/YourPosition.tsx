@@ -33,8 +33,11 @@ export function YourPosition({ storyId, footer }: { storyId: string; footer?: Re
 
   if (grouped.length === 0) {
     return (
-      <div className="rounded-2xl ring-1 ring-foreground/10 bg-foreground/[0.025] p-4 text-[12px] text-foreground/55 lowercase">
-        you haven't staked this round. pick a proposal below to back it.
+      <div className="rounded-2xl ring-1 ring-foreground/10 bg-foreground/[0.025] p-4 space-y-3">
+        <p className="text-[12px] text-foreground/55 lowercase">
+          you haven't staked this round. pick a proposal below to back it.
+        </p>
+        {footer}
       </div>
     );
   }
