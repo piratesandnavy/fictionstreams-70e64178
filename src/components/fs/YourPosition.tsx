@@ -8,7 +8,7 @@ type Grouped = {
   count: number;
 };
 
-export function YourPosition({ storyId }: { storyId: string }) {
+export function YourPosition({ storyId, footer }: { storyId: string; footer?: React.ReactNode }) {
   const { user, openWallet } = useFsUi();
   const { positionFor } = useWallet();
   if (!user) return null;
