@@ -65,7 +65,7 @@ export const getSocialFn = createServerFn({ method: "GET" })
     return {
       follows: authorIds.map((id) => ({ authorId: id, handle: handleMap[id] ?? "@anon" })),
       notifications: (notifsRes.data ?? []).map((n) => {
-        const payload = (n.payload ?? {}) as { story_id?: string; actor?: string };
+        const payload = (n.payload ?? {}) as { story_id?: string; actor?: string; deeplink?: string };
         return {
           id: n.id,
           kind: n.kind as NotificationKind,
@@ -73,6 +73,7 @@ export const getSocialFn = createServerFn({ method: "GET" })
           body: n.body,
           storyId: payload.story_id ?? null,
           actor: payload.actor ?? null,
+          deeplink: payload.deeplink ?? (payload.story_id ? `/s/${payload.story_id}` : null),
           createdAt: n.created_at,
           readAt: n.read_at,
         };
