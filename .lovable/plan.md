@@ -1,51 +1,54 @@
-# Merge reader gate into reader view; default story view to voting
+# Refine "start a story" workflow
 
-## Goal
+Files: `src/routes/create.tsx`, `src/lib/mock-stories.ts`, `src/routes/index.tsx`, `src/routes/api/generate-cover.ts`.
 
-Two screens collapse into a single, elegant reader. The story view becomes the entry point and defaults to the voting section. The open-book icon takes the user into the reader at their exact last position.
+## 1. Step 1 — the pitch
 
-## Changes
+In `create.tsx`:
 
-### 1. Reader view (`src/routes/s.$storyId.read.tsx`) — remove the gate, add a header
+- Reorder fields: title → genre → opening epoch → **tagline** (tagline moves to the bottom).
+- Bump tagline typography: render with `text-2xl font-serif` (same scale as title) instead of `text-base`, keep textarea behavior and char counter.
+- Genre row becomes a single horizontal scroll strip (`flex gap-1.5 overflow-x-auto -mx-6 px-6 snap-x`) instead of wrapping.
+- Expand genre list to cover the major book genres:
+`noir, mystery, thriller, horror, sci-fi, fantasy, romance, comedy, drama, literary, historical, adventure, young-adult, memoir, poetry`.
+- Update `StoryTag` union in `src/lib/mock-stories.ts` to include all new ids, and add the new ids to the discovery `TAGS` list in `src/routes/index.tsx` so filtering still works.
 
-- Delete the entire `showGate` block (the cover/title card with "pick up where you left off / start from the beginning / jump to the vote / clear bookmark / share" buttons) and the `GateChoice` state machine (`gateChoice`, `pickGate`, `setGateChoice`).
-- Render the article unconditionally once `ready` is true; remove the dependency of `useEffect`s and `inArticle` on `gateChoice`.
-- Initial scroll behavior on mount (single effect, runs once when `ready`):
-  - If `?beat=` deep link → scroll that beat into view (existing logic, keep).
-  - Else if `bookmark` exists and is not the last beat → scroll to bookmark.
-  - Else → start at top.
-- Add an elegant in-article header above the first beat (same `measurePx` column, no full-bleed):
-  - Cover image, 16/9 rounded, subtle ring.
-  - Serif lowercase title, tagline beneath, small meta line (`N authors · N beats · ~N min`).
-  - "Start from beginning" affordance only shown if the user has a bookmark and is being auto-resumed — a quiet text link "or read from the start ↑" below the meta line that calls `clear()` and scrolls to top.
-- Keep the drop-cap on the first paragraph only when reading from top (no bookmark).
-- Remove the now-unused gate-only imports/components (`GateButton`, `RotateCcw` if unused, etc.). Keep `Share2` only if still referenced.
+## 2. Step 2 — cover
 
-### 2. Story view (`src/routes/s.$storyId.index.tsx`) — default scroll lands on voting
+Fix mechanics + behavior:
 
-- On first mount, when there is no `#pending` hash and no `?beat=` filter, auto-scroll the page to the `pendingRef` voting section after layout. Use the same try-window pattern already used for `#pending` (60/200/500 ms). Use `block: "start"`, no smooth-animation on the first attempt so it feels like the natural landing, then smooth on retries if needed (or just `auto` consistently).
-- Story header (cover, title, tagline, contributors, read/jump buttons) remains rendered above; the user can scroll up to see it. This preserves the "image and title" screen content — it's now the top of the same page rather than a separate gate.
-- Don't auto-scroll when the user arrives via an in-page intent: skip the auto-scroll if `window.location.hash` is non-empty or `beat` search param is set, or if the user navigated back via browser history (detect via `performance.getEntriesByType('navigation')[0].type !== 'reload' && history.state` — simplest: just check hash + beat).
+- **No auto-generate.** Remove the `useEffect`/`triggeredRef` that fires `generateCover()` on entering step 1. Show the art-direction textarea and a primary "generate cover" button as the initial state.
+- Generation pulls from: `title`, `tagline`, `openingBeat` (the "epoch"), selected `tags`, and the user's extra `coverPrompt`. All five are sent in the POST body.
+- **Genre-aware style** in `src/routes/api/generate-cover.ts`:
+  - If tags intersect `{romance, comedy, drama}` → "hollywood rom-com / contemporary book-cover style: warm cinematic lighting, painterly portrait composition, soft palette, movie-poster framing."
+  - If tags intersect `{horror, sci-fi, fantasy, noir, thriller, mystery, adventure}` → existing manga/anime/marvel-style prompt.
+  - Else → neutral literary/illustrated cover.
+  Body type accepts `tags: string[]`; prompt builder chooses the style block.
+- Layout (only show after a preview exists):
+  - Cover preview centered.
+  - **Regenerate (pro)** button directly under the cover, with the `pro` badge (same pattern as `CoverPickerDialog`); on click show "regenerate is a pro feature — coming soon."
+  - **Use this cover** moves to the bottom-right of the screen, replacing the empty `<span />` slot in the sticky action bar. Saving via `useThisCover()` then advances to step 3.
+- **Stable step navigation fix.** Today step 1's bottom bar shows only a `← back` link with no forward CTA, so clicking back drops you to step 0 and re-entering may feel like a reset. Changes:
+  - Bottom-left becomes `← back to pitch` on step 1, `← back` on step 2, `cancel` on step 0.
+  - Once `coverUrl` is set, the rail/step indicator marks step 1 as `done`; if the user returns to step 1, show the saved cover with a small "replace cover" link instead of regenerating.
+  - Remove `triggeredRef` (no longer needed); `coverPreview` persists across step revisits.
 
-### 3. Open-book icon (`src/components/fs/TopBar.tsx`) — open reader at last position
+## 3. Step 3 — cadence & launch
 
-- The `readHref` Link to `/s/$storyId/read` should pass `search={{ beat: bookmark?.branchId }}` when a bookmark exists, so the reader scrolls to the user's last beat.
-- Read the bookmark via `useReaderState(storyId)` inside `TopBar` (only when `readHref` is set and `storyId` is present). Falls back gracefully to no search param when there is no bookmark.
+- Rename launch CTA to **"open season one"** (replace `open the season`). Keep the `Sparkles` icon and pending state ("opening season one…").
+- **Co-authors input (basic workflow):** replace the disabled placeholder with a real input.
+  - Local state `coAuthors: string[]`. User types `@handle` (or comma/space separated), parsed to lowercase handles starting with `@`, max 5.
+  - Render entered handles as removable pills above the input.
+  - Helper text: "they'll get an invite to co-write when the season opens."
+  - Pass `coAuthors` through `createMut` payload; on the server side, persist if a column exists, otherwise drop with a TODO comment (no DB migration in this plan — invitations remain a follow-up). The UI is the user-visible workflow they asked for.
+- **Summary card shows the cover.** In the "ready to open" card, render a small 48×64 rounded thumbnail of `coverUrl` (fallback: gradient swatch) to the left of the title + first-round line, in a two-column flex.
 
-### 4. Other entry points
+## 4. Right-rail live preview (desktop)
 
-- `StoryHeader.tsx` "read" button: also pass `search={{ beat: bookmark?.branchId }}` so the in-page read button behaves the same as the top-bar icon.
-- No changes to `/search` or profile links — they already point to `/s/:id` or `/s/:id/read` correctly.
+No structural change; it already shows the cover. Confirm the rail thumbnail picks up `coverUrl` after step 2 (it does).
 
 ## Out of scope
 
-- Reader settings, highlights, selection bar, next-story card — unchanged.
-- Voting/composer UI on the story page — unchanged.
-- Mobile vs desktop layouts — same shell, no structural changes.
-
-## Files touched
-
-- `src/routes/s.$storyId.read.tsx` — remove gate, add inline header, simplify lifecycle.
-- `src/routes/s.$storyId.index.tsx` — auto-scroll to `pendingRef` on first mount.
-- `src/components/fs/TopBar.tsx` — pass `beat` search to reader link.
-- `src/components/fs/StoryHeader.tsx` — pass `beat` search to reader link.
+- Real co-author invitations / notifications / DB schema changes.
+- Pro tier / paid regeneration backend.
+- Discovery page redesign beyond extending the `TAGS` array.
