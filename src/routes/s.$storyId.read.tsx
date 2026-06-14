@@ -551,7 +551,7 @@ function ReaderRoute() {
                       ref={(el) => { paragraphRefs.current[pIdx] = el; }}
                       className={cn(
                         "scroll-mt-20 transition-opacity",
-                        pIdx === 0 && gateChoice === "start" && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1",
+                        pIdx === 0 && !resumedAtBookmark && !deepLinkBeat && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1",
                       )}
                     >
                       {para.map((b, bIdx) => {
