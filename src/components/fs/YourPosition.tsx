@@ -84,6 +84,7 @@ export function YourPosition({ storyId, footer }: { storyId: string; footer?: Re
       <div className="text-[10px] text-foreground/40 lowercase italic pt-1 border-t border-foreground/10">
         payouts settle when the round closes.
       </div>
+      {footer}
     </div>
   );
 }
