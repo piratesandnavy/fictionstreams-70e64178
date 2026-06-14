@@ -98,7 +98,7 @@ function CreateStoryRoute() {
     try {
       await streamImage(
         "/api/generate-cover",
-        { title, tagline, openingBeat, description: "" },
+        { title, tagline, openingBeat, description: coverPrompt.trim() },
         (frame) => setCoverPreview(frame),
       );
     } catch (e) {
