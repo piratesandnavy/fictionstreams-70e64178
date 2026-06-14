@@ -76,6 +76,7 @@ function CreateStoryRoute() {
   const [coverGenerating, setCoverGenerating] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [coverSaving, setCoverSaving] = useState(false);
+  const [coverPrompt, setCoverPrompt] = useState("");
   const triggeredRef = useRef(false);
 
   const cadence = CADENCE.find((c) => c.id === cadenceId)!;
