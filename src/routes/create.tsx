@@ -149,23 +149,31 @@ function CreateStoryRoute() {
     }
   };
 
-  const addCoAuthorsFromDraft = () => {
-    const parsed = coAuthorDraft
-      .split(/[\s,]+/)
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean)
-      .map((s) => (s.startsWith("@") ? s : `@${s}`))
-      .filter((s) => /^@[a-z0-9_-]{2,24}$/.test(s));
-    if (!parsed.length) return;
-    setCoAuthors((prev) => {
-      const merged = Array.from(new Set([...prev, ...parsed]));
-      return merged.slice(0, 5);
-    });
-    setCoAuthorDraft("");
+  const addInviteFromDraft = () => {
+    const raw = coDraft.trim().toLowerCase();
+    if (!raw) return;
+    if (coMode === "handle") {
+      const value = raw.startsWith("@") ? raw : `@${raw}`;
+      if (!/^@[a-z0-9_-]{2,32}$/.test(value)) {
+        toast.error("handles look like @name (2–32 chars, letters/numbers/_/-).");
+        return;
+      }
+      if (coInvites.some((i) => i.kind === "handle" && i.value === value)) return;
+      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "handle", value, role: coRole }].slice(0, 10));
+    } else {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
+        toast.error("that doesn't look like an email.");
+        return;
+      }
+      if (coInvites.some((i) => i.kind === "email" && i.value === raw)) return;
+      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "email", value: raw, role: coRole }].slice(0, 10));
+    }
+    setCoDraft("");
   };
 
-  const removeCoAuthor = (h: string) =>
-    setCoAuthors((prev) => prev.filter((x) => x !== h));
+  const removeInvite = (id: string) => setCoInvites((prev) => prev.filter((i) => i.id !== id));
+  const setInviteRole = (id: string, role: CollabRole) =>
+    setCoInvites((prev) => prev.map((i) => (i.id === id ? { ...i, role } : i)));
 
   const launch = () => {
     if (!user) {
@@ -189,23 +197,36 @@ function CreateStoryRoute() {
         cadenceHours: cadence.hours,
       },
       {
-        onSuccess: (res) => {
+        onSuccess: async (res) => {
           qc.invalidateQueries({ queryKey: ["stories"] });
           addNotification({
             type: "round_settled",
             storyId: res.id,
             text: `you opened a new story: *${title.trim().toLowerCase()}*.`,
           });
-          if (coAuthors.length) {
-            toast.success(`co-author invites queued for ${coAuthors.join(", ")}.`);
+          // Fire collaborator invitations.
+          if (coInvites.length) {
+            try {
+              await sendInvites({
+                data: {
+                  storyId: res.id,
+                  invites: coInvites.map((i) => ({
+                    handle: i.kind === "handle" ? i.value : undefined,
+                    email: i.kind === "email" ? i.value : undefined,
+                    role: i.role,
+                  })),
+                },
+              });
+              const emailCount = coInvites.filter((i) => i.kind === "email").length;
+              toast.success(
+                `${coInvites.length} invitation${coInvites.length > 1 ? "s" : ""} sent` +
+                  (emailCount ? ` · email delivery pending domain setup` : ""),
+              );
+            } catch (e) {
+              toast.error(e instanceof Error ? e.message : "could not send invitations");
+            }
           }
-          const firstPublishSeen =
-            typeof window !== "undefined" && localStorage.getItem("fs_first_publish_v1");
-          if (!firstPublishSeen) {
-            setFirstPublishStoryId(res.id);
-          } else {
-            navigate({ to: "/s/$storyId", params: { storyId: res.id } });
-          }
+          setFirstPublishStoryId(res.id);
         },
         onError: (e: Error) => toast.error(e.message),
       },
