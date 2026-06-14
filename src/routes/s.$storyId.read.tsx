@@ -157,17 +157,11 @@ function ReaderRoute() {
     [canonical],
   );
 
-  const lastBranchId = canonical[canonical.length - 1]?.id;
   const bookmarkIndex = useMemo(() => {
     if (!bookmark) return -1;
     return canonical.findIndex((b: Branch) => b.id === bookmark.branchId);
   }, [bookmark, canonical]);
 
-  const hasResume =
-    bookmarkIndex >= 0 && bookmark!.branchId !== lastBranchId;
-  const isCaughtUp = bookmarkIndex >= 0 && bookmark!.branchId === lastBranchId;
-
-  // ---- gate actions ----
   const scrollToBookmark = useCallback(() => {
     if (!bookmark) return;
     const el = branchRefs.current[bookmark.branchId];
@@ -178,9 +172,6 @@ function ReaderRoute() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
-  const scrollToDivider = useCallback(() => {
-    dividerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, []);
 
   // Initial scroll: deep-link beat → bookmark → top. Runs once when ready.
   useEffect(() => {
