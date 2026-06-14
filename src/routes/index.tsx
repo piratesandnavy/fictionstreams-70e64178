@@ -326,7 +326,7 @@ function Discovery() {
             {showRails && (
               <div className="space-y-7 mb-8 lg:hidden">
                 <Rail
-                  icon={<Clock className="size-3" />}
+                  icon={<span className="size-2 rounded-full bg-accent animate-pulse inline-block" aria-hidden />}
                   label="vote now"
                   stories={closingSoon}
                   voteTarget
