@@ -392,10 +392,20 @@ function ProfileRoute() {
             </section>
 
 
-            {/* Voice */}
-            <section className="mt-12 pt-8 border-t border-foreground/5">
-              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">voice</p>
-              <Voice beats={author.recent} />
+            {/* Estate — mobile only (rail on desktop) */}
+            <section className="mt-12 pt-8 border-t border-foreground/5 lg:hidden">
+              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">estate</p>
+              {isOwn ? (
+                <EstateOwn
+                  balance={wallet.balance}
+                  pending={wallet.pending}
+                  lifetimeEarned={wallet.lifetimeEarned}
+                  lifetimeLost={wallet.lifetimeLost}
+                  onAddCredits={openWallet}
+                />
+              ) : (
+                <EstatePublic lifetimeWon={author.lifetimeWon} />
+              )}
             </section>
 
             {/* Conviction — mobile only (rail on desktop) */}
@@ -411,21 +421,12 @@ function ProfileRoute() {
               )}
             </section>
 
-            {/* Estate — mobile only (rail on desktop) */}
-            <section className="mt-10 pt-8 border-t border-foreground/5 lg:hidden">
-              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">estate</p>
-              {isOwn ? (
-                <EstateOwn
-                  balance={wallet.balance}
-                  pending={wallet.pending}
-                  lifetimeEarned={wallet.lifetimeEarned}
-                  lifetimeLost={wallet.lifetimeLost}
-                  onAddCredits={openWallet}
-                />
-              ) : (
-                <EstatePublic lifetimeWon={author.lifetimeWon} />
-              )}
+            {/* Voice — moved lower, just before stories you steward */}
+            <section className="mt-10 pt-8 border-t border-foreground/5">
+              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">voice</p>
+              <Voice beats={author.recent} />
             </section>
+
 
             {/* Own-only: stories you steward */}
             {isOwn && author.stories.length > 0 && (
