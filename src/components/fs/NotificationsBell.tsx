@@ -15,6 +15,14 @@ const dotColor: Record<NotificationType, string> = {
   round_settled: "bg-emerald-500",
   branch_canon: "bg-emerald-500",
   system: "bg-accent",
+  collab_invite: "bg-amber-400",
+  collab_accepted: "bg-emerald-500",
+  invite_pending: "bg-amber-400",
+  season_opened: "bg-sky-400",
+  vote_opened: "bg-violet-400",
+  vote_resolved: "bg-violet-500",
+  publish_live: "bg-emerald-500",
+  mention: "bg-rose-400",
 };
 
 function renderText(text: string) {
