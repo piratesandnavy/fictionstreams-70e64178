@@ -7,6 +7,7 @@ import { ContributorsRail } from "@/components/fs/ContributorsRail";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { CanonicalBranch } from "@/components/fs/CanonicalBranch";
 import { PendingProposal } from "@/components/fs/PendingProposal";
+import { PendingBranchesCarousel } from "@/components/fs/PendingBranchesCarousel";
 import { ComposerDialog } from "@/components/fs/ComposerDialog";
 import { SeasonUpcoming } from "@/components/fs/SeasonUpcoming";
 import { StoryHeader } from "@/components/fs/StoryHeader";
