@@ -182,32 +182,35 @@ function ReaderRoute() {
     dividerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
   }, []);
 
-  const pickGate = (choice: GateChoice) => {
-    setGateChoice(choice);
-    if (choice === "start") clear();
-  };
-
-  // After gate dismissal, place scroll where they asked
+  // Initial scroll: deep-link beat → bookmark → top. Runs once when ready.
   useEffect(() => {
-    if (!ready || !gateChoice) return;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (gateChoice === "resume") {
-          const el = bookmark ? branchRefs.current[bookmark.branchId] : null;
-          el?.scrollIntoView({ behavior: "smooth", block: "center" });
-        } else if (gateChoice === "latest") {
-          dividerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-        } else {
-          window.scrollTo({ top: 0, behavior: "auto" });
-        }
-      });
-    });
+    if (!ready || initialScrollDoneRef.current) return;
+    if (deepLinkBeat) {
+      initialScrollDoneRef.current = true;
+      return; // handled by the deep-link effect above
+    }
+    initialScrollDoneRef.current = true;
+    if (bookmark && canonical.length > 0) {
+      const last = canonical[canonical.length - 1];
+      const isLast = bookmark.branchId === last?.id;
+      if (!isLast) {
+        setResumedAtBookmark(true);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const el = branchRefs.current[bookmark.branchId];
+            el?.scrollIntoView({ behavior: "auto", block: "center" });
+          });
+        });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, gateChoice]);
+  }, [ready]);
 
   // intersection observer: track current paragraph for bookmark + floating button visibility
   useEffect(() => {
-    if (!ready || !gateChoice) return;
+    if (!ready) return;
     let lastSet = "";
     let timer: ReturnType<typeof setTimeout> | null = null;
     const obs = new IntersectionObserver(
@@ -233,11 +236,11 @@ function ReaderRoute() {
       obs.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, gateChoice, canonical.length]);
+  }, [ready, canonical.length]);
 
   // observe whether the bookmarked branch is in the viewport — for floating resume
   useEffect(() => {
-    if (!ready || !gateChoice || !bookmark) return;
+    if (!ready || !bookmark) return;
     const el = branchRefs.current[bookmark.branchId];
     if (!el) return;
     const obs = new IntersectionObserver(
@@ -249,7 +252,7 @@ function ReaderRoute() {
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [ready, gateChoice, bookmark]);
+  }, [ready, bookmark]);
 
   const jumpTo = (idx: number) => {
     const clamped = Math.max(0, Math.min(paragraphs.length - 1, idx));
@@ -276,9 +279,13 @@ function ReaderRoute() {
     [activeChapter, paragraphs.length, prefs.size],
   );
 
-  // Empty story → no gate needed
-  const showGate = ready && !gateChoice && canonical.length > 0;
-  const showArticle = ready && (gateChoice !== null || canonical.length === 0);
+  const showArticle = ready;
+  const startFromTop = useCallback(() => {
+    clear();
+    setResumedAtBookmark(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [clear]);
+
 
   // Word-count for remaining beats, computed lazily on index change.
   const remainingWords = useMemo(() => {
