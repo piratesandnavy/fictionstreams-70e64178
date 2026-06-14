@@ -314,7 +314,7 @@ function Discovery() {
               <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide inline-flex items-center gap-2 flex-wrap">
                 collaborative
                 <span className="size-2 rounded-full bg-accent animate-pulse inline-block" aria-hidden />
-                live micro-fiction.
+                <em className="italic">live</em> micro-fiction.
               </p>
               <p className="text-[13px] text-foreground/45 mt-1.5 lowercase">
                 stories written by everyone, 280 characters at a time.
