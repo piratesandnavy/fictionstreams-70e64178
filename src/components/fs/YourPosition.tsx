@@ -8,13 +8,7 @@ type Grouped = {
   count: number;
 };
 
-export function YourPosition({
-  storyId,
-  hasProposals = true,
-}: {
-  storyId: string;
-  hasProposals?: boolean;
-}) {
+export function YourPosition({ storyId }: { storyId: string }) {
   const { user, openWallet } = useFsUi();
   const { positionFor } = useWallet();
   if (!user) return null;
@@ -40,13 +34,10 @@ export function YourPosition({
   if (grouped.length === 0) {
     return (
       <div className="rounded-2xl ring-1 ring-foreground/10 bg-foreground/[0.025] p-4 text-[12px] text-foreground/55 lowercase">
-        {hasProposals
-          ? "you haven't staked this round. pick a proposal below to back it."
-          : "no branches yet — be the first to shape what happens next."}
+        you haven't staked this round. pick a proposal below to back it.
       </div>
     );
   }
-
 
   return (
     <div className="rounded-2xl ring-1 ring-foreground/15 bg-foreground/[0.04] border-l-2 border-accent p-4 pl-4 space-y-3">

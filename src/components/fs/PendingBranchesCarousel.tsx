@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus } from "lucide-react";
 import { PendingProposal } from "@/components/fs/PendingProposal";
 import type { Proposal } from "@/lib/mock-story";
 
@@ -12,7 +11,6 @@ interface Props {
   closed: boolean;
   talliesByBranch: Map<string, Tally>;
   totalStakeAll: number;
-  onPropose?: () => void;
 }
 
 export function PendingBranchesCarousel({
@@ -22,17 +20,14 @@ export function PendingBranchesCarousel({
   closed,
   talliesByBranch,
   totalStakeAll,
-  onPropose,
 }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [active, setActive] = useState(0);
 
-  const slideCount = proposals.length + (onPropose ? 1 : 0);
-
   useEffect(() => {
     const track = trackRef.current;
-    if (!track || slideCount <= 1) return;
+    if (!track || proposals.length <= 1) return;
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
@@ -47,7 +42,7 @@ export function PendingBranchesCarousel({
     );
     slideRefs.current.forEach((el) => el && observer.observe(el));
     return () => observer.disconnect();
-  }, [slideCount]);
+  }, [proposals.length]);
 
   const scrollTo = (idx: number) => {
     slideRefs.current[idx]?.scrollIntoView({
@@ -57,19 +52,15 @@ export function PendingBranchesCarousel({
     });
   };
 
-  const setSlideRef = (i: number) => (el: HTMLDivElement | null) => {
-    slideRefs.current[i] = el;
-  };
-
   return (
     <div role="region" aria-roledescription="carousel" aria-label="pending branches">
-      {slideCount > 1 && (
+      {proposals.length > 1 && (
         <div className="flex items-center justify-center gap-1.5 pb-3">
-          {Array.from({ length: slideCount }).map((_, i) => (
+          {proposals.map((p, i) => (
             <button
-              key={i}
+              key={p.id}
               onClick={() => scrollTo(i)}
-              aria-label={`go to slide ${i + 1}`}
+              aria-label={`go to branch ${i + 1}`}
               aria-current={i === active}
               className={`h-1.5 rounded-full transition-all ${
                 i === active ? "w-5 bg-foreground/70" : "w-1.5 bg-foreground/20"
@@ -93,10 +84,12 @@ export function PendingBranchesCarousel({
           return (
             <div
               key={p.id}
-              ref={setSlideRef(i)}
+              ref={(el) => {
+                slideRefs.current[i] = el;
+              }}
               role="group"
               aria-roledescription="slide"
-              aria-label={`branch ${i + 1} of ${slideCount}`}
+              aria-label={`branch ${i + 1} of ${proposals.length}`}
               className="snap-center shrink-0 basis-full w-full"
             >
               <PendingProposal
@@ -111,24 +104,6 @@ export function PendingBranchesCarousel({
             </div>
           );
         })}
-
-        {onPropose && (
-          <div
-            ref={setSlideRef(proposals.length)}
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`propose · slide ${slideCount} of ${slideCount}`}
-            className="snap-center shrink-0 basis-full w-full"
-          >
-            <button
-              onClick={onPropose}
-              className="w-full h-full min-h-[180px] flex flex-col items-center justify-center gap-2 px-4 py-8 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
-            >
-              <Plus className="size-5" />
-              propose a branch
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

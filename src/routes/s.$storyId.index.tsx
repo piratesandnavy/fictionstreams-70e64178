@@ -395,14 +395,13 @@ function StoryRoute() {
                     </div>
 
                     <div className="lg:hidden">
-                      <YourPosition storyId={story.id} hasProposals={filteredProposals.length > 0} />
+                      <YourPosition storyId={story.id} />
                     </div>
-
 
                     {!roundClosed && parent && (
                       <button
                         onClick={() => setComposerOpen(true)}
-                        className="hidden lg:flex w-full items-center justify-center gap-1.5 px-4 py-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
+                        className="w-full flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
                       >
                         <Plus className="size-3.5" />
                         propose a branch
@@ -418,16 +417,13 @@ function StoryRoute() {
 
 
                     {filteredProposals.length === 0 ? (
-                      beatTag ? (
-                        <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
-                          no {beatTag} proposals right now.
-                        </div>
-                      ) : roundClosed ? (
-                        <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
-                          this round wrapped quietly. a new beat opens shortly.
-                        </div>
-                      ) : null
-
+                      <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
+                        {beatTag
+                          ? `no ${beatTag} proposals right now.`
+                          : roundClosed
+                            ? "this round wrapped quietly. a new beat opens shortly."
+                            : "no branches yet — be the first to shape what happens next."}
+                      </div>
                     ) : (
                       <>
                         <div className="lg:hidden">
@@ -438,7 +434,6 @@ function StoryRoute() {
                             closed={roundClosed}
                             talliesByBranch={talliesByBranch}
                             totalStakeAll={totalStakeAll}
-                            onPropose={!roundClosed && parent ? () => setComposerOpen(true) : undefined}
                           />
                         </div>
                         <div className="hidden lg:block space-y-4">
