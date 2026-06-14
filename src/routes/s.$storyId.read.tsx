@@ -81,7 +81,7 @@ export const Route = createFileRoute("/s/$storyId/read")({
   ),
 });
 
-type GateChoice = "resume" | "start" | "latest";
+
 
 function ReaderRoute() {
   const { storyId } = Route.useParams();
@@ -842,50 +842,3 @@ function RevealedBeatPanel({ branch, storyId }: { branch: Branch; storyId: strin
 }
 
 
-function GateButton({
-  icon,
-  label,
-  meta,
-  primary,
-  disabled,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  meta: string;
-  primary?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        "w-full text-left p-4 rounded-xl transition-all group",
-        disabled
-          ? "bg-foreground/[0.02] ring-1 ring-foreground/5 opacity-50 cursor-not-allowed"
-          : primary
-          ? "bg-foreground text-background hover:opacity-95"
-          : "bg-foreground/[0.03] ring-1 ring-foreground/10 hover:ring-foreground/30 hover:bg-foreground/[0.05]",
-      )}
-    >
-      <div className="flex items-center gap-3">
-        <span
-          className={cn(
-            "size-10 rounded-full flex items-center justify-center shrink-0",
-            primary && !disabled ? "bg-background/15" : "bg-foreground/[0.06]",
-          )}
-        >
-          {icon}
-        </span>
-        <div className="flex-1 min-w-0">
-          <div className={cn("text-[13px] lowercase font-medium", primary && !disabled ? "" : "text-foreground")}>{label}</div>
-          <div className={cn("text-[10px] lowercase mt-0.5", primary && !disabled ? "text-background/60" : "text-foreground/45")}>
-            {meta}
-          </div>
-        </div>
-      </div>
-    </button>
-  );
-}
