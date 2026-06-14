@@ -131,6 +131,30 @@ function StoryRoute() {
   const propose = useServerFn(proposeBranchFn);
   const markCanon = useServerFn(markCanonFn);
   const archive = useServerFn(archiveStoryFn);
+  const castCloseVote = useServerFn(castCloseVoteFn);
+  const { openSignIn } = useFsUi();
+  const { data: closeVoteTally } = useQuery(closeVoteQuery(storyId));
+  const closeVoteMut = useMutation({
+    mutationFn: () => castCloseVote({ data: { storyId } }),
+    onSuccess: (res) => {
+      qc.setQueryData(["closeVoteTally", storyId], {
+        roundKey: "",
+        votes: res.votes,
+        contributors: res.contributors,
+      });
+      qc.invalidateQueries({ queryKey: ["closeVoteTally", storyId] });
+      if (res.settled) {
+        qc.invalidateQueries({ queryKey: ["story", storyId] });
+        qc.invalidateQueries({ queryKey: ["wallet"] });
+        toast.success("round closed early by the group");
+      }
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const [hasVotedLocal, setHasVotedLocal] = useLocalState<string | null>(
+    `fs_close_voted_${storyId}`,
+    null,
+  );
   const unarchiveMut = useMutation({
     mutationFn: () => archive({ data: { storyId, archived: false } }),
     onSuccess: () => {
