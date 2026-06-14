@@ -8,13 +8,22 @@ export type NotificationType =
   | "reaction"
   | "round_settled"
   | "branch_canon"
-  | "system";
+  | "system"
+  | "collab_invite"
+  | "collab_accepted"
+  | "invite_pending"
+  | "season_opened"
+  | "vote_opened"
+  | "vote_resolved"
+  | "publish_live"
+  | "mention";
 
 export type Notification = {
   id: string;
   type: NotificationType;
   actor?: string;
   storyId?: string;
+  deeplink?: string;
   text: string;
   when: string;
   unread: boolean;
