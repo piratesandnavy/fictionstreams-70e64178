@@ -160,17 +160,26 @@ function StoryRoute() {
   const pendingRef = useRef<HTMLDivElement | null>(null);
 
   // Deep-link from reader's "jump to live round": #pending scrolls to the voting section.
+  // Default landing: also scroll to voting on first mount so users land at the action.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (window.location.hash !== "#pending") return;
+    const hash = window.location.hash;
+    if (hash && hash !== "#pending") return;
+    if (beat) return; // beat filter implies user wants to read canonical context
+    const smooth = hash === "#pending";
     const tries = [60, 200, 500];
     const timers = tries.map((d) =>
       setTimeout(() => {
-        pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        pendingRef.current?.scrollIntoView({
+          behavior: smooth ? "smooth" : "auto",
+          block: "start",
+        });
       }, d),
     );
     return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   const canonical = story.canonical ?? [];
   const proposals = story.proposals ?? [];
