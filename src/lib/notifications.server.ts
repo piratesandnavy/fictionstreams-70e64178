@@ -53,7 +53,7 @@ export async function emitNotification(opts: EmitOptions): Promise<void> {
     kind: opts.kind,
     title: opts.title,
     body: opts.body ?? null,
-    payload,
+    payload: payload as never,
   });
   if (error) {
     // Surface DB error — caller decides whether to fail the parent op.
