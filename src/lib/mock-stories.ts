@@ -8,7 +8,7 @@ import beforeStaticCover from "@/assets/covers/before-static.jpg.asset.json";
 
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 
-export type StoryTag = "noir" | "horror" | "sci-fi" | "literary" | "mystery" | "romance";
+export type StoryTag = "noir" | "horror" | "sci-fi" | "literary" | "mystery" | "romance" | "comedy";
 
 export type Story = {
   id: string;
