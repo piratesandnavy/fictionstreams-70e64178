@@ -378,7 +378,20 @@ function CreateStoryRoute() {
         )}
 
         {step === 1 && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300 flex flex-col items-center pt-4">
+          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300 flex flex-col items-center pt-2">
+            <div className="w-full max-w-[340px] space-y-1.5">
+              <label className="text-[10px] tracking-widest uppercase text-foreground/45">
+                art direction · optional
+              </label>
+              <textarea
+                value={coverPrompt}
+                onChange={(e) => setCoverPrompt(e.target.value.slice(0, 200))}
+                placeholder="e.g. rainy neon alley, lone swordsman, moody"
+                rows={2}
+                disabled={coverGenerating}
+                className="w-full bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-1.5 resize-none disabled:opacity-50"
+              />
+            </div>
             <div
               className={cn(
                 "relative w-full max-w-[280px] aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-br ring-1 ring-foreground/10",
