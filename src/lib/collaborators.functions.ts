@@ -93,14 +93,19 @@ export const inviteCollaboratorsFn = createServerFn({ method: "POST" })
         continue;
       }
 
-      // In-app notification for known users.
+      // In-app + push notification for known users.
       if (inviteeUserId) {
-        await supabaseAdmin.from("notifications").insert({
-          user_id: inviteeUserId,
+        const { emitNotification } = await import("@/lib/notifications.server");
+        await emitNotification({
+          userId: inviteeUserId,
           kind: "collab_invite",
           title: `${inviterHandle} invited you to co-write "${story.title}"`,
           body: `tap to accept and join as ${inv.role.replace("_", "-")}.`,
-          payload: { story_id: data.storyId, actor: inviterHandle, token },
+          deeplink: `/invite/${token}`,
+          storyId: data.storyId,
+          actor: inviterHandle,
+          extra: { token },
+          priority: "high",
         });
       }
 
@@ -319,12 +324,15 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
       .select("handle")
       .eq("id", userId)
       .maybeSingle();
-    await supabaseAdmin.from("notifications").insert({
-      user_id: inv.invited_by,
+    const { emitNotification } = await import("@/lib/notifications.server");
+    await emitNotification({
+      userId: inv.invited_by,
       kind: "collab_accepted",
       title: `${accepterProfile?.handle ?? "@someone"} accepted your co-author invite`,
-      body: null,
-      payload: { story_id: inv.story_id, actor: accepterProfile?.handle ?? null },
+      deeplink: `/s/${inv.story_id}`,
+      storyId: inv.story_id,
+      actor: accepterProfile?.handle ?? undefined,
+      priority: "normal",
     });
 
     return { ok: true, storyId: inv.story_id };

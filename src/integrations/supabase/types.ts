@@ -233,6 +233,36 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          created_at: string
+          prefs: Json
+          push_enabled: boolean
+          quiet_hours_end: string | null
+          quiet_hours_start: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          prefs?: Json
+          push_enabled?: boolean
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          prefs?: Json
+          push_enabled?: boolean
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
@@ -610,6 +640,45 @@ export type Database = {
           },
         ]
       }
+      user_devices: {
+        Row: {
+          created_at: string
+          device_id: string
+          enabled: boolean
+          expo_push_token: string | null
+          id: string
+          last_seen_at: string
+          platform: string
+          updated_at: string
+          user_id: string
+          web_push_subscription: Json | null
+        }
+        Insert: {
+          created_at?: string
+          device_id: string
+          enabled?: boolean
+          expo_push_token?: string | null
+          id?: string
+          last_seen_at?: string
+          platform: string
+          updated_at?: string
+          user_id: string
+          web_push_subscription?: Json | null
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          enabled?: boolean
+          expo_push_token?: string | null
+          id?: string
+          last_seen_at?: string
+          platform?: string
+          updated_at?: string
+          user_id?: string
+          web_push_subscription?: Json | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -723,6 +792,12 @@ export type Database = {
         | "system"
         | "collab_invite"
         | "collab_accepted"
+        | "invite_pending"
+        | "season_opened"
+        | "vote_opened"
+        | "vote_resolved"
+        | "publish_live"
+        | "mention"
       season_status: "upcoming" | "live" | "ended"
       stake_status: "pending" | "won" | "lost" | "refunded"
       story_collaborator_role: "co_author" | "editor" | "viewer"
@@ -874,6 +949,12 @@ export const Constants = {
         "system",
         "collab_invite",
         "collab_accepted",
+        "invite_pending",
+        "season_opened",
+        "vote_opened",
+        "vote_resolved",
+        "publish_live",
+        "mention",
       ],
       season_status: ["upcoming", "live", "ended"],
       stake_status: ["pending", "won", "lost", "refunded"],

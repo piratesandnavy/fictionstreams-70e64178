@@ -11,7 +11,15 @@ export type NotificationKind =
   | "round_settled"
   | "stake_lost"
   | "stake_won"
-  | "system";
+  | "system"
+  | "collab_invite"
+  | "collab_accepted"
+  | "invite_pending"
+  | "season_opened"
+  | "vote_opened"
+  | "vote_resolved"
+  | "publish_live"
+  | "mention";
 
 export type SocialState = {
   follows: { authorId: string; handle: string }[];
@@ -22,6 +30,7 @@ export type SocialState = {
     body: string | null;
     storyId: string | null;
     actor: string | null;
+    deeplink: string | null;
     createdAt: string;
     readAt: string | null;
   }[];
@@ -56,7 +65,7 @@ export const getSocialFn = createServerFn({ method: "GET" })
     return {
       follows: authorIds.map((id) => ({ authorId: id, handle: handleMap[id] ?? "@anon" })),
       notifications: (notifsRes.data ?? []).map((n) => {
-        const payload = (n.payload ?? {}) as { story_id?: string; actor?: string };
+        const payload = (n.payload ?? {}) as { story_id?: string; actor?: string; deeplink?: string };
         return {
           id: n.id,
           kind: n.kind as NotificationKind,
@@ -64,6 +73,7 @@ export const getSocialFn = createServerFn({ method: "GET" })
           body: n.body,
           storyId: payload.story_id ?? null,
           actor: payload.actor ?? null,
+          deeplink: payload.deeplink ?? (payload.story_id ? `/s/${payload.story_id}` : null),
           createdAt: n.created_at,
           readAt: n.read_at,
         };
@@ -139,17 +149,16 @@ export const addNotificationFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { userId } = context;
-    // Notifications are written via supabaseAdmin (service_role) — the
-    // `notifications` table no longer accepts client-side inserts. user_id is
-    // forced to the authenticated caller so users can only seed their own inbox.
-    const { error } = await supabaseAdmin.from("notifications").insert({
-      user_id: userId,
+    const { emitNotification } = await import("@/lib/notifications.server");
+    await emitNotification({
+      userId,
       kind: data.kind,
       title: data.title,
-      body: data.body ?? null,
-      payload: { story_id: data.storyId, actor: data.actor },
+      body: data.body,
+      storyId: data.storyId,
+      actor: data.actor,
+      deeplink: data.storyId ? `/s/${data.storyId}` : undefined,
     });
-    if (error) throw new Error(error.message);
     return { ok: true };
   });
 

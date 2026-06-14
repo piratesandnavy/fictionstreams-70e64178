@@ -15,6 +15,14 @@ const dotColor: Record<NotificationType, string> = {
   round_settled: "bg-emerald-500",
   branch_canon: "bg-emerald-500",
   system: "bg-accent",
+  collab_invite: "bg-amber-400",
+  collab_accepted: "bg-emerald-500",
+  invite_pending: "bg-amber-400",
+  season_opened: "bg-sky-400",
+  vote_opened: "bg-violet-400",
+  vote_resolved: "bg-violet-500",
+  publish_live: "bg-emerald-500",
+  mention: "bg-rose-400",
 };
 
 function renderText(text: string) {
@@ -83,6 +91,18 @@ export function NotificationsBell() {
                   {n.unread && <span className="size-1.5 rounded-full bg-accent shrink-0 mt-2" />}
                 </div>
               );
+              if (n.deeplink) {
+                return (
+                  <Link
+                    key={n.id}
+                    to={n.deeplink}
+                    onClick={() => setOpen(false)}
+                    className="block"
+                  >
+                    {inner}
+                  </Link>
+                );
+              }
               if (n.storyId) {
                 return (
                   <Link
