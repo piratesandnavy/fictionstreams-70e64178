@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useWallet } from "@/lib/use-wallet";
 import { useFsUi } from "./FsUiContext";
 
@@ -8,7 +9,7 @@ type Grouped = {
   count: number;
 };
 
-export function YourPosition({ storyId }: { storyId: string }) {
+export function YourPosition({ storyId, footer }: { storyId: string; footer?: ReactNode }) {
   const { user, openWallet } = useFsUi();
   const { positionFor } = useWallet();
   if (!user) return null;
@@ -33,8 +34,11 @@ export function YourPosition({ storyId }: { storyId: string }) {
 
   if (grouped.length === 0) {
     return (
-      <div className="rounded-2xl ring-1 ring-foreground/10 bg-foreground/[0.025] p-4 text-[12px] text-foreground/55 lowercase">
-        you haven't staked this round. pick a proposal below to back it.
+      <div className="rounded-2xl ring-1 ring-foreground/10 bg-foreground/[0.025] p-4 space-y-3">
+        <p className="text-[12px] text-foreground/55 lowercase">
+          you haven't staked this round. pick a proposal below to back it.
+        </p>
+        {footer}
       </div>
     );
   }
@@ -81,6 +85,7 @@ export function YourPosition({ storyId }: { storyId: string }) {
       <div className="text-[10px] text-foreground/40 lowercase italic pt-1 border-t border-foreground/10">
         payouts settle when the round closes.
       </div>
+      {footer}
     </div>
   );
 }

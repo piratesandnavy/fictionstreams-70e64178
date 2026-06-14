@@ -395,18 +395,22 @@ function StoryRoute() {
                     </div>
 
                     <div className="lg:hidden">
-                      <YourPosition storyId={story.id} />
+                      <YourPosition
+                        storyId={story.id}
+                        footer={
+                          !roundClosed && parent ? (
+                            <button
+                              onClick={() => setComposerOpen(true)}
+                              className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-accent/10 ring-1 ring-accent/30 text-[12px] lowercase text-accent hover:bg-accent/15 hover:ring-accent/50 transition-colors"
+                            >
+                              <Plus className="size-3.5" />
+                              propose a branch
+                            </button>
+                          ) : null
+                        }
+                      />
                     </div>
 
-                    {!roundClosed && parent && (
-                      <button
-                        onClick={() => setComposerOpen(true)}
-                        className="w-full flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl ring-1 ring-dashed ring-foreground/15 text-[12px] lowercase text-foreground/55 hover:ring-foreground/40 hover:text-foreground transition-colors"
-                      >
-                        <Plus className="size-3.5" />
-                        propose a branch
-                      </button>
-                    )}
 
                     {pinnedBeat && (
                       <p className="text-[11px] text-foreground/45 lowercase italic">
