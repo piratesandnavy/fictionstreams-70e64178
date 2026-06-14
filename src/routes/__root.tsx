@@ -79,7 +79,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" },
-      { title: "fictionstreams — collaborative micro-fiction" },
+      { title: "fictionstreams_" },
       {
         name: "description",
         content:
@@ -87,7 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { name: "author", content: "fictionstreams" },
       { property: "og:site_name", content: "fictionstreams" },
-      { property: "og:title", content: "fictionstreams — collaborative micro-fiction" },
+      { property: "og:title", content: "fictionstreams_" },
       {
         property: "og:description",
         content:
@@ -95,12 +95,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "fictionstreams — collaborative micro-fiction" },
+      { name: "twitter:title", content: "fictionstreams_" },
       {
         name: "twitter:description",
         content:
           "Stories grow one beat at a time. Propose the next 280 characters, stake on what should become canon, and read the branches the community chose.",
       },
+      { name: "description", content: "collaborative micro-fiction: stories written by everyone, 280 characters at a time." },
+      { property: "og:description", content: "collaborative micro-fiction: stories written by everyone, 280 characters at a time." },
+      { name: "twitter:description", content: "collaborative micro-fiction: stories written by everyone, 280 characters at a time." },
+      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/808e5717-0aea-454c-bd6f-66c72ec9bcec" },
+      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/808e5717-0aea-454c-bd6f-66c72ec9bcec" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
