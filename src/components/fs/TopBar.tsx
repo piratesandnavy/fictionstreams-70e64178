@@ -87,6 +87,31 @@ export function TopBar({
               close
             </button>
           )}
+          {closeVote && (
+            <button
+              onClick={closeVote.onVote}
+              disabled={closeVote.pending || closeVote.voted}
+              title={
+                closeVote.voted
+                  ? `you voted to close — ${closeVote.votes}/${closeVote.contributors} so far`
+                  : "vote to close this round early — needs >51% of contributors"
+              }
+              className={cn(
+                "flex items-center gap-1 px-2 py-1 rounded-full ring-1 text-[10px] lowercase transition-colors disabled:cursor-default",
+                closeVote.voted
+                  ? "ring-accent/40 text-accent bg-accent/5"
+                  : "ring-foreground/10 text-foreground/40 hover:text-foreground hover:ring-foreground/30",
+              )}
+            >
+              <FastForward className="size-3" />
+              close
+              {closeVote.voted && (
+                <span className="tabular-nums ml-0.5">
+                  {closeVote.votes}/{closeVote.contributors}
+                </span>
+              )}
+            </button>
+          )}
           {user ? (
             <Link
               to="/u/$handle"
