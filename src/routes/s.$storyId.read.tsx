@@ -431,9 +431,7 @@ function ReaderRoute() {
             onOpenChange={setSettingsOpen}
           />
         </div>
-        {inArticle && (
-          <ReaderProgress current={currentBeatIndex} total={canonical.length} />
-        )}
+
       </header>
 
 
