@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useWallet } from "@/lib/use-wallet";
 import { useFsUi } from "./FsUiContext";
 
