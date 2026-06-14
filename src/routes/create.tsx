@@ -512,48 +512,105 @@ function CreateStoryRoute() {
               </div>
             </Field>
 
-            <Field label="co-authors" hint="invite collaborators by @handle.">
+            <Field label="co-authors" hint="invite by @handle or email.">
               <div className="space-y-2">
-                {coAuthors.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {coAuthors.map((h) => (
-                      <span
-                        key={h}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-foreground/[0.06] text-[11px] lowercase text-foreground/80"
+                {coInvites.length > 0 && (
+                  <ul className="space-y-1.5">
+                    {coInvites.map((inv) => (
+                      <li
+                        key={inv.id}
+                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-foreground/[0.04] text-[12px] lowercase"
                       >
-                        {h}
+                        {inv.kind === "handle" ? (
+                          <AtSign className="size-3 text-foreground/45 shrink-0" />
+                        ) : (
+                          <Mail className="size-3 text-foreground/45 shrink-0" />
+                        )}
+                        <span className="truncate flex-1 text-foreground/85">{inv.value}</span>
+                        <select
+                          value={inv.role}
+                          onChange={(e) => setInviteRole(inv.id, e.target.value as CollabRole)}
+                          className="bg-transparent text-[11px] text-foreground/65 outline-none cursor-pointer"
+                        >
+                          <option value="co_author">co-author</option>
+                          <option value="editor">editor</option>
+                          <option value="viewer">viewer</option>
+                        </select>
                         <button
-                          onClick={() => removeCoAuthor(h)}
+                          onClick={() => removeInvite(inv.id)}
                           className="text-foreground/40 hover:text-foreground transition-colors"
-                          aria-label={`remove ${h}`}
+                          aria-label={`remove ${inv.value}`}
                         >
                           <X className="size-3" />
                         </button>
-                      </span>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
-                <div className="p-3 rounded-xl ring-1 ring-foreground/10 bg-foreground/[0.02] space-y-1.5">
-                  <input
-                    value={coAuthorDraft}
-                    onChange={(e) => setCoAuthorDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" || e.key === ",") {
-                        e.preventDefault();
-                        addCoAuthorsFromDraft();
+                <div className="p-2.5 rounded-xl ring-1 ring-foreground/10 bg-foreground/[0.02] space-y-2">
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setCoMode("handle")}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-[11px] lowercase transition-colors",
+                        coMode === "handle"
+                          ? "bg-foreground text-background"
+                          : "text-foreground/55 hover:text-foreground",
+                      )}
+                    >
+                      @handle
+                    </button>
+                    <button
+                      onClick={() => setCoMode("email")}
+                      className={cn(
+                        "px-2.5 py-1 rounded-full text-[11px] lowercase transition-colors",
+                        coMode === "email"
+                          ? "bg-foreground text-background"
+                          : "text-foreground/55 hover:text-foreground",
+                      )}
+                    >
+                      email
+                    </button>
+                    <select
+                      value={coRole}
+                      onChange={(e) => setCoRole(e.target.value as CollabRole)}
+                      className="ml-auto bg-transparent text-[11px] text-foreground/65 outline-none cursor-pointer"
+                    >
+                      <option value="co_author">co-author</option>
+                      <option value="editor">editor</option>
+                      <option value="viewer">viewer</option>
+                    </select>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <input
+                      value={coDraft}
+                      onChange={(e) => setCoDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addInviteFromDraft();
+                        }
+                      }}
+                      disabled={coInvites.length >= 10}
+                      placeholder={
+                        coInvites.length >= 10
+                          ? "max 10 invites"
+                          : coMode === "handle"
+                            ? "@handle"
+                            : "name@studio.com"
                       }
-                    }}
-                    onBlur={addCoAuthorsFromDraft}
-                    disabled={coAuthors.length >= 5}
-                    placeholder={
-                      coAuthors.length >= 5
-                        ? "max 5 co-authors"
-                        : "@handle, @handle …"
-                    }
-                    className="w-full bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 disabled:cursor-not-allowed"
-                  />
+                      className="flex-1 bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 disabled:cursor-not-allowed"
+                    />
+                    <button
+                      onClick={addInviteFromDraft}
+                      disabled={!coDraft.trim() || coInvites.length >= 10}
+                      className="px-2.5 py-1 rounded-full bg-foreground text-background text-[11px] lowercase disabled:opacity-30 disabled:cursor-not-allowed"
+                    >
+                      add
+                    </button>
+                  </div>
                   <p className="text-[10px] text-foreground/45 lowercase">
-                    they'll get an invite to co-write when the season opens.
+                    invites send when the season opens. they can also accept via a shareable link.
                   </p>
                 </div>
               </div>
