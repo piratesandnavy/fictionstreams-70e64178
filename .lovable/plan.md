@@ -1,138 +1,66 @@
+# Notifications — priority pass
 
-# Three changes to "start a story"
+Goal: every state change a user cares about (collab invites, accepted, replies, reactions, follows, stake settled, branch canonized, season opens, publish, votes resolved) lands as **one notification record** that delivers through three channels: in-app bell, web push (now), and Expo push (iOS/Android via Expo Go later). One DB row → many transports.
 
-## 1. Pitch step (step 0) — redesign for consistency
+## 1. Data model (migration)
 
-Current screen mixes pill chips, large serif inputs, all-caps micro labels, and a horizontal scrolling tag rail. Make it match the minimal site language (paper bg, hairline rules, lowercase serif, no boxed cards).
+Extend `public.notifications` (already exists) and add a device-token table.
 
-Field order, top → bottom:
-1. **title** — serif input (unchanged)
-2. **the opening epoch** — textarea + counter (unchanged)
-3. **tagline** — serif textarea + counter (unchanged)
-4. **genre** — moved to the bottom
+- `notifications`: add `payload jsonb default '{}'`, `deeplink text`, `priority text default 'normal'` (`low|normal|high`), `delivered_push bool default false`, `actor_user_id uuid null`. Backfill existing rows.
+- `notification_kind` enum: add `invite_pending`, `season_opened`, `vote_opened`, `vote_resolved`, `publish_live`, `mention`. Keep existing values (`collab_invite`, `collab_accepted`, `reply`, etc.).
+- New `public.user_devices`:
+  - `user_id uuid` (fk auth.users), `platform text check in ('ios','android','web')`, `expo_push_token text` (nullable, used on native), `web_push_subscription jsonb` (nullable, used on web), `device_id text`, `last_seen_at timestamptz`, `enabled bool default true`. Unique on (`user_id`, `device_id`).
+  - GRANTs + RLS: user can read/insert/update/delete only their own rows. service_role full.
+- New `public.notification_preferences` (one row per user): boolean per kind (`collab_invite`, `reply`, `reaction`, `follow`, `stake_settled`, `season_opened`, `vote_*`, `mention`, `publish_live`), plus `quiet_hours_start/end` (local time text), `push_enabled bool`. Default-on for high-signal kinds, default-off for low-signal.
 
-Genre redesign (no horizontal scroll):
-- Label: `genre · pick up to 3`.
-- Default render: the **3 most popular genres** as wrapped pills — `literary`, `romance`, `sci-fi` — plus a `+ more` pill.
-- Click `+ more` → all remaining genres expand inline (wrap, not scroll). `+ more` becomes `– less`.
-- If a user has any selection outside the top three, those selected pills also stay visible in the collapsed state so the selection never hides.
-- Pills keep the existing minimal style (hairline ring, filled when active).
+## 2. Server functions (`src/lib/notifications.functions.ts`)
 
-Spacing: tighten section gaps from `space-y-7` to `space-y-8` with a hairline divider between sections so the page reads as one quiet column, not stacked cards. Remove the all-caps micro-labels' uppercase tracking on this screen and use the same lowercase label style used elsewhere (`text-foreground/45 text-[11px] lowercase`).
+- `registerDeviceFn({ platform, expoPushToken?, webPushSubscription?, deviceId })` — upserts a row in `user_devices`. Called after permission grant from both web (service-worker subscribe) and Expo (`Notifications.getExpoPushTokenAsync`).
+- `unregisterDeviceFn({ deviceId })`.
+- `getPreferencesFn` / `updatePreferencesFn`.
+- `markAllReadFn`, `markReadFn({ id })`, `listNotificationsFn({ cursor })` (replaces ad-hoc fetch in `social.functions.ts`).
+- Internal helper `emitNotification({ userId, kind, text, payload, deeplink, priority, actorUserId })` — single insert point. After insert, calls `dispatchPush(userId, notification)`.
 
-## 2. "Your fiction is live" celebration — redesign + reuse for every publish
+`dispatchPush` (server-only):
+- Reads `notification_preferences` + `user_devices`.
+- For `platform in ('ios','android')`: POST batch to `https://exp.host/--/api/v2/push/send` with `to: expoPushToken`, `title`, `body`, `data: { deeplink, kind, payload }`, `sound: 'default'`, `priority`, `channelId: kind`. Honor Expo's response: invalid tokens → soft-delete that device row.
+- For `platform = 'web'`: send via Web Push (VAPID) using stored subscription. Skip if browser unsupported.
+- Honors quiet hours and per-kind toggles.
 
-File: `src/components/fs/intro/FirstPublishOverlay.tsx` — rename intent to `PublishCelebrationOverlay` (export both names for back-compat) and trigger it on **every** story publish, not only the first.
+Refactor all existing notification inserts (`collaborators.functions.ts`, `social.functions.ts`, future story publish/branch canonize hooks) to go through `emitNotification`.
 
-- Drop the localStorage gate (`fs_first_publish_v1`). Always show on successful `createStoryFn`.
-- The +25 ★ wallet bonus stays first-publish-only: only call `grantFirstPublishBonusFn` if the user has no prior published story (or keep the localStorage flag scoped just to bonus eligibility, server already idempotent — keep server call but only render the bonus pill when `granted.ok === true && granted.amount > 0`).
+## 3. Push channels
 
-Visual redesign (match site minimal language — same paper bg already used, but strip the boxed feel):
-- **Slide 1 — celebration**:
-  - Headline: `your fiction is live.` (not "your first fiction is live")
-  - Sub: `<title>` in serif italic, then `readers are arriving.`
-  - Animated stars: three serif ★ glyphs fade/float in sequentially (replace current SVG sparkle), settle into a centered cluster. Subtle ease, no confetti.
-  - Primary CTA: **`claim your stars`** (only if a bonus is pending) → on click, animates the cluster into a small `+N ★ in your wallet` pill, then reveals a secondary CTA below.
-  - Secondary CTA (revealed after claim, or shown immediately if no bonus): **`spend them on a story`** → routes to the highest-priority open vote (existing `featured[0]` logic), dismissing the overlay.
-  - Helper line under the secondary CTA: `shape other stories. write thousands with others.`
-  - Tertiary text link at bottom: `read my new story instead` (unchanged).
-- Drop slides 2 + 3 entirely. The single celebratory slide replaces the 3-step carousel. Remove dots and `back` chevron.
-- Remove the dark boxed `WHAT ARE STARS?` button — replace with the minimal pill button style used site-wide.
+### Web (now, in browser)
+- New `public/notif-sw.js` (separate scope from any future PWA shell worker; messaging-only, registered with `scope: '/notif/'`).
+- `src/lib/web-push.ts`: `subscribeWebPush()` → asks `Notification.requestPermission`, registers `notif-sw.js`, subscribes with VAPID public key, calls `registerDeviceFn`.
+- Generate VAPID keypair; store private key as secret `WEB_PUSH_VAPID_PRIVATE_KEY`, public as `VITE_WEB_PUSH_VAPID_PUBLIC_KEY`.
+- Server uses `web-push` npm package (Worker-compatible build) to POST to subscription endpoints.
 
-## 3. Co-authors — real invitation workflow (link + email)
+### Expo (iOS/Android, when wrapped in Expo Go / EAS later)
+- No code in the React web app changes for Expo specifically; instead document a thin Expo bridge plan:
+  - In the Expo wrapper, on app start: `Notifications.requestPermissionsAsync()` → `getExpoPushTokenAsync({ projectId })` → call `registerDeviceFn` via the same TanStack server-fn over HTTPS with the user's bearer token.
+  - Configure Android channels matching `kind`s so priority/sound work.
+  - iOS APNs config and Android FCM config flow through Expo's push service — no per-device certs needed; this is the reason we use Expo Push, not raw APNs/FCM, so the same `emitNotification` works in both the web app and the future native shell.
+- Add `docs/notifications-expo.md` with the exact wrapper snippet so Expo work later is mechanical.
 
-### Data model (migration)
+## 4. In-app UX
 
-```sql
-create type public.story_collaborator_role as enum ('co_author','editor','viewer');
-create type public.invitation_status as enum ('pending','accepted','declined','revoked','expired');
+- `NotificationsBell.tsx`: extend `dotColor` + label map to include the new kinds; render `deeplink` (not just `storyId`) so collab invites route to `/invite/$token` and vote notifications to the season vote screen.
+- New `NotificationsSettings` panel (small section inside profile/settings): toggle per kind + "enable push on this device" button that calls `subscribeWebPush()`. First-run inline prompt after first meaningful action (not on page load — avoids Safari/iOS rejection).
+- After a user **accepts** a collab invite, emit `collab_accepted` to the story owner; after **publish**, emit `publish_live` to followers; after **invite send**, emit `invite_pending` to invitee (already partially wired — route through `emitNotification`).
 
-create table public.story_collaborators (
-  id uuid primary key default gen_random_uuid(),
-  story_id text not null references public.stories(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  role story_collaborator_role not null default 'co_author',
-  invited_by uuid references auth.users(id),
-  created_at timestamptz not null default now(),
-  unique (story_id, user_id)
-);
+## 5. Out of scope this turn
 
-create table public.story_invitations (
-  id uuid primary key default gen_random_uuid(),
-  story_id text not null references public.stories(id) on delete cascade,
-  invited_by uuid not null references auth.users(id) on delete cascade,
-  invitee_email text,
-  invitee_handle text,            -- @handle (lowercased) when invited by handle
-  invitee_user_id uuid references auth.users(id), -- resolved when handle matches
-  role story_collaborator_role not null default 'co_author',
-  token text not null unique,     -- random URL-safe token for /invite/:token
-  status invitation_status not null default 'pending',
-  expires_at timestamptz not null default (now() + interval '14 days'),
-  accepted_at timestamptz,
-  created_at timestamptz not null default now()
-);
-```
+- Email digests (we have the email phase B plan separately).
+- Actual Expo wrapper repo (web app only; we just produce the contract + docs).
+- Rich notification images on iOS (needs Notification Service Extension; later).
 
-GRANTs + RLS:
-- `story_collaborators`: authenticated can `select` rows where they are the user OR they own the story. Only story owner can insert/delete (server-side via service role).
-- `story_invitations`: only the story owner can select their story's invitations. Inserts/updates via server-side admin client. A separate public-readable view is **not** added; lookup by token is done server-side.
+## Files
 
-### Server functions (`src/lib/collaborators.functions.ts`)
+- New migration (notifications columns, new enum values, `user_devices`, `notification_preferences`, GRANTs, RLS).
+- New: `src/lib/notifications.functions.ts`, `src/lib/web-push.ts`, `public/notif-sw.js`, `src/components/fs/NotificationsSettings.tsx`, `docs/notifications-expo.md`.
+- Edit: `src/lib/mock-notifications.ts` (extend `NotificationType`), `src/lib/collaborators.functions.ts` and `src/lib/social.functions.ts` (route through `emitNotification`), `src/components/fs/NotificationsBell.tsx` (deeplinks + new kinds), `src/routes/__root.tsx` (one-time device registration after sign-in if permission already granted).
+- Secrets to add when you approve: `WEB_PUSH_VAPID_PRIVATE_KEY`, `VITE_WEB_PUSH_VAPID_PUBLIC_KEY`, `WEB_PUSH_CONTACT_EMAIL`.
 
-- `inviteCollaboratorsFn({ storyId, invites: Array<{handle?: string; email?: string; role}> })` — owner only. For each invite:
-  - If `handle` resolves to a profile → set `invitee_user_id`, create a pending invitation, and create an in-app notification (`type: 'collab_invite'`).
-  - If `email` is given → create pending invitation with token; enqueue an email (see email section).
-  - Returns `{ link: string }` per invite (always usable: `${origin}/invite/${token}`).
-- `listCollaboratorsFn({ storyId })` — owner only. Returns accepted collaborators + pending invitations.
-- `updateCollaboratorRoleFn({ storyId, userId, role })` — owner only.
-- `removeCollaboratorFn({ storyId, userId })` — owner only.
-- `revokeInvitationFn({ invitationId })` — owner only.
-- `getInvitationByTokenFn({ token })` — public; returns story preview + inviter handle + status.
-- `acceptInvitationFn({ token })` — authenticated; resolves token, inserts into `story_collaborators`, marks invitation accepted, creates notification for inviter.
-
-### UI
-
-**Step 3 (Cadence) "co-authors" block — rebuild**
-
-Replace the current `@handle` text input with a real manager:
-- Input row with a small mode toggle (`@handle` | `email`) and an "invite" button.
-- Below: list of pending invites (chip + role select + revoke). Role select offers `co-author` / `editor` / `viewer` with a one-line description on focus.
-- After launch: invites are sent at publish time (server function called inside `createStoryFn` success handler with the captured pending list, using the returned `storyId`).
-- The pending list persists in component state pre-launch; immediately after launch we POST to `inviteCollaboratorsFn` and toast `<n> invitations sent`.
-
-**New route `/s/$storyId/collaborators`** — minimal manager page (author only):
-- Header: story title + back link.
-- Section A: **accepted collaborators** — handle + role select + remove.
-- Section B: **pending invitations** — handle/email + role + copy-link button + revoke. Each row exposes the URL `${origin}/invite/${token}`.
-- "invite more" form (same as step 3 block).
-- Linked from `AuthorTools` on the story page.
-
-**New public route `/invite/$token`**:
-- SSR-friendly loader calls `getInvitationByTokenFn`. Renders the story cover, title, inviter handle, and an `accept` button.
-- If not signed in → open the existing `SignInDialog` first; after sign-in, calls `acceptInvitationFn`.
-- On success → redirect to `/s/$storyId` with a toast `you're now a co-author of <title>`.
-- Handles `expired`, `revoked`, `accepted` states with clear messaging.
-
-### Email (transactional)
-
-This requires a verified email domain on Lovable Cloud. Two-phase rollout in this plan:
-
-**Phase A (this turn):** ship the link-based flow end-to-end so the user can already share invite URLs and accept them in-app. In `inviteCollaboratorsFn`, when an `email` is provided we still store the invitation and surface the link in the UI ("copy invite link" button), and toast `email delivery pending domain setup` so nothing silently fails.
-
-**Phase B (follow-up triggered in this same plan):** scaffold the email pipeline.
-- Show the email setup dialog so the user verifies a sending domain.
-- After the dialog completes: call `setup_email_infra`, then `scaffold_transactional_email`, then create a `send_collab_invite` queue handler + React Email template (`CollabInvite.tsx`) that contains: inviter handle, story title + tagline, cover thumbnail, role, accept button → invite URL, expiry note.
-- Wire `inviteCollaboratorsFn` to enqueue an email via the generated helper for any invite with `invitee_email`.
-- Phase B does not block Phase A — if the user hasn't completed domain setup, invitations still work via the copyable link + in-app notification.
-
-### Notifications
-
-Extend `addNotification` (FsUiContext) with two types:
-- `collab_invite` — shown to invitee when invited by handle. Tapping routes to `/invite/$token`.
-- `collab_accepted` — shown to inviter when an invite is accepted.
-
-## Out of scope
-
-- Granular per-role permissions enforcement on stake/branch/settle endpoints (roles are stored and shown; permission gating beyond "author can settle" is a follow-up).
-- Resending an email after revoke (use revoke + re-invite).
-- Bulk CSV invite.
+Approve and I'll build it in this order: migration → `emitNotification` + refactor existing senders → bell UI for new kinds → web push subscribe flow → settings panel → Expo bridge doc.
