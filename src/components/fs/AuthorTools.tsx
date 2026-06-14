@@ -74,7 +74,7 @@ export function AuthorTools({
   const hasStoryActions = !!storyId;
 
   return (
-    <div className="fixed bottom-24 right-4 z-30 sm:right-[calc(50%-240px+12px)]">
+    <div className="fixed bottom-4 right-4 z-30 sm:right-[calc(50%-240px+12px)]">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
