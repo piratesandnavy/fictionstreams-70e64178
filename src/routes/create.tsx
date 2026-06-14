@@ -299,7 +299,7 @@ function CreateStoryRoute() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {firstPublishStoryId && (
-        <FirstPublishOverlay
+        <PublishCelebrationOverlay
           newStoryId={firstPublishStoryId}
           onDismiss={() => setFirstPublishStoryId(null)}
         />
