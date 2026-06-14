@@ -38,6 +38,14 @@ const talliesQuery = (id: string) =>
     staleTime: 5_000,
   });
 
+const closeVoteQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["closeVoteTally", id],
+    queryFn: () => getCloseVoteTallyFn({ data: { storyId: id } }),
+    refetchInterval: 10_000,
+    staleTime: 5_000,
+  });
+
 type StorySearch = { beat?: string };
 
 export const Route = createFileRoute("/s/$storyId/")({
