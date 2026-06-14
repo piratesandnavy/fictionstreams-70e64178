@@ -91,6 +91,18 @@ export function NotificationsBell() {
                   {n.unread && <span className="size-1.5 rounded-full bg-accent shrink-0 mt-2" />}
                 </div>
               );
+              if (n.deeplink) {
+                return (
+                  <Link
+                    key={n.id}
+                    to={n.deeplink}
+                    onClick={() => setOpen(false)}
+                    className="block"
+                  >
+                    {inner}
+                  </Link>
+                );
+              }
               if (n.storyId) {
                 return (
                   <Link
