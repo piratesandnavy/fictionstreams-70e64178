@@ -233,37 +233,107 @@ function ProfileRoute() {
         right={railRight}
         center={
           <main className="max-w-[640px] mx-auto px-6 pt-8 pb-24">
-            {/* Identity band — mobile only; desktop uses the left rail */}
-            <section className="flex flex-col sm:flex-row sm:items-start gap-6 lg:hidden">
-              <Sigil
-                handle={author.handle}
-                accepted={author.accepted}
-                biggestWonStake={author.biggestWonStake}
-                hueClass={author.hue}
-              />
-              <div className="flex-1 min-w-0 sm:pt-3">
-                <div className="flex items-start justify-between gap-3">
-                  <h1 className="font-serif text-3xl lowercase truncate">{author.handle}</h1>
-                  {rank && rank.rank > 0 && (
-                    <span
-                      className="text-[10px] text-foreground/45 lowercase tabular-nums shrink-0 mt-2"
-                      title={`${rank.words.toLocaleString()} canonized words`}
-                    >
-                      #{rank.rank} / {rank.total.toLocaleString()}
-                    </span>
-                  )}
-                </div>
-                {displayBio && (
-                  <p className="mt-2 text-[13px] text-foreground/60 lowercase leading-snug">
-                    {displayBio}
-                  </p>
+            {/* Identity card — mobile only; desktop uses the left rail */}
+            <section className="lg:hidden">
+              <div className="relative rounded-3xl bg-gradient-to-b from-foreground/[0.03] to-transparent ring-1 ring-foreground/5 px-6 pt-8 pb-6 overflow-hidden">
+                {/* decorative top glow */}
+                <div className="pointer-events-none absolute inset-x-0 -top-24 h-48 bg-[radial-gradient(closest-side,_color-mix(in_oklab,_var(--color-accent)_18%,_transparent),_transparent)]" aria-hidden />
+
+                {rank && rank.rank > 0 && (
+                  <span
+                    className="absolute top-3 right-3 text-[10px] text-foreground/50 lowercase tabular-nums px-2 py-0.5 rounded-full ring-1 ring-foreground/10 bg-background/60 backdrop-blur-sm"
+                    title={`${rank.words.toLocaleString()} canonized words`}
+                  >
+                    #{rank.rank} / {rank.total.toLocaleString()}
+                  </span>
                 )}
-                <p className="mt-2 text-[10px] text-foreground/35 lowercase tabular-nums">
-                  {author.canonizedWords.toLocaleString()} canonized word
-                  {author.canonizedWords === 1 ? "" : "s"} · {author.accepted} beat
-                  {author.accepted === 1 ? "" : "s"}
-                  {author.winRate > 0 && ` · ${author.winRate}% win rate`}
-                </p>
+
+                <div className="relative flex flex-col items-center text-center">
+                  <Sigil
+                    handle={author.handle}
+                    accepted={author.accepted}
+                    biggestWonStake={author.biggestWonStake}
+                    hueClass={author.hue}
+                  />
+                  <h1 className="font-serif text-3xl lowercase mt-5 leading-none">
+                    {author.handle}
+                  </h1>
+                  {displayBio && (
+                    <p className="mt-2.5 text-[13px] text-foreground/60 lowercase leading-snug max-w-[34ch]">
+                      {displayBio}
+                    </p>
+                  )}
+
+                  {/* stats row */}
+                  <dl className="mt-5 flex items-stretch divide-x divide-foreground/10 rounded-full ring-1 ring-foreground/10 bg-background/40 backdrop-blur-sm">
+                    <div className="px-4 py-2 text-center">
+                      <dt className="text-[9px] tracking-widest uppercase text-foreground/40">words</dt>
+                      <dd className="font-serif text-sm tabular-nums text-foreground/85 mt-0.5">
+                        {author.canonizedWords.toLocaleString()}
+                      </dd>
+                    </div>
+                    <div className="px-4 py-2 text-center">
+                      <dt className="text-[9px] tracking-widest uppercase text-foreground/40">beats</dt>
+                      <dd className="font-serif text-sm tabular-nums text-foreground/85 mt-0.5">
+                        {author.accepted}
+                      </dd>
+                    </div>
+                    {author.winRate > 0 && (
+                      <div className="px-4 py-2 text-center">
+                        <dt className="text-[9px] tracking-widest uppercase text-foreground/40">win</dt>
+                        <dd className="font-serif text-sm tabular-nums text-foreground/85 mt-0.5">
+                          {author.winRate}%
+                        </dd>
+                      </div>
+                    )}
+                  </dl>
+
+                  {/* actions */}
+                  <div className="flex flex-wrap items-center justify-center gap-2 mt-5">
+                    {isOwn ? (
+                      <>
+                        <button
+                          onClick={() => {
+                            setBio(author.bio ?? "");
+                            setEditOpen(true);
+                          }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 bg-background/60 transition-colors"
+                        >
+                          <Pencil className="size-3" />
+                          edit bio
+                        </button>
+                        <button
+                          onClick={openIntro}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 bg-background/60 transition-colors"
+                        >
+                          <HelpCircle className="size-3" />
+                          how it works
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (confirm("sign out?")) void signOut();
+                          }}
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 bg-background/60 transition-colors"
+                        >
+                          <LogOut className="size-3" />
+                          sign out
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        onClick={() => toggleFollow(author.handle)}
+                        className={cn(
+                          "px-4 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                          following
+                            ? "ring-accent/40 bg-accent/10 text-foreground"
+                            : "ring-foreground/15 hover:ring-foreground/30 bg-background/60",
+                        )}
+                      >
+                        {following ? "backing" : "back"}
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -275,52 +345,52 @@ function ProfileRoute() {
                   {displayBio}
                 </p>
               )}
+              <div className="flex items-center gap-2 mt-6">
+                {isOwn ? (
+                  <>
+                    <button
+                      onClick={() => {
+                        setBio(author.bio ?? "");
+                        setEditOpen(true);
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
+                    >
+                      <Pencil className="size-3" />
+                      edit bio
+                    </button>
+                    <button
+                      onClick={openIntro}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
+                    >
+                      <HelpCircle className="size-3" />
+                      how it works
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (confirm("sign out?")) void signOut();
+                      }}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 transition-colors"
+                    >
+                      <LogOut className="size-3" />
+                      sign out
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => toggleFollow(author.handle)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                      following
+                        ? "ring-accent/40 bg-accent/10 text-foreground"
+                        : "ring-foreground/15 hover:ring-foreground/30",
+                    )}
+                  >
+                    {following ? "backing" : "back"}
+                  </button>
+                )}
+              </div>
             </section>
 
-            <div className="flex items-center gap-2 mt-4 lg:mt-6">
-              {isOwn ? (
-                <>
-                  <button
-                    onClick={() => {
-                      setBio(author.bio ?? "");
-                      setEditOpen(true);
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
-                  >
-                    <Pencil className="size-3" />
-                    edit bio
-                  </button>
-                  <button
-                    onClick={openIntro}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
-                  >
-                    <HelpCircle className="size-3" />
-                    how it works
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (confirm("sign out?")) void signOut();
-                    }}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 transition-colors"
-                  >
-                    <LogOut className="size-3" />
-                    sign out
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={() => toggleFollow(author.handle)}
-                  className={cn(
-                    "px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
-                    following
-                      ? "ring-accent/40 bg-accent/10 text-foreground"
-                      : "ring-foreground/15 hover:ring-foreground/30",
-                  )}
-                >
-                  {following ? "backing" : "back"}
-                </button>
-              )}
-            </div>
 
             {/* Voice */}
             <section className="mt-12 pt-8 border-t border-foreground/5">
