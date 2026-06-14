@@ -88,6 +88,14 @@ const KIND_TO_TYPE: Record<NotificationKind, NotificationType> = {
   stake_lost: "stake_lost",
   stake_won: "stake_won",
   system: "system",
+  collab_invite: "collab_invite",
+  collab_accepted: "collab_accepted",
+  invite_pending: "invite_pending",
+  season_opened: "season_opened",
+  vote_opened: "vote_opened",
+  vote_resolved: "vote_resolved",
+  publish_live: "publish_live",
+  mention: "mention",
 };
 
 const TYPE_TO_KIND: Record<NotificationType, NotificationKind> = {
@@ -99,6 +107,14 @@ const TYPE_TO_KIND: Record<NotificationType, NotificationKind> = {
   stake_lost: "stake_lost",
   stake_won: "stake_won",
   system: "system",
+  collab_invite: "collab_invite",
+  collab_accepted: "collab_accepted",
+  invite_pending: "invite_pending",
+  season_opened: "season_opened",
+  vote_opened: "vote_opened",
+  vote_resolved: "vote_resolved",
+  publish_live: "publish_live",
+  mention: "mention",
 };
 
 function mapSocial(social: SocialState): Notification[] {
@@ -107,6 +123,7 @@ function mapSocial(social: SocialState): Notification[] {
     type: KIND_TO_TYPE[n.kind] ?? "system",
     actor: n.actor ?? undefined,
     storyId: n.storyId ?? undefined,
+    deeplink: n.deeplink ?? undefined,
     text: n.body ?? n.title,
     when: timeAgo(n.createdAt),
     unread: !n.readAt,
