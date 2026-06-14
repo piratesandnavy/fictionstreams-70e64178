@@ -139,17 +139,16 @@ export const addNotificationFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { userId } = context;
-    // Notifications are written via supabaseAdmin (service_role) — the
-    // `notifications` table no longer accepts client-side inserts. user_id is
-    // forced to the authenticated caller so users can only seed their own inbox.
-    const { error } = await supabaseAdmin.from("notifications").insert({
-      user_id: userId,
+    const { emitNotification } = await import("@/lib/notifications.server");
+    await emitNotification({
+      userId,
       kind: data.kind,
       title: data.title,
-      body: data.body ?? null,
-      payload: { story_id: data.storyId, actor: data.actor },
+      body: data.body,
+      storyId: data.storyId,
+      actor: data.actor,
+      deeplink: data.storyId ? `/s/${data.storyId}` : undefined,
     });
-    if (error) throw new Error(error.message);
     return { ok: true };
   });
 
