@@ -19,7 +19,7 @@ import { useLocalState } from "@/lib/use-local-state";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
 import { useWallet } from "@/lib/use-wallet";
 import { getStoryFn, archiveStoryFn } from "@/lib/stories.functions";
-import { proposeBranchFn, markCanonFn, getProposalTalliesFn } from "@/lib/story.functions";
+import { proposeBranchFn, markCanonFn, getProposalTalliesFn, getCloseVoteTallyFn, castCloseVoteFn } from "@/lib/story.functions";
 import type { Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -34,6 +34,14 @@ const talliesQuery = (id: string) =>
   queryOptions({
     queryKey: ["proposalTallies", id],
     queryFn: () => getProposalTalliesFn({ data: { storyId: id } }),
+    refetchInterval: 10_000,
+    staleTime: 5_000,
+  });
+
+const closeVoteQuery = (id: string) =>
+  queryOptions({
+    queryKey: ["closeVoteTally", id],
+    queryFn: () => getCloseVoteTallyFn({ data: { storyId: id } }),
     refetchInterval: 10_000,
     staleTime: 5_000,
   });
@@ -110,7 +118,7 @@ function StoryRoute() {
   const { storyId } = Route.useParams();
   const { beat } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { user, addNotification } = useFsUi();
+  const { user, addNotification, openSignIn } = useFsUi();
   const qc = useQueryClient();
   const { stake: stakeLedger } = useWallet();
 
@@ -123,6 +131,30 @@ function StoryRoute() {
   const propose = useServerFn(proposeBranchFn);
   const markCanon = useServerFn(markCanonFn);
   const archive = useServerFn(archiveStoryFn);
+  const castCloseVote = useServerFn(castCloseVoteFn);
+  
+  const { data: closeVoteTally } = useQuery(closeVoteQuery(storyId));
+  const closeVoteMut = useMutation({
+    mutationFn: () => castCloseVote({ data: { storyId } }),
+    onSuccess: (res) => {
+      qc.setQueryData(["closeVoteTally", storyId], {
+        roundKey: "",
+        votes: res.votes,
+        contributors: res.contributors,
+      });
+      qc.invalidateQueries({ queryKey: ["closeVoteTally", storyId] });
+      if (res.settled) {
+        qc.invalidateQueries({ queryKey: ["story", storyId] });
+        qc.invalidateQueries({ queryKey: ["wallet"] });
+        toast.success("round closed early by the group");
+      }
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const [hasVotedLocal, setHasVotedLocal] = useLocalState<string | null>(
+    `fs_close_voted_${storyId}`,
+    null,
+  );
   const unarchiveMut = useMutation({
     mutationFn: () => archive({ data: { storyId, archived: false } }),
     onSuccess: () => {
@@ -271,9 +303,26 @@ function StoryRoute() {
         storyId={story.id}
         activeSeasonId={activeSeasonId}
         onSeasonChange={setActiveSeasonId}
-        onAdvanceTime={isUpcoming ? undefined : () => advanceRound()}
         readHref
         story={story}
+        closeVote={
+          isUpcoming
+            ? undefined
+            : {
+                votes: closeVoteTally?.votes ?? 0,
+                contributors: closeVoteTally?.contributors ?? 0,
+                voted: hasVotedLocal === (closeVoteTally?.roundKey ?? ""),
+                pending: closeVoteMut.isPending,
+                onVote: () => {
+                  if (!user) {
+                    openSignIn();
+                    return;
+                  }
+                  setHasVotedLocal(closeVoteTally?.roundKey ?? "");
+                  closeVoteMut.mutate();
+                },
+              }
+        }
       />
 
       {story.archived && isAuthor && (

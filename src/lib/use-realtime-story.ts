@@ -30,6 +30,13 @@ export function useRealtimeStory(storyId: string | undefined) {
           qc.invalidateQueries({ queryKey: ["proposalTallies", storyId] });
         },
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "close_votes", filter: `story_id=eq.${storyId}` },
+        () => {
+          qc.invalidateQueries({ queryKey: ["closeVoteTally", storyId] });
+        },
+      )
       .subscribe();
 
     return () => {

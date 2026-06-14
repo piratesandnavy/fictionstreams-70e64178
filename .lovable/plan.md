@@ -1,34 +1,46 @@
-# Pending Branches → Swipeable Carousel
+# Group "close round" vote
 
-## Goal
-Replace the vertical stack of `PendingProposal` cards on mobile with a horizontal swipe carousel. Add dot indicators above the cards to signal multiple branches. Reduce excessive bottom padding on the story page.
+## Behavior
 
-## Scope
-Mobile-only change inside the pending section of `src/routes/s.$storyId.index.tsx`. Desktop rail (right-side "pending branches" list) stays as-is. Card visuals (`PendingProposal`) are unchanged — only their container layout changes.
+- The top-bar `close` pill keeps its current look and label by default, for every signed-in viewer (today it only shows when a dev `onAdvanceTime` is wired; this change makes it always present on live stories).
+- On click → cast a vote (idempotent per user per round). Only **after the caller has voted**, the pill morphs to show `close  x/y`:
+  - `x` = unique users who voted to close this round
+  - `y` = unique current-round contributors (deduped authors of pending proposals in this round) ∪ unique close-voters, so y is never less than x and never 0.
+- When `x / y > 0.5` the round settles immediately on the top-staked proposal (same path as the existing author "mark canon"), and every contributor gets a notification: `group voted to close *<story>* early — *<winner>*'s beat is canon.`
+- Author's existing manual close in `AuthorTools` stays untouched.
+- Signed-out users clicking close → open the sign-in dialog (existing `openSignIn`); no vote recorded.
+- The `1,585 ★` wallet pill is left as-is.
 
-## Changes
+## Backend (Lovable Cloud)
 
-### 1. New component: `src/components/fs/PendingBranchesCarousel.tsx`
-- Native scroll-snap horizontal carousel (no extra dep):
-  - `flex overflow-x-auto snap-x snap-mandatory scroll-smooth -mx-6 px-6 gap-3 no-scrollbar`
-  - Each slide: `snap-center shrink-0 w-[88%]` wrapping one `<PendingProposal />`
-- Dot indicators row above the track:
-  - One dot per proposal, active dot wider/darker (`bg-foreground/70`), inactive `bg-foreground/20`
-  - Active index tracked via `IntersectionObserver` on slide elements (threshold 0.6) — no scroll-position math, robust on iOS/Android webviews
-  - Dots hidden when proposals.length ≤ 1
-- A11y: `role="region" aria-roledescription="carousel"`, each slide `role="group" aria-label="branch N of M"`. Dots are buttons that `scrollIntoView({behavior:'smooth', inline:'center'})` the target slide.
-- Add a tiny `.no-scrollbar` utility to `src/styles.css` (`::-webkit-scrollbar{display:none}` + `scrollbar-width:none`).
+New table `public.close_votes`:
+- `story_id uuid not null`, `round_key text not null` (= current canonical parent branch id, or `'__genesis__'`), `user_id uuid not null`, `created_at timestamptz default now()`
+- unique `(story_id, round_key, user_id)`
+- standard GRANTs, RLS on
+- policies: authenticated may `select` any row; authenticated may `insert` rows where `user_id = auth.uid()`; no update/delete
 
-### 2. `src/routes/s.$storyId.index.tsx`
-- Replace the `filteredProposals.map(... <PendingProposal/>)` block with `<PendingBranchesCarousel proposals={filteredProposals} storyId={story.id} closesAt={story.closesAt} closed={roundClosed} talliesByBranch={talliesByBranch} totalStakeAll={totalStakeAll} />` on mobile (`lg:hidden` wrapper). Keep the existing vertical mapping under `hidden lg:block` so desktop center column behavior is preserved.
-- Empty state message stays unchanged (shown when `filteredProposals.length === 0`).
-- Reduce main bottom padding: `pb-48` → `pb-16` on the `<main>` (the floating `AuthorTools` pill is fixed and doesn't need 12rem of runway; 4rem clears it).
+New server functions in `src/lib/story.functions.ts`:
+- `getCloseVoteTallyFn({ storyId })` — public; resolves `roundKey` from latest canonical branch, returns `{ roundKey, votes, contributors, voted }` where `voted` reflects the caller (uses admin client for contributor/vote counts; checks caller via optional auth header).
+- `castCloseVoteFn({ storyId })` — `requireSupabaseAuth`; resolves `roundKey`; upserts the vote; recomputes tally; if `votes / contributors > 0.5`, runs the same settlement logic as `markCanonFn` (top-staked proposal wins; fan out `round_settled` notifications to every contributor + close-voter with the "group voted to close early" copy); returns `{ votes, contributors, voted: true, settled, winnerBranchId? }`.
+
+## Frontend
+
+`TopBar.tsx`:
+- Replace the `onAdvanceTime`-gated button with an always-rendered close pill driven by a new prop `closeVote: { votes, contributors, voted, pending, onVote }`.
+- Render rules:
+  - default → `<FastForward /> close` (current look)
+  - `voted` (or `votes > 0` once we've voted) → `<FastForward /> close  x/y` with subtle accent ring
+  - `pending` → disabled + spinner
+- Keep tooltip: "vote to close this round early — needs >51% of contributors".
+
+`s.$storyId.index.tsx`:
+- `useQuery(closeVoteTallyQuery(storyId))` with `refetchInterval: 10_000`.
+- Extend `useRealtimeStory` to subscribe to `close_votes` rows for this story and invalidate the tally query.
+- `useMutation(castCloseVoteFn)`; on success invalidate tally + story; if `settled`, also invalidate wallet and toast `round closed early by the group`.
+- Compose `closeVote` prop and pass to `TopBar`. If no user, `onVote` calls `openSignIn`.
 
 ## Out of scope
-- No changes to `PendingProposal` card internals, staking, or tallies logic.
-- No changes to desktop right-rail "pending branches" list.
-- No new dependency (no embla/swiper).
 
-## Verification
-- Mobile (390px): swipe between cards, dot updates as the centered card changes, tapping a dot scrolls to that card. Single proposal → no dots, single full-width card. Bottom whitespace under last card is tight (~64px) but `AuthorTools` pill still fully visible and not overlapping.
-- Desktop (≥1024px): rail and center column look identical to before.
+- Wallet pill styling/number (unchanged).
+- Author override flow in `AuthorTools` (unchanged).
+- Vote-withdrawal UX — votes are one-way for this round.
