@@ -15,6 +15,8 @@ export function StoryHeader({
   onJumpLive?: () => void;
 }) {
   const topContributors = (story.contributorsList ?? []).slice(0, 3);
+  const { bookmark } = useReaderState(story.id);
+
 
   return (
     <header className="space-y-4">
