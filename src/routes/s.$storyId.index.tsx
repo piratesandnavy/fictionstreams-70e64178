@@ -395,8 +395,9 @@ function StoryRoute() {
                     </div>
 
                     <div className="lg:hidden">
-                      <YourPosition storyId={story.id} />
+                      <YourPosition storyId={story.id} hasProposals={filteredProposals.length > 0} />
                     </div>
+
 
                     {!roundClosed && parent && (
                       <button
@@ -417,13 +418,16 @@ function StoryRoute() {
 
 
                     {filteredProposals.length === 0 ? (
-                      <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
-                        {beatTag
-                          ? `no ${beatTag} proposals right now.`
-                          : roundClosed
-                            ? "this round wrapped quietly. a new beat opens shortly."
-                            : "no branches yet — be the first to shape what happens next."}
-                      </div>
+                      beatTag ? (
+                        <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
+                          no {beatTag} proposals right now.
+                        </div>
+                      ) : roundClosed ? (
+                        <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
+                          this round wrapped quietly. a new beat opens shortly.
+                        </div>
+                      ) : null
+
                     ) : (
                       <>
                         <div className="lg:hidden">
