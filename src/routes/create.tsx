@@ -550,18 +550,7 @@ function CreateStoryRoute() {
               create a cover image
             </button>
           ) : step === 1 ? (
-            <button
-              onClick={() => coverUrl && setStep(2)}
-              disabled={!coverUrl}
-              className={cn(
-                "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all",
-                coverUrl
-                  ? "bg-foreground text-background hover:opacity-90"
-                  : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
-              )}
-            >
-              next →
-            </button>
+            <span />
           ) : (
             <button
               onClick={launch}
