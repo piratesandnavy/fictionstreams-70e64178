@@ -80,9 +80,13 @@ function CreateStoryRoute() {
   const [cadenceId, setCadenceId] = useState(CADENCE[1].id);
   const [firstPublishStoryId, setFirstPublishStoryId] = useState<string | null>(null);
 
-  // co-authors (UI only — invitations TODO until backend support lands)
-  const [coAuthors, setCoAuthors] = useState<string[]>([]);
-  const [coAuthorDraft, setCoAuthorDraft] = useState("");
+  // co-authors — invites sent at publish time via inviteCollaboratorsFn
+  type PendingInvite = { id: string; kind: "handle" | "email"; value: string; role: CollabRole };
+  const [coInvites, setCoInvites] = useState<PendingInvite[]>([]);
+  const [coDraft, setCoDraft] = useState("");
+  const [coMode, setCoMode] = useState<"handle" | "email">("handle");
+  const [coRole, setCoRole] = useState<CollabRole>("co_author");
+  const sendInvites = useServerFn(inviteCollaboratorsFn);
 
   // cover-generation state
   const [coverPreview, setCoverPreview] = useState<{ dataUrl: string; isFinal: boolean } | null>(null);
