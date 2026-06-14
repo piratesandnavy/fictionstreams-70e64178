@@ -166,7 +166,7 @@ function CreateStoryRoute() {
         return;
       }
       if (coInvites.some((i) => i.kind === "email" && i.value === raw)) return;
-      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "email", value: raw, role: coRole }].slice(0, 10));
+      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "email" as const, value: raw, role: coRole }].slice(0, 10));
     }
     setCoDraft("");
   };
