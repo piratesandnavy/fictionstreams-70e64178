@@ -628,7 +628,6 @@ function Rail({
       >
         {icon}
         {label}
-        {anyUrgent && label !== "trending" && <span className="size-1.5 rounded-full bg-accent animate-pulse" />}
       </div>
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1">
         {items.map((s) => {
