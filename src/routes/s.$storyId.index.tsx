@@ -358,7 +358,7 @@ function StoryRoute() {
           ) : null
         }
         center={
-          <main className="max-w-[480px] mx-auto px-6 pt-6 pb-48 space-y-12">
+          <main className="max-w-[480px] mx-auto px-6 pt-6 pb-16 space-y-12">
             {!isUpcoming && <StoryHeader story={story} onJumpLive={() => pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />}
 
             {isUpcoming ? (
@@ -424,26 +424,40 @@ function StoryRoute() {
                             : "no branches yet — be the first to shape what happens next."}
                       </div>
                     ) : (
-                      filteredProposals.map((p) => {
-                        const t = talliesByBranch.get(p.id);
-                        const totalStake = t?.totalStake ?? 0;
-                        const sharePct =
-                          totalStakeAll > 0
-                            ? Math.round((totalStake / totalStakeAll) * 100)
-                            : Math.round(100 / Math.max(filteredProposals.length, 1));
-                        return (
-                          <PendingProposal
-                            key={p.id}
-                            proposal={p}
+                      <>
+                        <div className="lg:hidden">
+                          <PendingBranchesCarousel
+                            proposals={filteredProposals}
                             storyId={story.id}
                             closesAt={story.closesAt}
                             closed={roundClosed}
-                            sharePct={sharePct}
-                            totalStake={totalStake}
-                            stakerCount={t?.stakerCount ?? 0}
+                            talliesByBranch={talliesByBranch}
+                            totalStakeAll={totalStakeAll}
                           />
-                        );
-                      })
+                        </div>
+                        <div className="hidden lg:block space-y-4">
+                          {filteredProposals.map((p) => {
+                            const t = talliesByBranch.get(p.id);
+                            const totalStake = t?.totalStake ?? 0;
+                            const sharePct =
+                              totalStakeAll > 0
+                                ? Math.round((totalStake / totalStakeAll) * 100)
+                                : Math.round(100 / Math.max(filteredProposals.length, 1));
+                            return (
+                              <PendingProposal
+                                key={p.id}
+                                proposal={p}
+                                storyId={story.id}
+                                closesAt={story.closesAt}
+                                closed={roundClosed}
+                                sharePct={sharePct}
+                                totalStake={totalStake}
+                                stakerCount={t?.stakerCount ?? 0}
+                              />
+                            );
+                          })}
+                        </div>
+                      </>
                     )}
                   </section>
                 </div>
