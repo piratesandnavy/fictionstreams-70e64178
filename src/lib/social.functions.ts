@@ -11,7 +11,15 @@ export type NotificationKind =
   | "round_settled"
   | "stake_lost"
   | "stake_won"
-  | "system";
+  | "system"
+  | "collab_invite"
+  | "collab_accepted"
+  | "invite_pending"
+  | "season_opened"
+  | "vote_opened"
+  | "vote_resolved"
+  | "publish_live"
+  | "mention";
 
 export type SocialState = {
   follows: { authorId: string; handle: string }[];
@@ -22,6 +30,7 @@ export type SocialState = {
     body: string | null;
     storyId: string | null;
     actor: string | null;
+    deeplink: string | null;
     createdAt: string;
     readAt: string | null;
   }[];
