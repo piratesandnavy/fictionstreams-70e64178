@@ -118,7 +118,7 @@ function StoryRoute() {
   const { storyId } = Route.useParams();
   const { beat } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const { user, addNotification } = useFsUi();
+  const { user, addNotification, openSignIn } = useFsUi();
   const qc = useQueryClient();
   const { stake: stakeLedger } = useWallet();
 
