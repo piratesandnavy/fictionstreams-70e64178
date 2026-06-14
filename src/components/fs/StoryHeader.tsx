@@ -4,6 +4,8 @@ import { CountdownPill } from "./CountdownPill";
 import { AuthorLink } from "./AuthorLink";
 import { BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useReaderState } from "@/lib/use-reader-state";
+
 
 export function StoryHeader({
   story,
@@ -13,6 +15,8 @@ export function StoryHeader({
   onJumpLive?: () => void;
 }) {
   const topContributors = (story.contributorsList ?? []).slice(0, 3);
+  const { bookmark } = useReaderState(story.id);
+
 
   return (
     <header className="space-y-4">
@@ -66,6 +70,7 @@ export function StoryHeader({
         <Link
           to="/s/$storyId/read"
           params={{ storyId: story.id }}
+          search={{ beat: bookmark?.branchId }}
           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground text-background text-[12px] lowercase font-medium hover:opacity-90 transition-opacity"
         >
           <BookOpen className="size-3.5" />

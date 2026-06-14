@@ -2,9 +2,8 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, RotateCcw, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
+import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
 import { BranchNotes } from "@/components/fs/BranchNotes";
-import { useCountdown } from "@/lib/use-countdown";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -82,7 +81,7 @@ export const Route = createFileRoute("/s/$storyId/read")({
   ),
 });
 
-type GateChoice = "resume" | "start" | "latest";
+
 
 function ReaderRoute() {
   const { storyId } = Route.useParams();
@@ -95,7 +94,6 @@ function ReaderRoute() {
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
   const isEnded = story.status === "ended";
-  const roundCountdown = useCountdown(story.closesAt);
   const {
     bookmark,
     setBookmark,
@@ -120,24 +118,25 @@ function ReaderRoute() {
 
   const [revealed, setRevealed] = useState<string | null>(deepLinkBeat ?? null);
   const [ready, setReady] = useState(false);
-  const [gateChoice, setGateChoice] = useState<GateChoice | null>(
-    deepLinkBeat ? "resume" : null,
-  );
   const [activeChapter, setActiveChapter] = useState(0);
   const [currentBeatIndex, setCurrentBeatIndex] = useState(0);
   const [bookmarkOffscreen, setBookmarkOffscreen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
+  // Track whether the user is being auto-resumed at a bookmark (affects drop-cap + header CTA).
+  const [resumedAtBookmark, setResumedAtBookmark] = useState(false);
   const { prefs, update: updatePref } = useReaderPrefs();
   const paragraphRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const branchRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const dividerRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
+  const initialScrollDoneRef = useRef(false);
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 200);
     return () => clearTimeout(t);
   }, []);
+
 
   // If a deep-link beat is provided, set the bookmark to it and scroll once ready.
   useEffect(() => {
@@ -158,17 +157,11 @@ function ReaderRoute() {
     [canonical],
   );
 
-  const lastBranchId = canonical[canonical.length - 1]?.id;
   const bookmarkIndex = useMemo(() => {
     if (!bookmark) return -1;
     return canonical.findIndex((b: Branch) => b.id === bookmark.branchId);
   }, [bookmark, canonical]);
 
-  const hasResume =
-    bookmarkIndex >= 0 && bookmark!.branchId !== lastBranchId;
-  const isCaughtUp = bookmarkIndex >= 0 && bookmark!.branchId === lastBranchId;
-
-  // ---- gate actions ----
   const scrollToBookmark = useCallback(() => {
     if (!bookmark) return;
     const el = branchRefs.current[bookmark.branchId];
@@ -179,36 +172,36 @@ function ReaderRoute() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
-  const scrollToDivider = useCallback(() => {
-    dividerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, []);
 
-  const pickGate = (choice: GateChoice) => {
-    setGateChoice(choice);
-    if (choice === "start") clear();
-  };
-
-  // After gate dismissal, place scroll where they asked
+  // Initial scroll: deep-link beat → bookmark → top. Runs once when ready.
   useEffect(() => {
-    if (!ready || !gateChoice) return;
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        if (gateChoice === "resume") {
-          const el = bookmark ? branchRefs.current[bookmark.branchId] : null;
-          el?.scrollIntoView({ behavior: "smooth", block: "center" });
-        } else if (gateChoice === "latest") {
-          dividerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-        } else {
-          window.scrollTo({ top: 0, behavior: "auto" });
-        }
-      });
-    });
+    if (!ready || initialScrollDoneRef.current) return;
+    if (deepLinkBeat) {
+      initialScrollDoneRef.current = true;
+      return; // handled by the deep-link effect above
+    }
+    initialScrollDoneRef.current = true;
+    if (bookmark && canonical.length > 0) {
+      const last = canonical[canonical.length - 1];
+      const isLast = bookmark.branchId === last?.id;
+      if (!isLast) {
+        setResumedAtBookmark(true);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const el = branchRefs.current[bookmark.branchId];
+            el?.scrollIntoView({ behavior: "auto", block: "center" });
+          });
+        });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, gateChoice]);
+  }, [ready]);
 
   // intersection observer: track current paragraph for bookmark + floating button visibility
   useEffect(() => {
-    if (!ready || !gateChoice) return;
+    if (!ready) return;
     let lastSet = "";
     let timer: ReturnType<typeof setTimeout> | null = null;
     const obs = new IntersectionObserver(
@@ -234,11 +227,11 @@ function ReaderRoute() {
       obs.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, gateChoice, canonical.length]);
+  }, [ready, canonical.length]);
 
   // observe whether the bookmarked branch is in the viewport — for floating resume
   useEffect(() => {
-    if (!ready || !gateChoice || !bookmark) return;
+    if (!ready || !bookmark) return;
     const el = branchRefs.current[bookmark.branchId];
     if (!el) return;
     const obs = new IntersectionObserver(
@@ -250,7 +243,7 @@ function ReaderRoute() {
     );
     obs.observe(el);
     return () => obs.disconnect();
-  }, [ready, gateChoice, bookmark]);
+  }, [ready, bookmark]);
 
   const jumpTo = (idx: number) => {
     const clamped = Math.max(0, Math.min(paragraphs.length - 1, idx));
@@ -277,9 +270,13 @@ function ReaderRoute() {
     [activeChapter, paragraphs.length, prefs.size],
   );
 
-  // Empty story → no gate needed
-  const showGate = ready && !gateChoice && canonical.length > 0;
-  const showArticle = ready && (gateChoice !== null || canonical.length === 0);
+  const showArticle = ready;
+  const startFromTop = useCallback(() => {
+    clear();
+    setResumedAtBookmark(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [clear]);
+
 
   // Word-count for remaining beats, computed lazily on index change.
   const remainingWords = useMemo(() => {
@@ -439,101 +436,8 @@ function ReaderRoute() {
         )}
       </header>
 
-      {/* ====== GATE ====== */}
-      {showGate && (
-        <main className="max-w-[640px] mx-auto px-6 pt-6 pb-20 animate-in fade-in duration-300">
-          <div className="rounded-2xl overflow-hidden ring-1 ring-foreground/10 bg-foreground/[0.02]">
-            <div className="aspect-[16/9] relative">
-              <img src={story.cover} alt="" className="absolute inset-0 size-full object-cover" />
-            </div>
 
-            <div className="px-5 pt-4">
-              <h1 className="font-serif text-3xl lowercase leading-tight text-foreground">{story.title}</h1>
-              <p className="text-[13px] text-foreground/60 lowercase mt-1">{story.tagline}</p>
-            </div>
 
-            <div className="px-5 pt-3 pb-1 text-[10px] text-foreground/45 lowercase tabular-nums">
-              {story.contributors} authors · {story.seasonsCount} season{story.seasonsCount !== 1 ? "s" : ""} · {canonical.length} beats · {story.stakes} ★
-            </div>
-            <div className="p-5 space-y-3">
-              <GateButton
-                primary={hasResume}
-                disabled={!hasResume}
-                icon={<BookOpen className="size-5" />}
-                label="pick up where you left off"
-                meta={
-                  hasResume
-                    ? `beat ${bookmarkIndex + 1} of ${canonical.length}`
-                    : "no saved position yet"
-                }
-                onClick={() => {
-                  if (hasResume) pickGate("resume");
-                }}
-              />
-
-              <GateButton
-                primary={!hasResume && !isCaughtUp}
-                icon={<ArrowUp className="size-5" />}
-                label="start from the beginning"
-                meta={`${canonical.length} beats · ~${Math.max(1, Math.round(canonical.length * 0.4))} min`}
-                onClick={() => pickGate("start")}
-              />
-
-              {!isEnded && (
-                <GateButton
-                  primary={isCaughtUp}
-                  icon={<ArrowDown className="size-5" />}
-                  label={isCaughtUp ? "jump to the live round" : "jump to the vote"}
-                  meta={
-                    story.closesAt && roundCountdown.phase !== "closed" && roundCountdown.phase !== "pending"
-                      ? `decision point · voting closes in ${roundCountdown.label}`
-                      : "decision point · voting closed"
-                  }
-                  onClick={() =>
-                    navigate({
-                      to: "/s/$storyId",
-                      params: { storyId: story.id },
-                      hash: "pending",
-                    })
-                  }
-                />
-              )}
-
-              {hasResume && (
-                <button
-                  onClick={() => {
-                    clear();
-                    pickGate("start");
-                  }}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] text-foreground/45 hover:text-foreground/80 lowercase transition-colors"
-                >
-                  <RotateCcw className="size-3" />
-                  clear bookmark and start over
-                </button>
-              )}
-            </div>
-
-            <button
-              onClick={() => {
-                const url = `${window.location.origin}/s/${story.id}/read`;
-                const shareData = { title: story.title, text: `read "${story.title}" on fictionstreams`, url };
-                if (typeof navigator !== "undefined" && typeof (navigator as Navigator).share === "function") {
-                  (navigator as Navigator).share(shareData).catch(() => {});
-                } else if (typeof navigator !== "undefined" && navigator.clipboard) {
-                  navigator.clipboard
-                    .writeText(url)
-                    .then(() => toast.success("link copied — share with a friend"))
-                    .catch(() => toast.error("couldn't copy link"));
-                }
-              }}
-              className="mt-4 mx-auto flex items-center justify-center gap-1.5 px-3 py-2 text-[11px] text-foreground/50 hover:text-foreground/80 lowercase transition-colors"
-            >
-              <Share2 className="size-3" />
-              share this story with a friend
-            </button>
-          </div>
-        </main>
-      )}
 
       {/* ====== ARTICLE ====== */}
       {showArticle && (
@@ -631,6 +535,35 @@ function ReaderRoute() {
               )}
               style={{ fontSize: `${sizePx}px` }}
             >
+              {/* ====== INLINE STORY HEADER ====== */}
+              <header className="not-prose space-y-4 pb-6 mb-4 border-b border-foreground/5 font-sans">
+                {story.cover && (
+                  <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden ring-1 ring-foreground/5 bg-foreground/[0.02]">
+                    <img src={story.cover} alt="" className="size-full object-cover" />
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <h1 className="font-serif text-3xl lowercase leading-tight text-foreground">{story.title}</h1>
+                  {story.tagline && (
+                    <p className="text-[13px] text-foreground/60 lowercase">{story.tagline}</p>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[10px] text-foreground/45 lowercase tabular-nums">
+                    by {story.author} · {canonical.length} beat{canonical.length !== 1 ? "s" : ""} · ~{Math.max(1, Math.round(canonical.length * 0.4))} min
+                  </p>
+                  {resumedAtBookmark && (
+                    <button
+                      onClick={startFromTop}
+                      className="text-[11px] text-foreground/45 hover:text-foreground lowercase transition-colors"
+                    >
+                      read from start ↑
+                    </button>
+                  )}
+                </div>
+              </header>
+
+
               {paragraphs.map((para, pIdx) => {
                 return (
                   <Fragment key={pIdx}>
@@ -638,7 +571,7 @@ function ReaderRoute() {
                       ref={(el) => { paragraphRefs.current[pIdx] = el; }}
                       className={cn(
                         "scroll-mt-20 transition-opacity",
-                        pIdx === 0 && gateChoice === "start" && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1",
+                        pIdx === 0 && !resumedAtBookmark && !deepLinkBeat && "first-letter:font-serif first-letter:text-6xl first-letter:float-left first-letter:leading-[0.85] first-letter:pr-2 first-letter:pt-1",
                       )}
                     >
                       {para.map((b, bIdx) => {
@@ -938,50 +871,3 @@ function RevealedBeatPanel({ branch, storyId }: { branch: Branch; storyId: strin
 }
 
 
-function GateButton({
-  icon,
-  label,
-  meta,
-  primary,
-  disabled,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  meta: string;
-  primary?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className={cn(
-        "w-full text-left p-4 rounded-xl transition-all group",
-        disabled
-          ? "bg-foreground/[0.02] ring-1 ring-foreground/5 opacity-50 cursor-not-allowed"
-          : primary
-          ? "bg-foreground text-background hover:opacity-95"
-          : "bg-foreground/[0.03] ring-1 ring-foreground/10 hover:ring-foreground/30 hover:bg-foreground/[0.05]",
-      )}
-    >
-      <div className="flex items-center gap-3">
-        <span
-          className={cn(
-            "size-10 rounded-full flex items-center justify-center shrink-0",
-            primary && !disabled ? "bg-background/15" : "bg-foreground/[0.06]",
-          )}
-        >
-          {icon}
-        </span>
-        <div className="flex-1 min-w-0">
-          <div className={cn("text-[13px] lowercase font-medium", primary && !disabled ? "" : "text-foreground")}>{label}</div>
-          <div className={cn("text-[10px] lowercase mt-0.5", primary && !disabled ? "text-background/60" : "text-foreground/45")}>
-            {meta}
-          </div>
-        </div>
-      </div>
-    </button>
-  );
-}

@@ -3,12 +3,14 @@ import { useFsUi } from "./FsUiContext";
 import { NotificationsBell } from "./NotificationsBell";
 import { Leaderboard } from "./Leaderboard";
 import { useWallet } from "@/lib/use-wallet";
+import { useReaderState } from "@/lib/use-reader-state";
 import { FastForward, BookOpen, Search, Trophy } from "lucide-react";
 import { BackButton } from "./BackButton";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import type { Story } from "@/lib/mock-stories";
+
 
 
 export function TopBar({
@@ -28,6 +30,7 @@ export function TopBar({
 }) {
   const { openSignIn, user } = useFsUi();
   const { balance } = useWallet();
+  const { bookmark } = useReaderState(storyId);
   const [boardOpen, setBoardOpen] = useState(false);
 
   return (
@@ -43,12 +46,14 @@ export function TopBar({
             <Link
               to="/s/$storyId/read"
               params={{ storyId }}
+              search={{ beat: bookmark?.branchId }}
               className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
               aria-label="reader mode"
             >
               <BookOpen className="size-4" />
             </Link>
           )}
+
           <Link
             to="/search"
             className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
