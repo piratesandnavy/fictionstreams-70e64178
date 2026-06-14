@@ -16,6 +16,7 @@ import { Route as CreateRouteImport } from './routes/create'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as UHandleRouteImport } from './routes/u.$handle'
 import { Route as SStoryIdRouteImport } from './routes/s.$storyId'
+import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as ApiGenerateCoverRouteImport } from './routes/api/generate-cover'
 import { Route as SStoryIdIndexRouteImport } from './routes/s.$storyId.index'
 import { Route as SStoryIdReadRouteImport } from './routes/s.$storyId.read'
@@ -56,6 +57,11 @@ const SStoryIdRoute = SStoryIdRouteImport.update({
   path: '/s/$storyId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InviteTokenRoute = InviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiGenerateCoverRoute = ApiGenerateCoverRouteImport.update({
   id: '/api/generate-cover',
   path: '/api/generate-cover',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
   '/s/$storyId': typeof SStoryIdIndexRoute
@@ -111,6 +119,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
+  '/invite/$token': typeof InviteTokenRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/sitemap.xml'
     | '/api/generate-cover'
+    | '/invite/$token'
     | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/sitemap.xml'
     | '/api/generate-cover'
+    | '/invite/$token'
     | '/u/$handle'
     | '/s/$storyId/read'
     | '/s/$storyId'
@@ -151,6 +162,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/sitemap.xml'
     | '/api/generate-cover'
+    | '/invite/$token'
     | '/s/$storyId'
     | '/u/$handle'
     | '/s/$storyId/read'
@@ -165,6 +177,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiGenerateCoverRoute: typeof ApiGenerateCoverRoute
+  InviteTokenRoute: typeof InviteTokenRoute
   SStoryIdRoute: typeof SStoryIdRouteWithChildren
   UHandleRoute: typeof UHandleRoute
   ApiPublicCronSettleRoundsRoute: typeof ApiPublicCronSettleRoundsRoute
@@ -221,6 +234,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SStoryIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invite/$token': {
+      id: '/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof InviteTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/generate-cover': {
       id: '/api/generate-cover'
       path: '/api/generate-cover'
@@ -273,6 +293,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiGenerateCoverRoute: ApiGenerateCoverRoute,
+  InviteTokenRoute: InviteTokenRoute,
   SStoryIdRoute: SStoryIdRouteWithChildren,
   UHandleRoute: UHandleRoute,
   ApiPublicCronSettleRoundsRoute: ApiPublicCronSettleRoundsRoute,
