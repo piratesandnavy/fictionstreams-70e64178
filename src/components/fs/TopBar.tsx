@@ -20,6 +20,7 @@ export function TopBar({
   onAdvanceTime,
   readHref,
   story,
+  closeVote,
 }: {
   storyId: string;
   activeSeasonId: string;
@@ -27,6 +28,13 @@ export function TopBar({
   onAdvanceTime?: () => void;
   readHref?: boolean;
   story?: Story;
+  closeVote?: {
+    votes: number;
+    contributors: number;
+    voted: boolean;
+    pending: boolean;
+    onVote: () => void;
+  };
 }) {
   const { openSignIn, user } = useFsUi();
   const { balance } = useWallet();
