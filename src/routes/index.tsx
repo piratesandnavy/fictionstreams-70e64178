@@ -206,11 +206,10 @@ function Discovery() {
             ) : (
               <button
                 onClick={openSignIn}
-                className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"
+                className="h-7 px-3 rounded-full border border-foreground/15 text-[12px] text-foreground/75 hover:text-foreground hover:border-foreground/30 transition-colors"
                 aria-label="sign in"
-                title="sign in"
               >
-                <LogIn className="size-4" />
+                sign in
               </button>
             )}
           </div>
