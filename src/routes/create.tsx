@@ -745,3 +745,109 @@ function Field({
     </div>
   );
 }
+
+const TOP_GENRES: StoryTag[] = ["literary", "romance", "sci-fi"];
+
+function PitchStep({
+  title,
+  setTitle,
+  openingBeat,
+  setOpeningBeat,
+  beatLen,
+  tagline,
+  setTagline,
+  tags,
+  toggleTag,
+}: {
+  title: string;
+  setTitle: (v: string) => void;
+  openingBeat: string;
+  setOpeningBeat: (v: string) => void;
+  beatLen: number;
+  tagline: string;
+  setTagline: (v: string) => void;
+  tags: StoryTag[];
+  toggleTag: (t: StoryTag) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const visibleIds = new Set<StoryTag>([...TOP_GENRES, ...tags]);
+  const collapsedTags = ALL_TAGS.filter((t) => visibleIds.has(t.id));
+  const shownTags = expanded ? ALL_TAGS : collapsedTags;
+  const hiddenCount = ALL_TAGS.length - collapsedTags.length;
+
+  return (
+    <div className="space-y-9 animate-in fade-in slide-in-from-right-4 duration-300">
+      <Field label="title">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder="lowercase looks best. 3+ characters."
+          maxLength={60}
+          className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2"
+        />
+      </Field>
+
+      <Field label="the opening epoch">
+        <textarea
+          value={openingBeat}
+          onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
+          placeholder="280 characters. set the world. leave a door open for everyone else."
+          rows={5}
+          className="w-full bg-transparent outline-none font-serif lowercase text-[15px] leading-snug placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none"
+        />
+        <div
+          className={cn(
+            "text-[10px] tabular-nums text-right",
+            beatLen > 280 ? "text-rose-500" : beatLen > 240 ? "text-amber-500" : "text-foreground/35",
+          )}
+        >
+          {beatLen} / 280
+        </div>
+      </Field>
+
+      <Field label="tagline">
+        <textarea
+          value={tagline}
+          onChange={(e) => setTagline(e.target.value)}
+          placeholder="one sentence. the line that makes a reader click."
+          rows={2}
+          maxLength={140}
+          className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none leading-snug"
+        />
+        <div className="text-[10px] text-foreground/35 tabular-nums text-right">
+          {tagline.length}/140
+        </div>
+      </Field>
+
+      <Field label="genre · pick up to 3">
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {shownTags.map((t) => {
+            const on = tags.includes(t.id);
+            return (
+              <button
+                key={t.id}
+                onClick={() => toggleTag(t.id)}
+                className={cn(
+                  "whitespace-nowrap px-3 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                  on
+                    ? "bg-foreground text-background ring-foreground"
+                    : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
+                )}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+          {hiddenCount > 0 && (
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="whitespace-nowrap px-3 py-1 rounded-full text-[11px] lowercase ring-1 ring-foreground/10 text-foreground/55 hover:text-foreground hover:ring-foreground/30 transition-colors"
+            >
+              {expanded ? "– less" : `+ more`}
+            </button>
+          )}
+        </div>
+      </Field>
+    </div>
+  );
+}
