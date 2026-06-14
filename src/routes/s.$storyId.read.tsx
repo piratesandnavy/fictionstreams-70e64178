@@ -94,7 +94,6 @@ function ReaderRoute() {
   const navigate = useNavigate();
   const canonical = story.canonical ?? [];
   const isEnded = story.status === "ended";
-  const roundCountdown = useCountdown(story.closesAt);
   const {
     bookmark,
     setBookmark,
@@ -119,24 +118,25 @@ function ReaderRoute() {
 
   const [revealed, setRevealed] = useState<string | null>(deepLinkBeat ?? null);
   const [ready, setReady] = useState(false);
-  const [gateChoice, setGateChoice] = useState<GateChoice | null>(
-    deepLinkBeat ? "resume" : null,
-  );
   const [activeChapter, setActiveChapter] = useState(0);
   const [currentBeatIndex, setCurrentBeatIndex] = useState(0);
   const [bookmarkOffscreen, setBookmarkOffscreen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selection, setSelection] = useState<Selection | null>(null);
+  // Track whether the user is being auto-resumed at a bookmark (affects drop-cap + header CTA).
+  const [resumedAtBookmark, setResumedAtBookmark] = useState(false);
   const { prefs, update: updatePref } = useReaderPrefs();
   const paragraphRefs = useRef<(HTMLParagraphElement | null)[]>([]);
   const branchRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const dividerRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
+  const initialScrollDoneRef = useRef(false);
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 200);
     return () => clearTimeout(t);
   }, []);
+
 
   // If a deep-link beat is provided, set the bookmark to it and scroll once ready.
   useEffect(() => {
