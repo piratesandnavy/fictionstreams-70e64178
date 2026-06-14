@@ -72,7 +72,7 @@ export function PendingBranchesCarousel({
 
       <div
         ref={trackRef}
-        className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth -mx-6 px-6 gap-3 no-scrollbar"
+        className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-4 no-scrollbar"
       >
         {proposals.map((p, i) => {
           const t = talliesByBranch.get(p.id);
@@ -90,9 +90,7 @@ export function PendingBranchesCarousel({
               role="group"
               aria-roledescription="slide"
               aria-label={`branch ${i + 1} of ${proposals.length}`}
-              className={`snap-center shrink-0 ${
-                proposals.length > 1 ? "w-[88%]" : "w-full"
-              }`}
+              className="snap-center shrink-0 basis-full w-full"
             >
               <PendingProposal
                 proposal={p}
