@@ -432,8 +432,6 @@ function ReaderRoute() {
           />
         </div>
 
-
-        )}
       </header>
 
 
