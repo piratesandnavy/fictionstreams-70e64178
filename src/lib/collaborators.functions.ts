@@ -324,12 +324,15 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
       .select("handle")
       .eq("id", userId)
       .maybeSingle();
-    await supabaseAdmin.from("notifications").insert({
-      user_id: inv.invited_by,
+    const { emitNotification } = await import("@/lib/notifications.server");
+    await emitNotification({
+      userId: inv.invited_by,
       kind: "collab_accepted",
       title: `${accepterProfile?.handle ?? "@someone"} accepted your co-author invite`,
-      body: null,
-      payload: { story_id: inv.story_id, actor: accepterProfile?.handle ?? null },
+      deeplink: `/s/${inv.story_id}`,
+      storyId: inv.story_id,
+      actor: accepterProfile?.handle ?? undefined,
+      priority: "normal",
     });
 
     return { ok: true, storyId: inv.story_id };
