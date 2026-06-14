@@ -59,11 +59,20 @@ const FILTERS = [
 const TAGS: { id: StoryTag | "any"; label: string }[] = [
   { id: "any", label: "any genre" },
   { id: "noir", label: "noir" },
+  { id: "mystery", label: "mystery" },
+  { id: "thriller", label: "thriller" },
   { id: "horror", label: "horror" },
   { id: "sci-fi", label: "sci-fi" },
-  { id: "literary", label: "literary" },
-  { id: "mystery", label: "mystery" },
+  { id: "fantasy", label: "fantasy" },
   { id: "romance", label: "romance" },
+  { id: "comedy", label: "comedy" },
+  { id: "drama", label: "drama" },
+  { id: "literary", label: "literary" },
+  { id: "historical", label: "historical" },
+  { id: "adventure", label: "adventure" },
+  { id: "young-adult", label: "young-adult" },
+  { id: "memoir", label: "memoir" },
+  { id: "poetry", label: "poetry" },
 ];
 
 type FilterId = (typeof FILTERS)[number]["id"];
