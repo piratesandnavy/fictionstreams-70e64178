@@ -159,7 +159,7 @@ function CreateStoryRoute() {
         return;
       }
       if (coInvites.some((i) => i.kind === "handle" && i.value === value)) return;
-      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "handle", value, role: coRole }].slice(0, 10));
+      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "handle" as const, value, role: coRole }].slice(0, 10));
     } else {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
         toast.error("that doesn't look like an email.");
