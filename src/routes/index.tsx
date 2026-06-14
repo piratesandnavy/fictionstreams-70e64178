@@ -311,13 +311,10 @@ function Discovery() {
                 <br />
                 <span className="text-foreground/85">Earn by Voting.</span>
               </h2>
-              <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide flex flex-col items-start leading-tight">
+              <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide inline-flex items-center gap-2 flex-wrap">
                 collaborative
-                <span className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-accent animate-pulse inline-block" aria-hidden />
-                  live
-                </span>
-                micro-fiction.
+                <span className="size-2 rounded-full bg-accent animate-pulse inline-block" aria-hidden />
+                live micro-fiction.
               </p>
               <p className="text-[13px] text-foreground/45 mt-1.5 lowercase">
                 stories written by everyone, 280 characters at a time.
