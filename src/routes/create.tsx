@@ -432,15 +432,12 @@ function CreateStoryRoute() {
             {coverPreview?.isFinal && !coverGenerating ? (
               <div className="grid grid-cols-2 gap-2 w-full max-w-[280px]">
                 <button
-                  onClick={() => toast.info("regenerate is a pro feature — coming soon.")}
+                  onClick={generateCover}
                   disabled={coverSaving}
-                  className="relative p-2.5 rounded-xl bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/55 text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
+                  className="p-2.5 rounded-xl bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/70 text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
                 >
-                  <Lock className="size-3" />
+                  <RefreshCw className="size-3.5" />
                   regenerate
-                  <span className="absolute -top-1.5 -right-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-foreground text-background font-medium">
-                    pro
-                  </span>
                 </button>
                 <button
                   onClick={useThisCover}
