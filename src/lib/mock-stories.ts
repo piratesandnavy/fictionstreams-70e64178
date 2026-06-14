@@ -8,7 +8,22 @@ import beforeStaticCover from "@/assets/covers/before-static.jpg.asset.json";
 
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
 
-export type StoryTag = "noir" | "horror" | "sci-fi" | "literary" | "mystery" | "romance" | "comedy";
+export type StoryTag =
+  | "noir"
+  | "mystery"
+  | "thriller"
+  | "horror"
+  | "sci-fi"
+  | "fantasy"
+  | "romance"
+  | "comedy"
+  | "drama"
+  | "literary"
+  | "historical"
+  | "adventure"
+  | "young-adult"
+  | "memoir"
+  | "poetry";
 
 export type Story = {
   id: string;
