@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { Sparkles, Loader2, Check, Lock, RefreshCw } from "lucide-react";
+import { Sparkles, Loader2, Check, RefreshCw } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -76,6 +76,7 @@ function CreateStoryRoute() {
   const [coverGenerating, setCoverGenerating] = useState(false);
   const [coverError, setCoverError] = useState<string | null>(null);
   const [coverSaving, setCoverSaving] = useState(false);
+  const [coverPrompt, setCoverPrompt] = useState("");
   const triggeredRef = useRef(false);
 
   const cadence = CADENCE.find((c) => c.id === cadenceId)!;
@@ -97,7 +98,7 @@ function CreateStoryRoute() {
     try {
       await streamImage(
         "/api/generate-cover",
-        { title, tagline, openingBeat, description: "" },
+        { title, tagline, openingBeat, description: coverPrompt.trim() },
         (frame) => setCoverPreview(frame),
       );
     } catch (e) {
@@ -286,9 +287,9 @@ function CreateStoryRoute() {
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
       <main className="max-w-[520px] mx-auto px-6 pt-4 pb-40">
         {/* mini map — mobile only */}
-        <div className="flex items-center gap-2 mb-8 lg:hidden">
+        <div className="grid grid-cols-3 gap-2 mb-8 lg:hidden items-start">
           {STEPS.map((label, i) => (
-            <div key={label} className="flex-1">
+            <div key={label}>
               <div
                 className={cn(
                   "h-0.5 rounded-full transition-colors",
@@ -297,7 +298,7 @@ function CreateStoryRoute() {
               />
               <div
                 className={cn(
-                  "text-[9px] tracking-widest uppercase mt-1.5",
+                  "text-[9px] tracking-widest uppercase mt-1.5 leading-tight",
                   i === step ? "text-foreground" : "text-foreground/35",
                 )}
               >
@@ -377,7 +378,20 @@ function CreateStoryRoute() {
         )}
 
         {step === 1 && (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300 flex flex-col items-center pt-4">
+          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300 flex flex-col items-center pt-2">
+            <div className="w-full max-w-[340px] space-y-1.5">
+              <label className="text-[10px] tracking-widest uppercase text-foreground/45">
+                art direction · optional
+              </label>
+              <textarea
+                value={coverPrompt}
+                onChange={(e) => setCoverPrompt(e.target.value.slice(0, 200))}
+                placeholder="e.g. rainy neon alley, lone swordsman, moody"
+                rows={2}
+                disabled={coverGenerating}
+                className="w-full bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-1.5 resize-none disabled:opacity-50"
+              />
+            </div>
             <div
               className={cn(
                 "relative w-full max-w-[280px] aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-br ring-1 ring-foreground/10",
@@ -418,15 +432,12 @@ function CreateStoryRoute() {
             {coverPreview?.isFinal && !coverGenerating ? (
               <div className="grid grid-cols-2 gap-2 w-full max-w-[280px]">
                 <button
-                  onClick={() => toast.info("regenerate is a pro feature — coming soon.")}
+                  onClick={generateCover}
                   disabled={coverSaving}
-                  className="relative p-2.5 rounded-xl bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/55 text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
+                  className="p-2.5 rounded-xl bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/70 text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors disabled:opacity-40"
                 >
-                  <Lock className="size-3" />
+                  <RefreshCw className="size-3.5" />
                   regenerate
-                  <span className="absolute -top-1.5 -right-1.5 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-foreground text-background font-medium">
-                    pro
-                  </span>
                 </button>
                 <button
                   onClick={useThisCover}
@@ -539,18 +550,7 @@ function CreateStoryRoute() {
               create a cover image
             </button>
           ) : step === 1 ? (
-            <button
-              onClick={() => coverUrl && setStep(2)}
-              disabled={!coverUrl}
-              className={cn(
-                "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all",
-                coverUrl
-                  ? "bg-foreground text-background hover:opacity-90"
-                  : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
-              )}
-            >
-              next →
-            </button>
+            <span />
           ) : (
             <button
               onClick={launch}
