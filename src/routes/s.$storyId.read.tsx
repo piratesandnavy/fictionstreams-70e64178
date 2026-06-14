@@ -535,6 +535,35 @@ function ReaderRoute() {
               )}
               style={{ fontSize: `${sizePx}px` }}
             >
+              {/* ====== INLINE STORY HEADER ====== */}
+              <header className="not-prose space-y-4 pb-6 mb-4 border-b border-foreground/5 font-sans">
+                {story.cover && (
+                  <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden ring-1 ring-foreground/5 bg-foreground/[0.02]">
+                    <img src={story.cover} alt="" className="size-full object-cover" />
+                  </div>
+                )}
+                <div className="space-y-1.5">
+                  <h1 className="font-serif text-3xl lowercase leading-tight text-foreground">{story.title}</h1>
+                  {story.tagline && (
+                    <p className="text-[13px] text-foreground/60 lowercase">{story.tagline}</p>
+                  )}
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-[10px] text-foreground/45 lowercase tabular-nums">
+                    by {story.author} · {canonical.length} beat{canonical.length !== 1 ? "s" : ""} · ~{Math.max(1, Math.round(canonical.length * 0.4))} min
+                  </p>
+                  {resumedAtBookmark && (
+                    <button
+                      onClick={startFromTop}
+                      className="text-[11px] text-foreground/45 hover:text-foreground lowercase transition-colors"
+                    >
+                      read from start ↑
+                    </button>
+                  )}
+                </div>
+              </header>
+
+
               {paragraphs.map((para, pIdx) => {
                 return (
                   <Fragment key={pIdx}>
