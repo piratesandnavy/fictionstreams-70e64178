@@ -96,6 +96,7 @@ function CreateStoryRoute() {
   const [coverError, setCoverError] = useState<string | null>(null);
   const [coverSaving, setCoverSaving] = useState(false);
   const [coverPrompt, setCoverPrompt] = useState("");
+  const [coverStyle, setCoverStyle] = useState<string | null>(null);
 
   const cadence = CADENCE.find((c) => c.id === cadenceId)!;
   const beatLen = openingBeat.length;
@@ -116,7 +117,7 @@ function CreateStoryRoute() {
     try {
       await streamImage(
         "/api/generate-cover",
-        { title, tagline, openingBeat, description: coverPrompt.trim(), tags },
+        { title, tagline, openingBeat, description: coverPrompt.trim(), tags, style: coverStyle ?? undefined },
         (frame) => setCoverPreview(frame),
       );
     } catch (e) {
