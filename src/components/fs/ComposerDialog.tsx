@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Eye, Pencil } from "lucide-react";
 import { renderInline as renderMd } from "@/lib/inline-md";
+import { DictateButton } from "@/components/fs/DictateButton";
 
 const STAKES = [5, 10, 25, 50, 100, 200];
 const SOFT_TARGET = 240;
@@ -154,6 +155,14 @@ export function ComposerDialog({
               <span className={cn("absolute bottom-2 right-3 text-[10px] font-mono tabular-nums", counterClass)}>
                 {count}/{MAX}
               </span>
+              {!preview && (
+                <DictateButton
+                  className="absolute top-2 right-2"
+                  onAppend={(t) =>
+                    setText((prev) => (prev ? `${prev} ${t}` : t).slice(0, MAX))
+                  }
+                />
+              )}
             </div>
 
             {/* soft target meter */}
