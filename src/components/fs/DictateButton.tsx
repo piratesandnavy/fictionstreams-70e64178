@@ -12,11 +12,13 @@ import { useDictation } from "@/hooks/use-dictation";
 export function DictateButton({
   onAppend,
   className,
+  inactiveClassName,
   size = "sm",
   title = "dictate",
 }: {
   onAppend: (text: string) => void;
   className?: string;
+  inactiveClassName?: string;
   size?: "xs" | "sm";
   title?: string;
 }) {
@@ -39,7 +41,7 @@ export function DictateButton({
         dim,
         listening
           ? "bg-red-600 text-white animate-pulse"
-          : "text-foreground/55 hover:text-foreground bg-transparent",
+          : cn("bg-transparent", inactiveClassName ?? "text-foreground/55 hover:text-foreground"),
         className,
       )}
     >
