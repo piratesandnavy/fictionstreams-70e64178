@@ -11,6 +11,7 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
 import { useBookmark } from "@/lib/use-bookmark";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
+import { SoftDissolve } from "@/components/fs/SoftDissolve";
 
 
 
@@ -102,10 +103,11 @@ function Discovery() {
   }, [filter, tag, following, stories]);
 
   // rails
+  // "vote now" — only stories with an open round AND at least one pending option to vote on.
   const closingSoon = useMemo(
     () =>
       [...(stories ?? [])]
-        .filter((s) => s.closesAt && s.status !== "ended")
+        .filter((s) => s.closesAt && s.status !== "ended" && (s.proposals?.length ?? 0) > 0)
         .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime())
         .slice(0, 4),
     [stories],
@@ -168,7 +170,7 @@ function Discovery() {
   const showRails = mounted && filter === "all" && tag === "any";
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
+    <SoftDissolve className="min-h-screen bg-background text-foreground selection:bg-accent/20">
       <h1 className="sr-only">fictionstreams — collaborative micro-fiction</h1>
       <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-sm">
         <div className="max-w-[480px] mx-auto px-6 py-4 flex items-center justify-between">
@@ -325,12 +327,14 @@ function Discovery() {
             {/* rails (mobile/tablet only; desktop surfaces these in the right rail) */}
             {showRails && (
               <div className="space-y-7 mb-8 lg:hidden">
-                <Rail
-                  icon={<span className="size-2 rounded-full bg-accent animate-pulse inline-block" aria-hidden />}
-                  label="vote now"
-                  stories={closingSoon}
-                  voteTarget
-                />
+                {closingSoon.length > 0 && (
+                  <Rail
+                    icon={<span className="size-2 rounded-full bg-accent animate-pulse inline-block" aria-hidden />}
+                    label="vote now"
+                    stories={closingSoon}
+                    voteTarget
+                  />
+                )}
                 <Rail
                   icon={<Flame className="size-3" />}
                   label="trending"
@@ -408,7 +412,7 @@ function Discovery() {
           </main>
         }
       />
-    </div>
+    </SoftDissolve>
   );
 }
 

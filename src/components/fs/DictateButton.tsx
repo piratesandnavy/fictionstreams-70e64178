@@ -5,6 +5,9 @@ import { useDictation } from "@/hooks/use-dictation";
 /**
  * Small mic button. Appends recognized speech to the field by calling
  * `onAppend(text)`. Hidden on browsers without Web Speech support.
+ *
+ * Idle: bare ghost icon (no ring, no border).
+ * Listening: solid red background, white icon, soft pulse.
  */
 export function DictateButton({
   onAppend,
@@ -32,11 +35,11 @@ export function DictateButton({
       aria-label={listening ? "stop dictation" : "start dictation"}
       title={title}
       className={cn(
-        "inline-flex items-center justify-center rounded-full ring-1 transition-colors",
+        "inline-flex items-center justify-center rounded-full transition-colors focus:outline-none",
         dim,
         listening
-          ? "bg-accent/15 ring-accent/50 text-accent animate-pulse"
-          : "ring-foreground/15 text-foreground/55 hover:text-foreground hover:ring-foreground/35 bg-background/40",
+          ? "bg-red-600 text-white animate-pulse"
+          : "text-foreground/55 hover:text-foreground bg-transparent",
         className,
       )}
     >

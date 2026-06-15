@@ -54,6 +54,17 @@ const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
   { id: "weekly", label: "weekly · 7d", hours: 168, desc: "long arcs. seasonal cadence." },
 ];
 
+const STYLE_PILLS: { id: string; label: string }[] = [
+  { id: "manga", label: "manga" },
+  { id: "marvel", label: "marvel" },
+  { id: "anime", label: "anime" },
+  { id: "noir", label: "noir" },
+  { id: "watercolor", label: "watercolor" },
+  { id: "photoreal", label: "photoreal" },
+  { id: "pixel", label: "pixel" },
+  { id: "storybook", label: "storybook" },
+];
+
 function CreateStoryRoute() {
   const navigate = useNavigate();
   const { user, openSignIn, addNotification } = useFsUi();
@@ -96,6 +107,7 @@ function CreateStoryRoute() {
   const [coverError, setCoverError] = useState<string | null>(null);
   const [coverSaving, setCoverSaving] = useState(false);
   const [coverPrompt, setCoverPrompt] = useState("");
+  const [coverStyle, setCoverStyle] = useState<string | null>(null);
 
   const cadence = CADENCE.find((c) => c.id === cadenceId)!;
   const beatLen = openingBeat.length;
@@ -116,7 +128,7 @@ function CreateStoryRoute() {
     try {
       await streamImage(
         "/api/generate-cover",
-        { title, tagline, openingBeat, description: coverPrompt.trim(), tags },
+        { title, tagline, openingBeat, description: coverPrompt.trim(), tags, style: coverStyle ?? undefined },
         (frame) => setCoverPreview(frame),
       );
     } catch (e) {
@@ -342,9 +354,10 @@ function CreateStoryRoute() {
       </header>
 
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
-      <main className="max-w-[520px] mx-auto px-6 pt-4 pb-40">
+      <main className="max-w-[520px] mx-auto px-6 pt-2 pb-28">
         {/* mini map — mobile only */}
-        <div className="grid grid-cols-3 gap-2 mb-8 lg:hidden items-start">
+        <div className="grid grid-cols-3 gap-2 mb-5 lg:hidden items-start">
+
           {STEPS.map((label, i) => (
             <div key={label}>
               <div
@@ -380,23 +393,52 @@ function CreateStoryRoute() {
         )}
 
         {step === 1 && (
-          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300 flex flex-col items-center pt-2">
-            <div className="w-full max-w-[340px] space-y-1.5">
-              <label className="text-[10px] tracking-widest uppercase text-foreground/45">
-                art direction · optional
-              </label>
-              <textarea
-                value={coverPrompt}
-                onChange={(e) => setCoverPrompt(e.target.value.slice(0, 200))}
-                placeholder="e.g. rainy neon alley, lone swordsman, moody"
-                rows={2}
-                disabled={coverGenerating}
-                className="w-full bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-1.5 resize-none disabled:opacity-50"
-              />
-              <p className="text-[10px] text-foreground/40 lowercase">
-                we'll draw from your title, tagline, opening epoch and genre
-                {tags.length ? ` (${tags.join(", ")})` : ""}.
-              </p>
+          <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 flex flex-col items-center pt-1">
+            <div className="w-full max-w-[360px] space-y-3">
+              <div className="space-y-1.5">
+                <label className="text-[10px] tracking-widest uppercase text-foreground/45">
+                  style
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {STYLE_PILLS.map((s) => {
+                    const on = coverStyle === s.id;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setCoverStyle(on ? null : s.id)}
+                        disabled={coverGenerating}
+                        className={cn(
+                          "px-3 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors disabled:opacity-50",
+                          on
+                            ? "bg-foreground text-background ring-foreground"
+                            : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
+                        )}
+                      >
+                        {s.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-[10px] tracking-widest uppercase text-foreground/45">
+                  art direction · optional
+                </label>
+                <textarea
+                  value={coverPrompt}
+                  onChange={(e) => setCoverPrompt(e.target.value.slice(0, 200))}
+                  placeholder="e.g. rainy neon alley, lone swordsman, moody"
+                  rows={2}
+                  disabled={coverGenerating}
+                  className="w-full bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-1.5 resize-none disabled:opacity-50"
+                />
+                <p className="text-[10px] text-foreground/40 lowercase">
+                  the title will be drawn into the artwork
+                  {tags.length ? ` · genre: ${tags.join(", ")}` : ""}.
+                </p>
+              </div>
             </div>
 
             {!coverPreview && !coverGenerating && !coverError && (
@@ -410,36 +452,37 @@ function CreateStoryRoute() {
             )}
 
             {(coverPreview || coverGenerating) && (
-              <div
-                className={cn(
-                  "relative w-full max-w-[280px] aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-br ring-1 ring-foreground/10",
-                  DEFAULT_GRADIENT,
-                )}
-              >
-                {coverPreview && (
-                  <img
-                    src={coverPreview.dataUrl}
-                    alt="cover preview"
-                    className={cn(
-                      "absolute inset-0 size-full object-cover transition-[filter] duration-500",
-                      coverPreview.isFinal ? "blur-0" : "blur-2xl scale-105",
-                    )}
-                  />
-                )}
-                {coverGenerating && (
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/80 backdrop-blur-sm text-[11px] text-foreground/70 lowercase">
-                      <Loader2 className="size-3 animate-spin" />
-                      drawing your cover…
+              <div className="w-full max-w-[260px] flex flex-col items-center gap-2">
+                <div
+                  className={cn(
+                    "relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-br ring-1 ring-foreground/10",
+                    DEFAULT_GRADIENT,
+                  )}
+                >
+                  {coverPreview && (
+                    <img
+                      src={coverPreview.dataUrl}
+                      alt="cover preview"
+                      className={cn(
+                        "absolute inset-0 size-full object-cover transition-[filter] duration-500",
+                        coverPreview.isFinal ? "blur-0" : "blur-2xl scale-105",
+                      )}
+                    />
+                  )}
+                  {coverGenerating && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-background/80 backdrop-blur-sm text-[11px] text-foreground/70 lowercase">
+                        <Loader2 className="size-3 animate-spin" />
+                        drawing your cover…
+                      </div>
                     </div>
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-transparent to-transparent pointer-events-none" />
-                <div className="absolute bottom-3 left-3 right-3 pointer-events-none">
-                  <div className="font-serif text-lg lowercase text-background drop-shadow line-clamp-2 leading-tight">
-                    {title.trim().toLowerCase() || "untitled"}
-                  </div>
+                  )}
                 </div>
+                {tagline.trim() && (
+                  <p className="text-[11px] text-foreground/55 lowercase italic text-center leading-snug px-2">
+                    {tagline.trim().toLowerCase()}
+                  </p>
+                )}
               </div>
             )}
 
@@ -463,6 +506,11 @@ function CreateStoryRoute() {
                   alt="saved cover"
                   className="w-full max-w-[200px] aspect-[3/4] object-cover rounded-xl ring-1 ring-foreground/10"
                 />
+                {tagline.trim() && (
+                  <p className="text-[11px] text-foreground/55 lowercase italic text-center leading-snug px-2 max-w-[220px]">
+                    {tagline.trim().toLowerCase()}
+                  </p>
+                )}
                 <button
                   onClick={() => {
                     setCoverUrl(null);
@@ -778,7 +826,7 @@ function PitchStep({
   const hiddenCount = ALL_TAGS.length - collapsedTags.length;
 
   return (
-    <div className="space-y-9 animate-in fade-in slide-in-from-right-4 duration-300">
+    <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
       <Field label="title">
         <input
           value={title}
@@ -795,7 +843,7 @@ function PitchStep({
             value={openingBeat}
             onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
             placeholder="280 characters. set the world. leave a door open for everyone else."
-            rows={5}
+            rows={3}
             className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none"
           />
           <DictateButton

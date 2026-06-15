@@ -5,6 +5,7 @@ import { contributors } from "@/lib/mock-story";
 import { Search as SearchIcon } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
+import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { cn } from "@/lib/utils";
 
 
@@ -115,7 +116,7 @@ function SearchRoute() {
   ) : null;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <SoftDissolve className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm border-b border-foreground/5">
         <div className="max-w-[480px] mx-auto px-6 py-3 flex items-center gap-3 lg:max-w-[1280px]">
           <BackButton fallback={{ to: "/" }} label="back to discovery" />
@@ -241,7 +242,7 @@ function SearchRoute() {
           </main>
         }
       />
-    </div>
+    </SoftDissolve>
   );
 }
 
