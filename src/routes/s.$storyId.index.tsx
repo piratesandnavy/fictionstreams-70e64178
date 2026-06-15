@@ -22,6 +22,7 @@ import { getStoryFn, archiveStoryFn } from "@/lib/stories.functions";
 import { proposeBranchFn, markCanonFn, getProposalTalliesFn, getCloseVoteTallyFn, castCloseVoteFn } from "@/lib/story.functions";
 import type { Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
+import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { toast } from "sonner";
 
 const storyQuery = (id: string) =>
@@ -298,7 +299,7 @@ function StoryRoute() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
+    <SoftDissolve className="min-h-screen bg-background text-foreground selection:bg-accent/20">
       <TopBar
         storyId={story.id}
         activeSeasonId={activeSeasonId}
@@ -544,6 +545,6 @@ function StoryRoute() {
         currentCover={story.cover}
         archived={!!story.archived}
       />
-    </div>
+    </SoftDissolve>
   );
 }
