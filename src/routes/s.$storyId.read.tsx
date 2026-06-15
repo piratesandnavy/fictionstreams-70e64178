@@ -401,7 +401,7 @@ function ReaderRoute() {
 
 
   return (
-    <div
+    <SoftDissolve
       className="min-h-screen bg-background text-foreground"
       data-reader-reduce-motion={prefs.reduceMotion ? "true" : "false"}
     >
@@ -671,7 +671,7 @@ function ReaderRoute() {
           setSelection(null);
         }}
       />
-    </div>
+    </SoftDissolve>
   );
 }
 
