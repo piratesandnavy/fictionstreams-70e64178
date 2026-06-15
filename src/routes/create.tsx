@@ -837,31 +837,34 @@ function PitchStep({
         />
       </Field>
 
-      <Field label="the opening epoch">
-        <div className="relative">
-          <textarea
-            value={openingBeat}
-            onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
-            placeholder="280 characters. set the world. leave a door open for everyone else."
-            rows={3}
-            className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none"
-          />
-          <DictateButton
-            className="absolute bottom-2 right-0"
-            onAppend={(t) =>
-              setOpeningBeat(((openingBeat ? `${openingBeat} ${t}` : t)).slice(0, 280))
-            }
-          />
-        </div>
-        <div
-          className={cn(
-            "text-[10px] tabular-nums text-right",
-            beatLen > 280 ? "text-rose-500" : beatLen > 240 ? "text-amber-500" : "text-foreground/35",
-          )}
-        >
-          {beatLen} / 280
-        </div>
-      </Field>
+      <div className="pt-3">
+        <Field label="the opening epoch">
+          <div className="relative group">
+            <textarea
+              value={openingBeat}
+              onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
+              placeholder="280 characters. set the world. leave a door open for everyone else."
+              rows={1}
+              className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none"
+            />
+            <DictateButton
+              inactiveClassName="text-foreground/25 group-focus-within:text-foreground/55"
+              className="absolute bottom-2 right-0"
+              onAppend={(t) =>
+                setOpeningBeat(((openingBeat ? `${openingBeat} ${t}` : t)).slice(0, 280))
+              }
+            />
+          </div>
+          <div
+            className={cn(
+              "text-[10px] tabular-nums text-right",
+              beatLen > 280 ? "text-rose-500" : beatLen > 240 ? "text-amber-500" : "text-foreground/35",
+            )}
+          >
+            {beatLen} / 280
+          </div>
+        </Field>
+      </div>
 
       <Field label="tagline">
         <div className="relative">
