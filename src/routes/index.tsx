@@ -11,6 +11,7 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
 import { useBookmark } from "@/lib/use-bookmark";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
+import { SoftDissolve } from "@/components/fs/SoftDissolve";
 
 
 
@@ -169,7 +170,7 @@ function Discovery() {
   const showRails = mounted && filter === "all" && tag === "any";
 
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
+    <SoftDissolve className="min-h-screen bg-background text-foreground selection:bg-accent/20">
       <h1 className="sr-only">fictionstreams — collaborative micro-fiction</h1>
       <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-sm">
         <div className="max-w-[480px] mx-auto px-6 py-4 flex items-center justify-between">
