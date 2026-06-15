@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PendingProposal } from "@/components/fs/PendingProposal";
+import { cn } from "@/lib/utils";
 import type { Proposal } from "@/lib/mock-story";
 
 type Tally = { totalStake: number; stakerCount: number };
