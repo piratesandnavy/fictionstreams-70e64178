@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { PendingProposal } from "@/components/fs/PendingProposal";
+import { cn } from "@/lib/utils";
 import type { Proposal } from "@/lib/mock-story";
 
 type Tally = { totalStake: number; stakerCount: number };
@@ -24,6 +25,7 @@ export function PendingBranchesCarousel({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [active, setActive] = useState(0);
+  const [stacked, setStacked] = useState(false);
 
   useEffect(() => {
     const track = trackRef.current;
@@ -54,7 +56,7 @@ export function PendingBranchesCarousel({
 
   return (
     <div role="region" aria-roledescription="carousel" aria-label="pending branches">
-      {proposals.length > 1 && (
+      {proposals.length > 1 && !stacked && (
         <div className="flex items-center justify-center gap-1.5 pb-3">
           {proposals.map((p, i) => (
             <button
@@ -72,7 +74,11 @@ export function PendingBranchesCarousel({
 
       <div
         ref={trackRef}
-        className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-4 no-scrollbar"
+        className={cn(
+          stacked
+            ? "flex flex-col gap-4"
+            : "flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-4 no-scrollbar",
+        )}
       >
         {proposals.map((p, i) => {
           const t = talliesByBranch.get(p.id);
@@ -90,7 +96,9 @@ export function PendingBranchesCarousel({
               role="group"
               aria-roledescription="slide"
               aria-label={`branch ${i + 1} of ${proposals.length}`}
-              className="snap-center shrink-0 basis-full w-full"
+              className={cn(
+                stacked ? "w-full" : "snap-center shrink-0 basis-full w-full",
+              )}
             >
               <PendingProposal
                 proposal={p}
@@ -105,6 +113,20 @@ export function PendingBranchesCarousel({
           );
         })}
       </div>
+
+      {proposals.length > 1 && (
+        <div className="flex justify-center pt-4">
+          <button
+            type="button"
+            onClick={() => setStacked((s) => !s)}
+            className="text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline transition-colors"
+          >
+            {stacked
+              ? "show as carousel"
+              : `show all ${proposals.length} branches`}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
