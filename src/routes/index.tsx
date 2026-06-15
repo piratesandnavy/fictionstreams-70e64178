@@ -412,7 +412,7 @@ function Discovery() {
           </main>
         }
       />
-    </div>
+    </SoftDissolve>
   );
 }
 
