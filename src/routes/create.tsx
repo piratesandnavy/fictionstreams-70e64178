@@ -793,7 +793,7 @@ function PitchStep({
           onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
           placeholder="280 characters. set the world. leave a door open for everyone else."
           rows={5}
-          className="w-full bg-transparent outline-none font-serif lowercase text-[15px] leading-snug placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none"
+          className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none"
         />
         <div
           className={cn(
