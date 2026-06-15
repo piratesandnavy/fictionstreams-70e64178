@@ -552,6 +552,6 @@ function ProfileRoute() {
           />
         );
       })()}
-    </div>
+    </SoftDissolve>
   );
 }
