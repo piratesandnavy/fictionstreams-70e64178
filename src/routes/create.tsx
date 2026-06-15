@@ -15,6 +15,8 @@ import { streamImage } from "@/lib/streamImage";
 import { uploadGeneratedCover } from "@/lib/cover.functions";
 import { optimizeForUpload } from "@/lib/cover-image";
 import { toast } from "sonner";
+import { DictateButton } from "@/components/fs/DictateButton";
+import { SoftDissolve } from "@/components/fs/SoftDissolve";
 
 export const Route = createFileRoute("/create")({
   head: () => ({
