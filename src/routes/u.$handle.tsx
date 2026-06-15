@@ -512,12 +512,20 @@ function ProfileRoute() {
               edit bio
             </SheetTitle>
           </SheetHeader>
-          <textarea
-            value={bio}
-            onChange={(e) => setBio(e.target.value.slice(0, 140))}
-            rows={3}
-            className="w-full mt-4 bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 text-sm font-serif resize-none focus:outline-none focus:ring-foreground/30"
-          />
+          <div className="relative mt-4">
+            <textarea
+              value={bio}
+              onChange={(e) => setBio(e.target.value.slice(0, 140))}
+              rows={3}
+              className="w-full bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 pr-10 text-sm font-serif resize-none focus:outline-none focus:ring-foreground/30"
+            />
+            <DictateButton
+              className="absolute bottom-2 right-2"
+              onAppend={(t) =>
+                setBio((prev) => (prev ? `${prev} ${t}` : t).slice(0, 140))
+              }
+            />
+          </div>
           <div className="flex justify-end gap-2 mt-3">
             <button
               onClick={() => setEditOpen(false)}
