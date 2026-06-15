@@ -801,7 +801,7 @@ function PitchStep({
           <DictateButton
             className="absolute bottom-2 right-0"
             onAppend={(t) =>
-              setOpeningBeat((prev) => (prev ? `${prev} ${t}` : t).slice(0, 280))
+              setOpeningBeat(((openingBeat ? `${openingBeat} ${t}` : t)).slice(0, 280))
             }
           />
         </div>
@@ -828,7 +828,7 @@ function PitchStep({
           <DictateButton
             className="absolute bottom-2 right-0"
             onAppend={(t) =>
-              setTagline((prev) => (prev ? `${prev} ${t}` : t).slice(0, 140))
+              setTagline(((tagline ? `${tagline} ${t}` : t)).slice(0, 140))
             }
           />
         </div>
