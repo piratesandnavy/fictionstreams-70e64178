@@ -54,6 +54,17 @@ const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
   { id: "weekly", label: "weekly · 7d", hours: 168, desc: "long arcs. seasonal cadence." },
 ];
 
+const STYLE_PILLS: { id: string; label: string }[] = [
+  { id: "manga", label: "manga" },
+  { id: "marvel", label: "marvel" },
+  { id: "anime", label: "anime" },
+  { id: "noir", label: "noir" },
+  { id: "watercolor", label: "watercolor" },
+  { id: "photoreal", label: "photoreal" },
+  { id: "pixel", label: "pixel" },
+  { id: "storybook", label: "storybook" },
+];
+
 function CreateStoryRoute() {
   const navigate = useNavigate();
   const { user, openSignIn, addNotification } = useFsUi();
