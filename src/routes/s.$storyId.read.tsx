@@ -645,9 +645,8 @@ function ReaderRoute() {
             </article>
           )}
         </main>
-        }
-        />
       )}
+
 
 
       {/* ====== Floating "jump back to bookmark" ====== */}
