@@ -15,6 +15,8 @@ import { streamImage } from "@/lib/streamImage";
 import { uploadGeneratedCover } from "@/lib/cover.functions";
 import { optimizeForUpload } from "@/lib/cover-image";
 import { toast } from "sonner";
+import { DictateButton } from "@/components/fs/DictateButton";
+import { SoftDissolve } from "@/components/fs/SoftDissolve";
 
 export const Route = createFileRoute("/create")({
   head: () => ({
@@ -322,7 +324,7 @@ function CreateStoryRoute() {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <SoftDissolve className="min-h-screen bg-background text-foreground">
       {firstPublishStoryId && (
         <PublishCelebrationOverlay
           newStoryId={firstPublishStoryId}
@@ -722,7 +724,7 @@ function CreateStoryRoute() {
           )}
         </div>
       </div>
-    </div>
+    </SoftDissolve>
   );
 }
 
@@ -788,13 +790,21 @@ function PitchStep({
       </Field>
 
       <Field label="the opening epoch">
-        <textarea
-          value={openingBeat}
-          onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
-          placeholder="280 characters. set the world. leave a door open for everyone else."
-          rows={5}
-          className="w-full bg-transparent outline-none font-serif lowercase text-[15px] leading-snug placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none"
-        />
+        <div className="relative">
+          <textarea
+            value={openingBeat}
+            onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
+            placeholder="280 characters. set the world. leave a door open for everyone else."
+            rows={5}
+            className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none"
+          />
+          <DictateButton
+            className="absolute bottom-2 right-0"
+            onAppend={(t) =>
+              setOpeningBeat(((openingBeat ? `${openingBeat} ${t}` : t)).slice(0, 280))
+            }
+          />
+        </div>
         <div
           className={cn(
             "text-[10px] tabular-nums text-right",
@@ -806,14 +816,22 @@ function PitchStep({
       </Field>
 
       <Field label="tagline">
-        <textarea
-          value={tagline}
-          onChange={(e) => setTagline(e.target.value)}
-          placeholder="one sentence. the line that makes a reader click."
-          rows={2}
-          maxLength={140}
-          className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none leading-snug"
-        />
+        <div className="relative">
+          <textarea
+            value={tagline}
+            onChange={(e) => setTagline(e.target.value)}
+            placeholder="one sentence. the line that makes a reader click."
+            rows={2}
+            maxLength={140}
+            className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none leading-snug"
+          />
+          <DictateButton
+            className="absolute bottom-2 right-0"
+            onAppend={(t) =>
+              setTagline(((tagline ? `${tagline} ${t}` : t)).slice(0, 140))
+            }
+          />
+        </div>
         <div className="text-[10px] text-foreground/35 tabular-nums text-right">
           {tagline.length}/140
         </div>
