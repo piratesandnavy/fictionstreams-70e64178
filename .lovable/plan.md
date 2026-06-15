@@ -1,67 +1,45 @@
-# Polish pass: transitions, profile card, estate, dictation
 
-## 1. Soft dissolve transition (story + profile pages)
+## 1. Reader (desktop) — remove side rails
+In `src/components/fs/DesktopShell.tsx`, drop the left/right side columns (ContributorsRail / Leaderboard etc.) on the story read view and center the main column. Keep top bar + composer. Mobile unchanged.
 
-Goal: a powerpoint-style **soft dissolve** — not a flat fade, but a grainy/blurred reveal that gradually settles.
+## 2. "Vote now" section — only when actionable
+In the home / story-index "vote now" carousel (likely `PendingBranchesCarousel` + the home rail), filter the source list to entries that are:
+- status === open for voting, AND
+- have ≥1 selectable option the current user can vote on.
 
-- Add a reusable `<SoftDissolve>` wrapper in `src/components/fs/SoftDissolve.tsx`.
-- Implementation: on mount, animate from `opacity: 0`, `filter: blur(14px) saturate(0.85)`, `transform: scale(1.015)` → `opacity: 1`, `filter: none`, `transform: none` over ~700ms with `cubic-bezier(0.22, 1, 0.36, 1)`. Add a faint masked noise overlay (SVG turbulence) that fades out in the same window to give the "soft dissolve" grain rather than a flat opacity fade. Respect `prefers-reduced-motion` (skip the effect).
-- Wrap the root of:
-  - `src/routes/s.$storyId.index.tsx` (story page)
-  - `src/routes/u.$handle.tsx` (profile page)
+If the filtered list is empty, do not render the section header at all (no "no open votes" placeholder).
 
-## 2. Opening epoch — larger font
+## 3. Create flow — cover generation
+- `src/routes/api/generate-cover.ts`: include the story `title` in the prompt, instructing the model to render the title as legible typography baked into the artwork (top or bottom, genre-appropriate).
+- `CoverPickerDialog` / create-page cover preview: remove the overlaid title text on the card.
+- Move the tagline from below the card to directly under where the title used to sit (above/inside the card area on the create page).
 
-In `src/routes/create.tsx` line 791, bump the textarea from `text-[15px]` to `text-xl leading-relaxed` (and the title above stays as-is). Counter row stays small.
+## 4. Cover screen — style pills
+On the AI tab of the cover step, add a horizontal pill row above "art direction": Manga, Marvel, Anime, Noir, Watercolor, Photoreal, Pixel, Storybook. Single-select; chosen style is appended to the generation prompt and passed as a `style` field to `/api/generate-cover`.
 
-## 3. Profile card — remove top whitespace, integrate back button
+## 5. Create page — vertical space / bottom buttons visible
+On mobile the Pitch and Cover screens push the action bar below the fold.
+- Reduce vertical spacing in `src/routes/create.tsx` (section gaps, opening-epoch textarea min-height, top padding).
+- Make the bottom "next / generate cover / back to pitch" bar `sticky bottom-0` with a subtle background so it's always visible.
+- On the Cover step, collapse the empty area when no preview yet (don't reserve full-height placeholder).
 
-In `src/routes/u.$handle.tsx`:
-- Remove the sticky `<header>` block (the row with `BackButton` + "profile" label) on the mobile identity card view.
-- Inside the mobile identity card (the rounded gradient panel), add a small back chevron in the top-left corner mirroring the existing `#1 / 12` rank pill on the right. Uses `BackButton` with `fallback={{ to: "/" }}` styled as a soft ring pill matching the rank pill.
-- Reduce the `pt-8` on `<main>` so the card sits closer to the top.
-- Desktop (`lg:` shell) keeps its existing back button row since the rail layout needs the header.
+## 6. Dictation mic button styling
+In `src/components/fs/DictateButton.tsx`:
+- Remove the ring/border (no `border`, no `rounded-full ring`).
+- Idle: ghost icon only.
+- Active (listening): solid red background (`bg-red-600 text-white`) with subtle pulse, no border.
 
-## 4. Estate section — simplified
+## 7. Dissolve transition consistency
+Wrap remaining top-level routes in `<SoftDissolve>` so every page-level navigation uses the same transition: `src/routes/index.tsx` (home), `s.$storyId.read.tsx`, `search.tsx`, `invite.$token.tsx`, `reset-password.tsx`. BackButton already triggers `exit()`; ensure any in-app `<Link>` that leaves a SoftDissolve-wrapped page also runs exit (extend BackButton's logic into a tiny `useDissolveNavigate` helper and use it on primary nav links / TopBar logo).
 
-Current `EstateOwn` shows net lifetime + a 3-segment bar + 3 legend dots + add credits — too many concepts at once.
-
-Redesign in `src/components/fs/profile/Estate.tsx`:
-- Top line: **available balance** as the hero number (`★ {balance}`), with `+ add credits` as a small inline action.
-- Second line, muted: `{pending} pending` only when `pending > 0`.
-- Divider, then a single quiet stat: `lifetime · +{earned} / −{lost}` in one row, tabular-nums, no bar chart.
-- Drop the segmented bar entirely.
-- `EstatePublic` unchanged.
-
-## 5. Dictation on text inputs
-
-Add a reusable `useDictation()` hook in `src/hooks/use-dictation.ts` wrapping the Web Speech API (`window.SpeechRecognition || window.webkitSpeechRecognition`). Returns `{ supported, listening, start, stop, toggle }` and emits incremental transcript via a callback. Gracefully no-op on unsupported browsers (Safari needs webkit prefix; Firefox unsupported → hide button).
-
-Add a small `<DictateButton>` component (mic icon, pulses while listening) in `src/components/fs/DictateButton.tsx`.
-
-Wire it into the main composition surfaces:
-- `src/components/fs/Composer.tsx` / `ComposerDialog.tsx` — beat textarea
-- `src/routes/create.tsx` — title, tagline, opening epoch fields
-- `src/routes/u.$handle.tsx` — bio textarea in the edit sheet
-
-Each integration appends recognized text to the current value at caret end. Button only renders when `supported`.
-
-## Technical notes
-
-- Web Speech API is browser-only; guard with `typeof window !== "undefined"` and feature-detect inside `useEffect`/event handlers — never at module scope (SSR safe).
-- No backend changes, no migrations.
-- No new dependencies (Web Speech is native; transitions use CSS + a tiny inline SVG noise data-URL).
-
-## Files
-
-Created:
-- `src/components/fs/SoftDissolve.tsx`
-- `src/hooks/use-dictation.ts`
+## Files touched
+- `src/components/fs/DesktopShell.tsx`
+- `src/components/fs/PendingBranchesCarousel.tsx` (+ home rail consumer)
+- `src/routes/create.tsx`
+- `src/components/fs/CoverPickerDialog.tsx`
+- `src/routes/api/generate-cover.ts`
 - `src/components/fs/DictateButton.tsx`
+- `src/components/fs/SoftDissolve.tsx` (export `useDissolveNavigate`)
+- `src/routes/index.tsx`, `s.$storyId.read.tsx`, `search.tsx`, `invite.$token.tsx`, `reset-password.tsx`
 
-Edited:
-- `src/routes/s.$storyId.index.tsx` (wrap in SoftDissolve)
-- `src/routes/u.$handle.tsx` (wrap, remove header, integrate back into card, dictation on bio)
-- `src/routes/create.tsx` (larger epoch font, dictation on inputs)
-- `src/components/fs/profile/Estate.tsx` (simplified EstateOwn)
-- `src/components/fs/Composer.tsx`, `ComposerDialog.tsx` (dictation button)
+No backend/schema changes.
