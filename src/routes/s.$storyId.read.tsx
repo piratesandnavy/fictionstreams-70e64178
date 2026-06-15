@@ -401,10 +401,8 @@ function ReaderRoute() {
 
 
   return (
-    <SoftDissolve
-      className="min-h-screen bg-background text-foreground"
-      data-reader-reduce-motion={prefs.reduceMotion ? "true" : "false"}
-    >
+    <SoftDissolve className="min-h-screen bg-background text-foreground">
+      <div data-reader-reduce-motion={prefs.reduceMotion ? "true" : "false"}>
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
         <div
           className="mx-auto px-6 py-3 flex items-center gap-3"
@@ -671,6 +669,7 @@ function ReaderRoute() {
           setSelection(null);
         }}
       />
+      </div>
     </SoftDissolve>
   );
 }
