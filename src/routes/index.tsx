@@ -102,10 +102,11 @@ function Discovery() {
   }, [filter, tag, following, stories]);
 
   // rails
+  // "vote now" — only stories with an open round AND at least one pending option to vote on.
   const closingSoon = useMemo(
     () =>
       [...(stories ?? [])]
-        .filter((s) => s.closesAt && s.status !== "ended")
+        .filter((s) => s.closesAt && s.status !== "ended" && (s.proposals?.length ?? 0) > 0)
         .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime())
         .slice(0, 4),
     [stories],
@@ -325,12 +326,14 @@ function Discovery() {
             {/* rails (mobile/tablet only; desktop surfaces these in the right rail) */}
             {showRails && (
               <div className="space-y-7 mb-8 lg:hidden">
-                <Rail
-                  icon={<span className="size-2 rounded-full bg-accent animate-pulse inline-block" aria-hidden />}
-                  label="vote now"
-                  stories={closingSoon}
-                  voteTarget
-                />
+                {closingSoon.length > 0 && (
+                  <Rail
+                    icon={<span className="size-2 rounded-full bg-accent animate-pulse inline-block" aria-hidden />}
+                    label="vote now"
+                    stories={closingSoon}
+                    voteTarget
+                  />
+                )}
                 <Rail
                   icon={<Flame className="size-3" />}
                   label="trending"
