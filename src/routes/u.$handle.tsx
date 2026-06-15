@@ -221,8 +221,8 @@ function ProfileRoute() {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
+    <SoftDissolve className="min-h-screen bg-background text-foreground">
+      <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm hidden lg:block">
         <div className="max-w-[640px] mx-auto px-6 py-3 flex items-center gap-2 lg:max-w-[1280px]">
           <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <span className="text-[11px] text-foreground/40 lowercase">profile</span>
@@ -234,12 +234,18 @@ function ProfileRoute() {
         left={railLeft}
         right={railRight}
         center={
-          <main className="max-w-[640px] mx-auto px-6 pt-8 pb-24">
+          <main className="max-w-[640px] mx-auto px-6 pt-3 lg:pt-8 pb-24">
             {/* Identity card — mobile only; desktop uses the left rail */}
             <section className="lg:hidden">
               <div className="relative rounded-3xl bg-gradient-to-b from-foreground/[0.03] to-transparent ring-1 ring-foreground/5 px-6 pt-8 pb-6 overflow-hidden">
                 {/* decorative top glow */}
                 <div className="pointer-events-none absolute inset-x-0 -top-24 h-48 bg-[radial-gradient(closest-side,_color-mix(in_oklab,_var(--color-accent)_18%,_transparent),_transparent)]" aria-hidden />
+
+                <BackButton
+                  fallback={{ to: "/" }}
+                  label="back to discovery"
+                  className="absolute top-3 left-3 z-10 p-1.5 ring-1 ring-foreground/10 bg-background/60 backdrop-blur-sm text-foreground/55"
+                />
 
                 {rank && rank.rank > 0 && (
                   <span
