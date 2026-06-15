@@ -25,6 +25,7 @@ export function PendingBranchesCarousel({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [active, setActive] = useState(0);
+  const [stacked, setStacked] = useState(false);
 
   useEffect(() => {
     const track = trackRef.current;
