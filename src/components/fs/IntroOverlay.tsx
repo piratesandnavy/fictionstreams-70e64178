@@ -107,6 +107,7 @@ export function IntroOverlay() {
             <StepInvite
               signedIn={!!user}
               onAuthStarted={onInlineAuthRequested}
+              onGuest={dismiss}
             />
           )}
         </div>
