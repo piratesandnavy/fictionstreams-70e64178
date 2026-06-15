@@ -354,9 +354,10 @@ function CreateStoryRoute() {
       </header>
 
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
-      <main className="max-w-[520px] mx-auto px-6 pt-4 pb-40">
+      <main className="max-w-[520px] mx-auto px-6 pt-2 pb-28">
         {/* mini map — mobile only */}
-        <div className="grid grid-cols-3 gap-2 mb-8 lg:hidden items-start">
+        <div className="grid grid-cols-3 gap-2 mb-5 lg:hidden items-start">
+
           {STEPS.map((label, i) => (
             <div key={label}>
               <div
@@ -825,7 +826,7 @@ function PitchStep({
   const hiddenCount = ALL_TAGS.length - collapsedTags.length;
 
   return (
-    <div className="space-y-9 animate-in fade-in slide-in-from-right-4 duration-300">
+    <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
       <Field label="title">
         <input
           value={title}
