@@ -845,7 +845,13 @@ function PitchStep({
               onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
               placeholder="280 characters. set the world. leave a door open for everyone else."
               rows={1}
-              className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none"
+              ref={(el) => {
+                if (el) {
+                  el.style.height = "auto";
+                  el.style.height = `${el.scrollHeight}px`;
+                }
+              }}
+              className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
             />
             <DictateButton
               inactiveClassName="text-foreground/25 group-focus-within:text-foreground/55"
