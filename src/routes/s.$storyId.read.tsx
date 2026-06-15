@@ -17,7 +17,7 @@ import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionB
 import type { Highlight } from "@/lib/reader.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { BranchReactions } from "@/components/fs/BranchReactions";
-import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
+import { SoftDissolve } from "@/components/fs/SoftDissolve";
 
 
 const storyQueryOptions = (id: string) =>
