@@ -10,6 +10,8 @@ import { useWallet } from "@/lib/use-wallet";
 import { Pencil, MoreHorizontal, HelpCircle, LogOut } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
+import { SoftDissolve } from "@/components/fs/SoftDissolve";
+import { DictateButton } from "@/components/fs/DictateButton";
 import { cn } from "@/lib/utils";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
