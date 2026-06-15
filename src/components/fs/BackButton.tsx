@@ -2,6 +2,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { Link, useRouter, type LinkProps } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSoftDissolveExit } from "@/components/fs/SoftDissolve";
 
 type Fallback = Pick<LinkProps, "to" | "params" | "search" | "hash">;
 
@@ -15,6 +16,7 @@ export function BackButton({
   label?: string;
 }) {
   const router = useRouter();
+  const exit = useSoftDissolveExit();
   const [canGoBack, setCanGoBack] = useState(false);
 
   useEffect(() => {
@@ -25,10 +27,14 @@ export function BackButton({
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     // Let modified clicks (cmd/ctrl/middle) open the fallback in a new tab.
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    if (canGoBack) {
-      e.preventDefault();
-      router.history.back();
-    }
+    e.preventDefault();
+    exit(() => {
+      if (canGoBack) {
+        router.history.back();
+      } else {
+        router.navigate(fallback as LinkProps);
+      }
+    });
   };
 
   return (
