@@ -324,7 +324,7 @@ function CreateStoryRoute() {
   );
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <SoftDissolve className="min-h-screen bg-background text-foreground">
       {firstPublishStoryId && (
         <PublishCelebrationOverlay
           newStoryId={firstPublishStoryId}
@@ -724,7 +724,7 @@ function CreateStoryRoute() {
           )}
         </div>
       </div>
-    </div>
+    </SoftDissolve>
   );
 }
 
