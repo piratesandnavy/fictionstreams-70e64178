@@ -404,6 +404,9 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         introOpen,
         openIntro: () => setIntroOpen(true),
         closeIntro: () => setIntroOpen(false),
+        claimHandleOpen,
+        openClaimHandle: () => setClaimHandleOpen(true),
+        closeClaimHandle: () => setClaimHandleOpen(false),
       }}
     >
       {children}
