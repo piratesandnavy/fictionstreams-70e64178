@@ -567,6 +567,28 @@ function ProfileRoute() {
           />
         );
       })()}
+
+      <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="lowercase">sign out?</AlertDialogTitle>
+            <AlertDialogDescription className="lowercase">
+              you can sign back in any time. your stakes and follows stay.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="lowercase">cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="lowercase"
+              onClick={() => {
+                void signOut();
+              }}
+            >
+              sign out
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SoftDissolve>
   );
 }
