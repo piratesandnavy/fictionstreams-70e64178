@@ -10,7 +10,8 @@ import {
   type NotificationKind,
   type SocialState,
 } from "@/lib/social.functions";
-import { useServerFn, useRouter } from "@tanstack/react-start";
+import { useServerFn } from "@tanstack/react-start";
+import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 export type User = { id: string; handle: string; hue: string } | null;
@@ -42,6 +43,9 @@ type FsUi = {
   introOpen: boolean;
   openIntro: () => void;
   closeIntro: () => void;
+  claimHandleOpen: boolean;
+  openClaimHandle: () => void;
+  closeClaimHandle: () => void;
 };
 
 const Ctx = createContext<FsUi | null>(null);
