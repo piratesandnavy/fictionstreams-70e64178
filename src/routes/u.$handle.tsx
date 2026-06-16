@@ -16,6 +16,16 @@ import { cn } from "@/lib/utils";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -106,6 +116,7 @@ function ProfileRoute() {
   const following = author ? isFollowing(author.handle) : false;
   const [bio, setBio] = useState("");
   const [editOpen, setEditOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   const liveConvictions = useMemo(
     () => wallet.ledger.filter((r) => r.status === "active"),
