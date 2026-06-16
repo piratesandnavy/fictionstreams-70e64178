@@ -144,6 +144,9 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   const [following, setFollowing] = useState<string[]>([]);
   const [keymapOpen, setKeymapOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
+  const [claimHandleOpen, setClaimHandleOpen] = useState(false);
+  const router = useRouter();
+  const promptedClaim = useRef(false);
 
   const fetchProfile = useServerFn(getMyProfile);
   const upsertProfile = useServerFn(upsertMyProfile);
