@@ -5,9 +5,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { Loader2, Mail, Lock, ArrowLeft } from "lucide-react";
+import { Loader2, Mail, Lock, ArrowLeft, MailCheck } from "lucide-react";
 
-type Mode = "menu" | "email" | "magic" | "forgot";
+type Mode = "menu" | "email" | "magic" | "forgot" | "confirm";
+
+function currentHref() {
+  if (typeof window === "undefined") return "/";
+  return window.location.href;
+}
 
 export function SignInDialog() {
   const { signInOpen, closeSignIn } = useFsUi();
@@ -34,7 +39,7 @@ export function SignInDialog() {
     setLoading(true);
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+        redirect_uri: currentHref(),
       });
       if (result.error) {
         toast.error(result.error instanceof Error ? result.error.message : "couldn't sign in with google");
@@ -52,15 +57,25 @@ export function SignInDialog() {
 
   const emailAuth = async () => {
     if (!email || !password) return;
+    if (isSignUp && password.length < 8) {
+      toast.error("password needs at least 8 characters");
+      return;
+    }
     setLoading(true);
     try {
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: `${window.location.origin}/` },
+          options: { emailRedirectTo: currentHref() },
         });
         if (error) throw error;
+        if (!data.session) {
+          // Email confirmation required — show inbox state instead of closing.
+          setLoading(false);
+          setMode("confirm");
+          return;
+        }
         toast.success("welcome to fictionstreams.");
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -74,13 +89,31 @@ export function SignInDialog() {
     }
   };
 
+  const resendConfirm = async () => {
+    if (!email) return;
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email,
+        options: { emailRedirectTo: currentHref() },
+      });
+      if (error) throw error;
+      toast.success("sent again — check your inbox.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "couldn't resend");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const magicLink = async () => {
     if (!email) return;
     setLoading(true);
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: `${window.location.origin}/` },
+        options: { emailRedirectTo: currentHref() },
       });
       if (error) throw error;
       toast.success("check your inbox for a sign-in link.");
@@ -112,7 +145,7 @@ export function SignInDialog() {
       <DialogContent className="bg-background border-foreground/10 sm:max-w-[380px] rounded-2xl">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl lowercase font-normal flex items-center gap-2">
-            {mode !== "menu" && (
+            {mode !== "menu" && mode !== "confirm" && (
               <button
                 onClick={() => setMode("menu")}
                 className="p-1 -ml-1 rounded-md hover:bg-foreground/5"
@@ -125,6 +158,7 @@ export function SignInDialog() {
             {mode === "email" && (isSignUp ? "create an account" : "welcome back")}
             {mode === "magic" && "magic link"}
             {mode === "forgot" && "reset password"}
+            {mode === "confirm" && "check your inbox"}
           </DialogTitle>
         </DialogHeader>
 
@@ -170,6 +204,11 @@ export function SignInDialog() {
           >
             <Field icon={<Mail className="size-4" />} placeholder="you@email.com" type="email" autoComplete="email" value={email} onChange={setEmail} autoFocus />
             <Field icon={<Lock className="size-4" />} placeholder="password" type="password" autoComplete={isSignUp ? "new-password" : "current-password"} value={password} onChange={setPassword} />
+            {isSignUp && (
+              <p className="text-[11px] text-foreground/45 lowercase -mt-1 pl-1">
+                at least 8 characters.
+              </p>
+            )}
             <button
               type="submit"
               disabled={loading || !email || !password}
@@ -235,6 +274,36 @@ export function SignInDialog() {
               send reset link
             </button>
           </form>
+        )}
+
+        {mode === "confirm" && (
+          <div className="space-y-3 mt-1 text-center">
+            <div className="flex justify-center pt-1">
+              <div className="size-12 rounded-full bg-foreground/[0.04] ring-1 ring-foreground/10 flex items-center justify-center">
+                <MailCheck className="size-5 text-foreground/70" />
+              </div>
+            </div>
+            <p className="text-[13px] text-foreground/70 lowercase leading-snug">
+              we sent a confirmation link to <span className="text-foreground">{email}</span>.
+              click it to finish creating your account.
+            </p>
+            <button
+              type="button"
+              onClick={resendConfirm}
+              disabled={loading}
+              className="w-full p-2.5 rounded-xl ring-1 ring-foreground/10 hover:bg-foreground/[0.03] transition-colors text-[12px] lowercase inline-flex items-center justify-center gap-2"
+            >
+              {loading && <Loader2 className="size-3.5 animate-spin" />}
+              resend email
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-full text-[11px] text-foreground/50 hover:text-foreground lowercase py-1"
+            >
+              close
+            </button>
+          </div>
         )}
       </DialogContent>
     </Dialog>
