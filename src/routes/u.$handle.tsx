@@ -329,9 +329,7 @@ function ProfileRoute() {
                           how it works
                         </button>
                         <button
-                          onClick={() => {
-                            if (confirm("sign out?")) void signOut();
-                          }}
+                          onClick={() => setSignOutOpen(true)}
                           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 bg-background/60 transition-colors"
                         >
                           <LogOut className="size-3" />
@@ -385,9 +383,7 @@ function ProfileRoute() {
                       how it works
                     </button>
                     <button
-                      onClick={() => {
-                        if (confirm("sign out?")) void signOut();
-                      }}
+                      onClick={() => setSignOutOpen(true)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 transition-colors"
                     >
                       <LogOut className="size-3" />
