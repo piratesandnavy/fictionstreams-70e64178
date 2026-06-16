@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -7,12 +8,14 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+import { toast } from "sonner";
 
 import appCss from "../styles.css?url";
 import { FsUiProvider } from "@/components/fs/FsUiContext";
 import { AuthorSheet } from "@/components/fs/AuthorSheet";
 import { WalletDrawer } from "@/components/fs/WalletDrawer";
 import { SignInDialog } from "@/components/fs/SignInDialog";
+import { ClaimHandleDialog } from "@/components/fs/ClaimHandleDialog";
 import { IntroOverlay } from "@/components/fs/IntroOverlay";
 import { KeymapOverlay } from "@/components/fs/KeymapOverlay";
 import { GlobalShortcuts } from "@/components/fs/GlobalShortcuts";
@@ -170,6 +173,24 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
+  // Surface OAuth errors that land back on the app via the URL hash (e.g.
+  // ?error=access_denied&error_description=...). Otherwise the user just
+  // arrives on `/` with no feedback.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hash = window.location.hash;
+    if (!hash || !hash.includes("error")) return;
+    const params = new URLSearchParams(hash.replace(/^#/, ""));
+    const err = params.get("error");
+    const desc = params.get("error_description");
+    if (err) {
+      toast.error(desc ? decodeURIComponent(desc.replace(/\+/g, " ")) : err);
+      // Strip the hash so the toast doesn't reappear on remount.
+      const { pathname, search } = window.location;
+      window.history.replaceState(null, "", pathname + search);
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <FsUiProvider>
@@ -177,6 +198,7 @@ function RootComponent() {
         <AuthorSheet />
         <WalletDrawer />
         <SignInDialog />
+        <ClaimHandleDialog />
         <IntroOverlay />
         <KeymapOverlay />
         <GlobalShortcuts />

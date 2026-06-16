@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from "react";
 import type { Notification, NotificationType } from "@/lib/mock-notifications";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile, upsertMyProfile } from "@/lib/profile.functions";
@@ -11,6 +11,7 @@ import {
   type SocialState,
 } from "@/lib/social.functions";
 import { useServerFn } from "@tanstack/react-start";
+import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 
 export type User = { id: string; handle: string; hue: string } | null;
@@ -42,6 +43,9 @@ type FsUi = {
   introOpen: boolean;
   openIntro: () => void;
   closeIntro: () => void;
+  claimHandleOpen: boolean;
+  openClaimHandle: () => void;
+  closeClaimHandle: () => void;
 };
 
 const Ctx = createContext<FsUi | null>(null);
@@ -140,6 +144,9 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   const [following, setFollowing] = useState<string[]>([]);
   const [keymapOpen, setKeymapOpen] = useState(false);
   const [introOpen, setIntroOpen] = useState(false);
+  const [claimHandleOpen, setClaimHandleOpen] = useState(false);
+  const router = useRouter();
+  const promptedClaim = useRef(false);
 
   const fetchProfile = useServerFn(getMyProfile);
   const upsertProfile = useServerFn(upsertMyProfile);
@@ -165,6 +172,7 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         }
         let profile = await fetchProfile();
         if (!mounted) return;
+        const isFirstRun = !profile || !profile.handle;
         // Backfill a handle in the DB when the user has one in their session
         // but the profile row is missing one. Prevents server fns that require
         // a handle (e.g. createStoryFn) from throwing on first use.
@@ -184,6 +192,12 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
           });
         } else {
           setUser({ id: sessionUserId, handle: fallbackHandle ?? "@you", hue: "bg-amber-200" });
+        }
+        // First-run handle claim: if this is a fresh account, prompt the user
+        // to pick a real handle instead of the implicit email-derived one.
+        if (isFirstRun && !promptedClaim.current) {
+          promptedClaim.current = true;
+          setClaimHandleOpen(true);
         }
         try {
           const social = await fetchSocial();
@@ -280,11 +294,26 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    // Ordered teardown so the back button can't restore stale auth state.
+    if (typeof window !== "undefined") {
+      // Cancel any active realtime channels before clearing the session.
+      try {
+        await supabase.removeAllChannels();
+      } catch (e) {
+        console.warn("removeAllChannels failed", e);
+      }
+    }
     await supabase.auth.signOut();
     setUser(null);
     setFollowing([]);
     setNotifs([]);
-  }, []);
+    promptedClaim.current = false;
+    try {
+      router.navigate({ to: "/", replace: true });
+    } catch {
+      // Router may not be ready (SSR shell); ignore.
+    }
+  }, [router]);
 
   const isFollowing = useCallback((handle: string) => following.includes(handle), [following]);
   const toggleFollow = useCallback(
@@ -375,6 +404,9 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         introOpen,
         openIntro: () => setIntroOpen(true),
         closeIntro: () => setIntroOpen(false),
+        claimHandleOpen,
+        openClaimHandle: () => setClaimHandleOpen(true),
+        closeClaimHandle: () => setClaimHandleOpen(false),
       }}
     >
       {children}

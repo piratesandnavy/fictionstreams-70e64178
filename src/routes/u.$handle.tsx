@@ -16,6 +16,16 @@ import { cn } from "@/lib/utils";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -106,6 +116,7 @@ function ProfileRoute() {
   const following = author ? isFollowing(author.handle) : false;
   const [bio, setBio] = useState("");
   const [editOpen, setEditOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   const liveConvictions = useMemo(
     () => wallet.ledger.filter((r) => r.status === "active"),
@@ -318,9 +329,7 @@ function ProfileRoute() {
                           how it works
                         </button>
                         <button
-                          onClick={() => {
-                            if (confirm("sign out?")) void signOut();
-                          }}
+                          onClick={() => setSignOutOpen(true)}
                           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 bg-background/60 transition-colors"
                         >
                           <LogOut className="size-3" />
@@ -374,9 +383,7 @@ function ProfileRoute() {
                       how it works
                     </button>
                     <button
-                      onClick={() => {
-                        if (confirm("sign out?")) void signOut();
-                      }}
+                      onClick={() => setSignOutOpen(true)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 transition-colors"
                     >
                       <LogOut className="size-3" />
@@ -560,6 +567,28 @@ function ProfileRoute() {
           />
         );
       })()}
+
+      <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="lowercase">sign out?</AlertDialogTitle>
+            <AlertDialogDescription className="lowercase">
+              you can sign back in any time. your stakes and follows stay.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="lowercase">cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="lowercase"
+              onClick={() => {
+                void signOut();
+              }}
+            >
+              sign out
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SoftDissolve>
   );
 }

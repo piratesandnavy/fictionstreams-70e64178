@@ -20,16 +20,44 @@ function ResetPasswordPage() {
   const [confirm, setConfirm] = useState("");
   const [loading, setLoading] = useState(false);
   const [ready, setReady] = useState(false);
+  const [invalid, setInvalid] = useState(false);
 
   useEffect(() => {
-    // Supabase auto-detects the recovery session from the URL hash and signs
-    // the user in temporarily so they can call updateUser({ password }).
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) {
-        toast.error("this reset link is no longer valid. request a new one.");
+    let cancelled = false;
+    let resolved = false;
+
+    // Supabase parses the recovery hash asynchronously. Subscribe to auth
+    // state and resolve on PASSWORD_RECOVERY or any existing session.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (cancelled) return;
+      if (event === "PASSWORD_RECOVERY" || session) {
+        resolved = true;
+        setReady(true);
       }
-      setReady(true);
     });
+
+    // Also check the current session in case the listener missed the initial event.
+    supabase.auth.getSession().then(({ data }) => {
+      if (cancelled) return;
+      if (data.session) {
+        resolved = true;
+        setReady(true);
+      }
+    });
+
+    // Only declare the link invalid if nothing resolved within a short window.
+    const timer = window.setTimeout(() => {
+      if (cancelled || resolved) return;
+      setInvalid(true);
+      setReady(true);
+      toast.error("this reset link is no longer valid. request a new one.");
+    }, 1500);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const submit = async (e: React.FormEvent) => {
@@ -53,6 +81,8 @@ function ResetPasswordPage() {
     navigate({ to: "/" });
   };
 
+  const disabled = !ready || invalid;
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <form onSubmit={submit} className="w-full max-w-sm space-y-4 p-6 rounded-2xl ring-1 ring-foreground/10 bg-background">
@@ -62,11 +92,11 @@ function ResetPasswordPage() {
             at least 8 characters. you'll stay signed in on this device.
           </p>
         </div>
-        <Field icon={<Lock className="size-4" />} placeholder="new password" value={password} onChange={setPassword} autoFocus disabled={!ready} />
-        <Field icon={<Lock className="size-4" />} placeholder="confirm password" value={confirm} onChange={setConfirm} disabled={!ready} />
+        <Field icon={<Lock className="size-4" />} placeholder="new password" value={password} onChange={setPassword} autoFocus disabled={disabled} />
+        <Field icon={<Lock className="size-4" />} placeholder="confirm password" value={confirm} onChange={setConfirm} disabled={disabled} />
         <button
           type="submit"
-          disabled={loading || !ready || !password || !confirm}
+          disabled={loading || disabled || !password || !confirm}
           className="w-full p-3 rounded-xl bg-foreground text-background hover:bg-foreground/90 disabled:opacity-40 transition-colors text-sm font-medium inline-flex items-center justify-center gap-2"
         >
           {loading && <Loader2 className="size-4 animate-spin" />}
