@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from "react";
 import type { Notification, NotificationType } from "@/lib/mock-notifications";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyProfile, upsertMyProfile } from "@/lib/profile.functions";
@@ -10,7 +10,7 @@ import {
   type NotificationKind,
   type SocialState,
 } from "@/lib/social.functions";
-import { useServerFn } from "@tanstack/react-start";
+import { useServerFn, useRouter } from "@tanstack/react-start";
 import { toast } from "sonner";
 
 export type User = { id: string; handle: string; hue: string } | null;
