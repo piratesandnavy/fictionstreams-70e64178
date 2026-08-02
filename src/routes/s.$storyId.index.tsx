@@ -365,7 +365,20 @@ function StoryRoute() {
                 <ContributorsRail />
               </RailSection>
               <RailSection label="your position">
-                <YourPosition storyId={story.id} />
+                <YourPosition
+                  storyId={story.id}
+                  footer={
+                    !roundClosed && parent ? (
+                      <button
+                        onClick={() => setComposerOpen(true)}
+                        className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-foreground/[0.04] ring-1 ring-foreground/10 text-[12px] lowercase text-foreground/70 hover:bg-foreground/[0.07] hover:ring-foreground/20 hover:text-foreground transition-colors"
+                      >
+                        <Plus className="size-3.5" />
+                        propose a branch
+                      </button>
+                    ) : null
+                  }
+                />
               </RailSection>
               {proposals.length > 0 && (
                 <RailSection label="pending branches">
@@ -443,6 +456,19 @@ function StoryRoute() {
                         <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
                       )}
                     </div>
+
+                    {!roundClosed && parent && (
+                      <div className="hidden lg:block">
+                        <button
+                          onClick={() => setComposerOpen(true)}
+                          className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-foreground/[0.04] ring-1 ring-foreground/10 text-[12px] lowercase text-foreground/70 hover:bg-foreground/[0.07] hover:ring-foreground/20 hover:text-foreground transition-colors"
+                        >
+                          <Plus className="size-3.5" />
+                          propose a branch
+                        </button>
+                      </div>
+                    )}
+
 
                     <div className="lg:hidden">
                       <YourPosition
