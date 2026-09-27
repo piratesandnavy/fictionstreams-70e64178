@@ -81,8 +81,15 @@ async function settleStory(storyId: string, authorId: string) {
     }
   }
 
-  // Push closes_at forward (default 24h)
-  const nextClose = new Date(Date.now() + 24 * 3600_000).toISOString();
+  // Next round: clock only runs if proposals remain; otherwise it waits for one.
+  const { data: remaining } = await supabaseAdmin
+    .from("branches")
+    .select("id")
+    .eq("story_id", storyId)
+    .eq("is_proposal", true)
+    .limit(1);
+  const nextClose =
+    remaining && remaining.length > 0 ? new Date(Date.now() + 24 * 3600_000).toISOString() : null;
   await supabaseAdmin.from("stories").update({ closes_at: nextClose }).eq("id", storyId);
 
   // Notifications
@@ -159,10 +166,10 @@ export const Route = createFileRoute("/api/public/cron/settle-rounds")({
             .eq("is_proposal", true)
             .limit(1);
           if (!prop || prop.length === 0) {
-            // Skip stories with nothing to settle; nudge closes_at forward.
+            // Idle: pause the clock. It restarts when the next proposal lands.
             await supabaseAdmin
               .from("stories")
-              .update({ closes_at: new Date(Date.now() + 3600_000).toISOString() })
+              .update({ closes_at: null })
               .eq("id", story.id);
             continue;
           }

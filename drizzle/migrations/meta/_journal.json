@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790484069772,
+      "tag": "0000_round_clock_starts_on_first_proposal",
+      "breakpoints": true
+    }
+  ]
+}

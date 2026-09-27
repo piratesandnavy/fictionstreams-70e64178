@@ -449,8 +449,13 @@ function StoryRoute() {
                       <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">
                         pending branches
                       </h2>
-                      {story.closesAt && !roundClosed && (
+                      {story.closesAt && !roundClosed && (story.proposals?.length ?? 0) > 0 && (
                         <CountdownPill closesAt={story.closesAt} variant="loud" />
+                      )}
+                      {!roundClosed && (story.proposals?.length ?? 0) === 0 && (
+                        <span className="text-[10px] text-foreground/35 lowercase">
+                          waiting for the first branch
+                        </span>
                       )}
                       {roundClosed && (
                         <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
