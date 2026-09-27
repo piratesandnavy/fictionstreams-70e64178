@@ -1,11 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { X } from "lucide-react";
+import { Check, Copy, Share2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { grantFirstPublishBonusFn, FIRST_PUBLISH_REWARD } from "@/lib/wallet.functions";
-import { stories as mockStories } from "@/lib/mock-stories";
+import { toast } from "sonner";
+
+export type PublishedStoryInfo = {
+  title: string;
+  coverUrl?: string | null;
+  openingBeat?: string;
+  cadenceLabel?: string;
+  handle?: string | null;
+};
 
 /**
  * Publish-celebration overlay. Shown after every story publish, with
@@ -13,9 +21,11 @@ import { stories as mockStories } from "@/lib/mock-stories";
  */
 export function PublishCelebrationOverlay({
   newStoryId,
+  story,
   onDismiss,
 }: {
   newStoryId: string;
+  story?: PublishedStoryInfo;
   onDismiss: () => void;
 }) {
   const navigate = useNavigate();
@@ -23,7 +33,7 @@ export function PublishCelebrationOverlay({
   const grant = useServerFn(grantFirstPublishBonusFn);
 
   const [bonus, setBonus] = useState<{ amount: number; granted: boolean } | null>(null);
-  const [phase, setPhase] = useState<"intro" | "claimed">("intro");
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -42,37 +52,42 @@ export function PublishCelebrationOverlay({
     };
   }, [grant, qc]);
 
-  const featured = useMemo(() => {
-    const now = Date.now();
-    const open = mockStories.filter(
-      (s) => !s.archived && s.id !== newStoryId && s.closesAt && new Date(s.closesAt).getTime() > now,
-    );
-    const sorted = open.sort((a, b) => {
-      const da = a.closesAt ? new Date(a.closesAt).getTime() - now : Infinity;
-      const db = b.closesAt ? new Date(b.closesAt).getTime() - now : Infinity;
-      return da - db;
-    });
-    return sorted[0] ?? mockStories.find((s) => s.id !== newStoryId) ?? null;
-  }, [newStoryId]);
+  const storyUrl =
+    typeof window !== "undefined" ? `${window.location.origin}/s/${newStoryId}` : `/s/${newStoryId}`;
 
   const close = () => onDismiss();
-  const claim = () => setPhase("claimed");
-  const spend = () => {
-    onDismiss();
-    if (featured) navigate({ to: "/s/$storyId", params: { storyId: featured.id } });
-    else navigate({ to: "/" });
-  };
-  const readMine = () => {
+  const goToStory = () => {
     onDismiss();
     navigate({ to: "/s/$storyId", params: { storyId: newStoryId } });
   };
+  const explore = () => {
+    onDismiss();
+    navigate({ to: "/" });
+  };
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(storyUrl);
+      setCopied(true);
+      toast.success("story link copied — send it to your first writers.");
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("couldn't copy the link");
+    }
+  };
+
+  const shareToX = () => {
+    const text = encodeURIComponent(
+      `I just launched "${story?.title ?? "a new story"}" on fiction streams. write the next beat or vote on where it goes:`,
+    );
+    window.open(`https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(storyUrl)}`, "_blank", "noopener");
+  };
 
   const showBonus = bonus?.granted === true && bonus.amount > 0;
+  const hook = story?.openingBeat?.trim();
 
   return (
-    <div
-      className="fixed inset-0 z-[70] animate-in fade-in duration-300 flex flex-col bg-background text-foreground"
-    >
+    <div className="fixed inset-0 z-[70] animate-in fade-in duration-300 flex flex-col bg-background text-foreground">
       <button
         onClick={close}
         className="absolute top-4 right-4 size-9 rounded-full hover:bg-foreground/5 flex items-center justify-center text-foreground/40 hover:text-foreground/80 transition-colors z-10"
@@ -82,7 +97,7 @@ export function PublishCelebrationOverlay({
       </button>
 
       <div className="flex-1 flex items-center justify-center px-6 py-12 overflow-y-auto">
-        <div className="w-full max-w-md text-center space-y-10 animate-in fade-in duration-500">
+        <div className="w-full max-w-md text-center space-y-8 animate-in fade-in duration-500">
           {/* animated star cluster */}
           <div className="relative h-24 flex items-end justify-center gap-3">
             <StarGlyph delay={0} size="text-4xl" />
@@ -95,41 +110,82 @@ export function PublishCelebrationOverlay({
               your fiction is live.
             </h2>
             <p className="font-serif italic text-[15px] text-foreground/60 text-balance max-w-sm mx-auto">
-              readers are arriving. shape other stories — write thousands with others.
+              readers & writers are arriving to epoch 1.
             </p>
           </div>
 
-          <div className="flex flex-col items-center gap-3 pt-2">
-            {showBonus && phase === "intro" && (
-              <button
-                onClick={claim}
-                className="px-6 py-2.5 text-[11px] tracking-[0.22em] uppercase border border-foreground hover:bg-foreground hover:text-background transition-colors rounded-full"
-              >
-                claim your {bonus!.amount} ★
-              </button>
-            )}
-
-            {(phase === "claimed" || !showBonus) && (
-              <>
-                {showBonus && (
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-foreground/[0.05] text-[11px] text-foreground/70 lowercase animate-in fade-in slide-in-from-bottom-1 duration-300">
-                    +{bonus!.amount} ★ in your wallet
-                  </div>
+          {/* story artifact card */}
+          {story?.title && (
+            <div className="flex items-stretch gap-4 text-left rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
+              {story.coverUrl ? (
+                <img
+                  src={story.coverUrl}
+                  alt=""
+                  className="w-16 h-20 rounded-lg object-cover shrink-0 border border-foreground/10"
+                />
+              ) : (
+                <div className="w-16 h-20 rounded-lg shrink-0 border border-foreground/10 bg-foreground/[0.06] flex items-center justify-center font-serif text-xl text-foreground/40">
+                  ★
+                </div>
+              )}
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="font-serif text-[17px] leading-tight lowercase text-foreground truncate">
+                  {story.title}
+                </p>
+                <p className="text-[10px] tracking-[0.18em] uppercase text-foreground/45">
+                  stewarded by {story.handle ?? "@you"}
+                  {story.cadenceLabel ? ` · ${story.cadenceLabel}` : ""}
+                </p>
+                {hook && (
+                  <p className="font-serif italic text-[12px] leading-snug text-foreground/55 line-clamp-2">
+                    “{hook}”
+                  </p>
                 )}
-                <button
-                  onClick={spend}
-                  className="px-6 py-2.5 text-[11px] tracking-[0.22em] uppercase border border-foreground bg-foreground text-background hover:opacity-90 transition-opacity rounded-full"
-                >
-                  spend them on a story
-                </button>
-              </>
-            )}
+              </div>
+            </div>
+          )}
+
+          {/* steward reward card */}
+          <div className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 text-left space-y-1.5">
+            <p className="text-[11px] tracking-[0.18em] uppercase text-foreground/70">
+              ★ {showBonus ? `+${bonus!.amount}` : `+${FIRST_PUBLISH_REWARD}`} steward genesis bonus
+            </p>
+            <p className="text-[12px] leading-snug text-foreground/55 lowercase">
+              as steward, you earn royalties on conviction staked across future canon rounds.
+            </p>
+          </div>
+
+          {/* actions */}
+          <div className="flex flex-col items-center gap-3 pt-1">
+            <button
+              onClick={goToStory}
+              className="w-full max-w-xs px-6 py-3 text-[11px] tracking-[0.22em] uppercase border border-foreground bg-foreground text-background hover:opacity-90 transition-opacity rounded-full"
+            >
+              open your story →
+            </button>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={copyLink}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] tracking-[0.18em] uppercase border border-foreground/20 hover:border-foreground/50 text-foreground/70 hover:text-foreground transition-colors rounded-full"
+              >
+                {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+                {copied ? "copied" : "copy story link"}
+              </button>
+              <button
+                onClick={shareToX}
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] tracking-[0.18em] uppercase border border-foreground/20 hover:border-foreground/50 text-foreground/70 hover:text-foreground transition-colors rounded-full"
+              >
+                <Share2 className="size-3" />
+                share
+              </button>
+            </div>
 
             <button
-              onClick={readMine}
+              onClick={explore}
               className="text-[11px] text-foreground/45 hover:text-foreground/80 italic transition-colors lowercase mt-1"
             >
-              read my new story instead
+              or explore other stories to stake
             </button>
           </div>
         </div>
