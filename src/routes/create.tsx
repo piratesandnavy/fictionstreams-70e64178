@@ -167,7 +167,7 @@ function CreateStoryRoute() {
     return m.length ? `still needed: ${m.join(" · ")}` : "";
   })();
 
-  const STEPS = ["the pitch", "cover", "cadence & launch"];
+  const STEPS = ["write", "cover", "launch"];
 
   const toggleTag = (t: StoryTag) =>
     setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].slice(0, 3)));
