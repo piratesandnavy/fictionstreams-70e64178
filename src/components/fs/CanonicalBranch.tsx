@@ -138,6 +138,9 @@ export function CanonicalBranch({
       </div>
 
       {notesOpen && <BranchNotes initial={branch.notes} branchId={branch.id} />}
+        </div>
+      </div>
     </article>
+
   );
 }
