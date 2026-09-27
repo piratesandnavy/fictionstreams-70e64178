@@ -394,6 +394,13 @@ function CreateStoryRoute() {
       {firstPublishStoryId && (
         <PublishCelebrationOverlay
           newStoryId={firstPublishStoryId}
+          story={{
+            title: title.trim(),
+            coverUrl,
+            openingBeat: openingBeat.trim(),
+            cadenceLabel: cadence.label,
+            handle: user?.handle,
+          }}
           onDismiss={() => setFirstPublishStoryId(null)}
         />
       )}
