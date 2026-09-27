@@ -48,13 +48,15 @@ export function CanonicalBranch({
 }) {
   const [open, setOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const hasAlts = (branch.alternates?.length ?? 0) > 0;
 
   return (
     <article className={cn("group transition-opacity duration-300", dimmed && "opacity-30")}>
       <button
-        onClick={() => hasAlts && setOpen((o) => !o)}
-        className={cn("block w-full text-left", hasAlts && "cursor-pointer")}
+        onClick={() => setRevealed((v) => !v)}
+        aria-expanded={revealed}
+        className="block w-full text-left cursor-pointer"
       >
         <p
           className={cn(
@@ -65,6 +67,17 @@ export function CanonicalBranch({
           {renderInline(branch.text)}
         </p>
       </button>
+
+      <div
+        className={cn(
+          "grid transition-all duration-500 ease-out",
+          revealed
+            ? "grid-rows-[1fr] opacity-100 translate-y-0"
+            : "grid-rows-[0fr] opacity-0 -translate-y-1 pointer-events-none",
+        )}
+      >
+        <div className="overflow-hidden">
+
 
       <div className="mt-3 flex items-center gap-3 flex-wrap">
         <span className="text-[10px] text-foreground/30 lowercase tabular-nums">
