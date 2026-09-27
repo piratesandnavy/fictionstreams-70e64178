@@ -1,5 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+
+const DRAFT_KEY = "fs:create-draft:v1";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
@@ -109,12 +111,61 @@ function CreateStoryRoute() {
   const [coverPrompt, setCoverPrompt] = useState("");
   const [coverStyle, setCoverStyle] = useState<string | null>(null);
 
-  const cadence = CADENCE.find((c) => c.id === cadenceId)!;
+  const [regenUsed, setRegenUsed] = useState(0);
+  const [dir, setDir] = useState<"fwd" | "back">("fwd");
+  const slideCls = dir === "fwd" ? "slide-in-from-right-4" : "slide-in-from-left-4";
+  const goStep = (n: number) => {
+    setDir(n < step ? "back" : "fwd");
+    setStep(n);
+  };
+
+  // draft persistence (local device)
+  const [draftLoaded, setDraftLoaded] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (typeof d.title === "string") setTitle(d.title);
+        if (typeof d.tagline === "string") setTagline(d.tagline);
+        if (Array.isArray(d.tags)) setTags(d.tags);
+        if (typeof d.openingBeat === "string") setOpeningBeat(d.openingBeat);
+        if (typeof d.cadenceId === "string") setCadenceId(d.cadenceId);
+        if (typeof d.coverUrl === "string") setCoverUrl(d.coverUrl);
+        if (Array.isArray(d.coInvites)) setCoInvites(d.coInvites);
+        if (typeof d.step === "number") setStep(Math.min(2, Math.max(0, d.step)));
+      }
+    } catch {
+      /* ignore */
+    }
+    setDraftLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step }),
+      );
+    } catch {
+      /* ignore */
+    }
+  }, [draftLoaded, title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step]);
+
+  const cadence = CADENCE.find((c) => c.id === cadenceId) ?? CADENCE[1];
   const beatLen = openingBeat.length;
   const titleOk = title.trim().length >= 3 && tagline.trim().length >= 8;
   const beatOk = beatLen >= 10 && beatLen <= 280;
   const tagsOk = tags.length >= 1;
   const step0Ok = titleOk && tagsOk && beatOk;
+  const missingHint = (() => {
+    const m: string[] = [];
+    if (title.trim().length < 3) m.push("title 3+ chars");
+    if (beatLen < 10) m.push("opening epoch 10+ chars");
+    if (tagline.trim().length < 8) m.push("tagline 8+ chars");
+    if (!tagsOk) m.push("pick a genre");
+    return m.length ? `still needed: ${m.join(" · ")}` : "";
+  })();
 
   const STEPS = ["the pitch", "cover", "cadence & launch"];
 
@@ -231,14 +282,17 @@ function CreateStoryRoute() {
                   })),
                 },
               });
-              const emailCount = coInvites.filter((i) => i.kind === "email").length;
               toast.success(
-                `${coInvites.length} invitation${coInvites.length > 1 ? "s" : ""} sent` +
-                  (emailCount ? ` · email delivery pending domain setup` : ""),
+                `${coInvites.length} invitation${coInvites.length > 1 ? "s" : ""} sent`,
               );
             } catch (e) {
               toast.error(e instanceof Error ? e.message : "could not send invitations");
             }
+          }
+          try {
+            localStorage.removeItem(DRAFT_KEY);
+          } catch {
+            /* ignore */
           }
           setFirstPublishStoryId(res.id);
         },
@@ -261,7 +315,7 @@ function CreateStoryRoute() {
           return (
             <li key={label}>
               <button
-                onClick={() => i <= step && setStep(i)}
+                onClick={() => i <= step && goStep(i)}
                 disabled={i > step}
                 className={cn(
                   "w-full text-left flex items-center gap-2.5 px-2 py-2 rounded-md text-[12px] lowercase transition-colors",
@@ -378,6 +432,18 @@ function CreateStoryRoute() {
           ))}
         </div>
 
+        {step === 0 && !user && (
+          <div className="mb-4 p-3 rounded-xl bg-foreground/[0.04] text-[11px] text-foreground/70 lowercase flex items-center justify-between gap-3">
+            <span>drafting as a guest. your draft is saved on this device — sign in to launch.</span>
+            <button
+              onClick={openSignIn}
+              className="shrink-0 px-3 py-1 rounded-full bg-foreground text-background text-[11px]"
+            >
+              sign in
+            </button>
+          </div>
+        )}
+
         {step === 0 && (
           <PitchStep
             title={title}
@@ -389,11 +455,12 @@ function CreateStoryRoute() {
             setTagline={setTagline}
             tags={tags}
             toggleTag={toggleTag}
+            slideCls={slideCls}
           />
         )}
 
         {step === 1 && (
-          <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 flex flex-col items-center pt-1">
+          <div className={cn("space-y-4 animate-in fade-in duration-300 flex flex-col items-center pt-1", slideCls)}>
             <div className="w-full max-w-[360px] space-y-3">
               <div className="space-y-1.5">
                 <label className="text-[10px] tracking-widest uppercase text-foreground/45">
@@ -486,16 +553,16 @@ function CreateStoryRoute() {
               </div>
             )}
 
-            {coverPreview?.isFinal && !coverGenerating && (
+            {coverPreview?.isFinal && !coverGenerating && regenUsed < 1 && (
               <button
-                onClick={() => toast.info("regenerate is a pro feature — coming soon.")}
-                className="relative px-4 py-2 rounded-full bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/55 text-[12px] lowercase inline-flex items-center gap-1.5 transition-colors"
+                onClick={() => {
+                  setRegenUsed((n) => n + 1);
+                  generateCover();
+                }}
+                className="px-4 py-2 rounded-full bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/65 text-[12px] lowercase inline-flex items-center gap-1.5 transition-colors"
               >
-                <Lock className="size-3" />
-                regenerate
-                <span className="ml-1 text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-accent text-background font-medium">
-                  pro
-                </span>
+                <Sparkles className="size-3" />
+                regenerate · 1 free try
               </button>
             )}
 
@@ -536,7 +603,7 @@ function CreateStoryRoute() {
         )}
 
         {step === 2 && (
-          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
+          <div className={cn("space-y-5 animate-in fade-in duration-300", slideCls)}>
             <Field label="round cadence" hint="how often does a new beat become canon?">
               <div className="space-y-2">
                 {CADENCE.map((c) => {
@@ -552,7 +619,14 @@ function CreateStoryRoute() {
                           : "ring-foreground/10 hover:ring-foreground/30",
                       )}
                     >
-                      <div className="font-serif text-base lowercase">{c.label}</div>
+                      <div className="font-serif text-base lowercase flex items-center gap-2">
+                        {c.label}
+                        {c.id === "daily" && (
+                          <span className="font-sans text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-foreground/[0.06] text-foreground/60">
+                            recommended
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] text-foreground/55 lowercase mt-0.5">
                         {c.desc}
                       </div>
@@ -662,6 +736,11 @@ function CreateStoryRoute() {
                   <p className="text-[10px] text-foreground/45 lowercase">
                     invites send when the season opens. they can also accept via a shareable link.
                   </p>
+                  <ul className="text-[10px] text-foreground/45 lowercase space-y-0.5 pt-1 border-t border-foreground/5">
+                    <li><span className="text-foreground/70">co-author</span> — writes canon beats and settles rounds with you.</li>
+                    <li><span className="text-foreground/70">editor</span> — edits and pins beats, doesn't settle rounds.</li>
+                    <li><span className="text-foreground/70">viewer</span> — early read access, can propose like anyone.</li>
+                  </ul>
                 </div>
               </div>
             </Field>
@@ -709,9 +788,14 @@ function CreateStoryRoute() {
 
       {/* sticky bottom action bar */}
       <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5 z-30">
+        {step === 0 && !step0Ok && missingHint && (
+          <p className="max-w-[520px] mx-auto px-6 pt-2 -mb-2 text-[10px] text-foreground/45 lowercase text-right">
+            {missingHint}
+          </p>
+        )}
         <div className="max-w-[520px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-between gap-3">
           <button
-            onClick={() => (step === 0 ? navigate({ to: "/" }) : setStep((s) => s - 1))}
+            onClick={() => (step === 0 ? navigate({ to: "/" }) : goStep(step - 1))}
             className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
           >
             {step === 0 ? "cancel" : step === 1 ? "← back to pitch" : "← back"}
@@ -719,7 +803,7 @@ function CreateStoryRoute() {
 
           {step === 0 ? (
             <button
-              onClick={() => step0Ok && setStep(1)}
+              onClick={() => step0Ok && goStep(1)}
               disabled={!step0Ok}
               className={cn(
                 "px-5 py-2.5 rounded-full text-[12px] lowercase font-medium transition-all inline-flex items-center gap-1.5",
@@ -728,8 +812,7 @@ function CreateStoryRoute() {
                   : "bg-foreground/10 text-foreground/30 cursor-not-allowed",
               )}
             >
-              <Sparkles className="size-3.5" />
-              create a cover image
+              next: cover →
             </button>
           ) : step === 1 ? (
             coverPreview?.isFinal && !coverGenerating ? (
@@ -747,13 +830,19 @@ function CreateStoryRoute() {
               </button>
             ) : coverUrl ? (
               <button
-                onClick={() => setStep(2)}
+                onClick={() => goStep(2)}
                 className="px-5 py-2.5 rounded-full bg-foreground text-background text-[12px] lowercase font-medium inline-flex items-center gap-1.5"
               >
                 continue
               </button>
             ) : (
-              <span />
+              <button
+                onClick={() => goStep(2)}
+                disabled={coverGenerating}
+                className="px-5 py-2.5 rounded-full bg-foreground/[0.06] text-foreground/70 hover:text-foreground text-[12px] lowercase font-medium disabled:opacity-40"
+              >
+                skip cover →
+              </button>
             )
           ) : (
             <button
@@ -808,6 +897,7 @@ function PitchStep({
   setTagline,
   tags,
   toggleTag,
+  slideCls,
 }: {
   title: string;
   setTitle: (v: string) => void;
@@ -818,15 +908,16 @@ function PitchStep({
   setTagline: (v: string) => void;
   tags: StoryTag[];
   toggleTag: (t: StoryTag) => void;
+  slideCls: string;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
   const visibleIds = new Set<StoryTag>([...TOP_GENRES, ...tags]);
   const collapsedTags = ALL_TAGS.filter((t) => visibleIds.has(t.id));
   const shownTags = expanded ? ALL_TAGS : collapsedTags;
   const hiddenCount = ALL_TAGS.length - collapsedTags.length;
 
   return (
-    <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
+    <div className={cn("space-y-5 animate-in fade-in duration-300", slideCls)}>
       <Field label="title">
         <input
           value={title}
