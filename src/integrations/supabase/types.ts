@@ -1,0 +1,989 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
+  public: {
+    Tables: {
+      author_follows: {
+        Row: {
+          author_id: string
+          created_at: string
+          follower_id: string
+        }
+        Insert: {
+          author_id: string
+          created_at?: string
+          follower_id: string
+        }
+        Update: {
+          author_id?: string
+          created_at?: string
+          follower_id?: string
+        }
+        Relationships: []
+      }
+      branch_notes: {
+        Row: {
+          author_id: string
+          branch_id: string
+          created_at: string
+          id: string
+          parent_note_id: string | null
+          text: string
+        }
+        Insert: {
+          author_id: string
+          branch_id: string
+          created_at?: string
+          id?: string
+          parent_note_id?: string | null
+          text: string
+        }
+        Update: {
+          author_id?: string
+          branch_id?: string
+          created_at?: string
+          id?: string
+          parent_note_id?: string | null
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_notes_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branch_notes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branch_notes_parent_note_id_fkey"
+            columns: ["parent_note_id"]
+            isOneToOne: false
+            referencedRelation: "branch_notes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branch_reactions: {
+        Row: {
+          branch_id: string
+          created_at: string
+          id: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          branch_id: string
+          created_at?: string
+          id?: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branch_reactions_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branch_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      branches: {
+        Row: {
+          author_id: string
+          beat: string | null
+          created_at: string
+          id: string
+          is_canon: boolean
+          is_proposal: boolean
+          ord: number
+          parent_branch_id: string | null
+          season_id: string | null
+          story_id: string
+          text: string
+          trending: boolean
+          vote_pct: number
+          weight: Database["public"]["Enums"]["branch_weight"]
+        }
+        Insert: {
+          author_id: string
+          beat?: string | null
+          created_at?: string
+          id: string
+          is_canon?: boolean
+          is_proposal?: boolean
+          ord?: number
+          parent_branch_id?: string | null
+          season_id?: string | null
+          story_id: string
+          text: string
+          trending?: boolean
+          vote_pct?: number
+          weight?: Database["public"]["Enums"]["branch_weight"]
+        }
+        Update: {
+          author_id?: string
+          beat?: string | null
+          created_at?: string
+          id?: string
+          is_canon?: boolean
+          is_proposal?: boolean
+          ord?: number
+          parent_branch_id?: string | null
+          season_id?: string | null
+          story_id?: string
+          text?: string
+          trending?: boolean
+          vote_pct?: number
+          weight?: Database["public"]["Enums"]["branch_weight"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "branches_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branches_parent_branch_id_fkey"
+            columns: ["parent_branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branches_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "branches_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      close_votes: {
+        Row: {
+          created_at: string
+          id: string
+          round_key: string
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          round_key: string
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          round_key?: string
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          story_id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_id: string
+          story_id: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          story_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          created_at: string
+          prefs: Json
+          push_enabled: boolean
+          quiet_hours_end: string | null
+          quiet_hours_start: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          prefs?: Json
+          push_enabled?: boolean
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          prefs?: Json
+          push_enabled?: boolean
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["notification_kind"]
+          payload: Json
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["notification_kind"]
+          payload?: Json
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["notification_kind"]
+          payload?: Json
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          bio: string | null
+          created_at: string
+          handle: string | null
+          hue: string
+          id: string
+          updated_at: string
+        }
+        Insert: {
+          bio?: string | null
+          created_at?: string
+          handle?: string | null
+          hue?: string
+          id: string
+          updated_at?: string
+        }
+        Update: {
+          bio?: string | null
+          created_at?: string
+          handle?: string | null
+          hue?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      reader_bookmarks: {
+        Row: {
+          branch_id: string
+          story_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          branch_id: string
+          story_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          story_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reader_highlights: {
+        Row: {
+          branch_id: string
+          created_at: string
+          end_offset: number
+          id: string
+          note: string | null
+          selected_text: string
+          start_offset: number
+          story_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          branch_id: string
+          created_at?: string
+          end_offset: number
+          id?: string
+          note?: string | null
+          selected_text: string
+          start_offset: number
+          story_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          end_offset?: number
+          id?: string
+          note?: string | null
+          selected_text?: string
+          start_offset?: number
+          story_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      seasons: {
+        Row: {
+          created_at: string
+          id: string
+          number: string
+          ord: number
+          status: Database["public"]["Enums"]["season_status"]
+          story_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+          number: string
+          ord?: number
+          status?: Database["public"]["Enums"]["season_status"]
+          story_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          number?: string
+          ord?: number
+          status?: Database["public"]["Enums"]["season_status"]
+          story_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seasons_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stakes: {
+        Row: {
+          amount: number
+          branch_id: string
+          created_at: string
+          id: string
+          payout: number | null
+          settled_at: string | null
+          status: Database["public"]["Enums"]["stake_status"]
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          branch_id: string
+          created_at?: string
+          id?: string
+          payout?: number | null
+          settled_at?: string | null
+          status?: Database["public"]["Enums"]["stake_status"]
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          branch_id?: string
+          created_at?: string
+          id?: string
+          payout?: number | null
+          settled_at?: string | null
+          status?: Database["public"]["Enums"]["stake_status"]
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stakes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stakes_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stakes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stories: {
+        Row: {
+          archived_at: string | null
+          author_id: string
+          closes_at: string | null
+          contributors_count: number
+          cover_url: string | null
+          created_at: string
+          gradient: string
+          id: string
+          seasons_count: number
+          stakes_display: string
+          status: Database["public"]["Enums"]["story_status"]
+          synopsis: string | null
+          tagline: string
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          author_id: string
+          closes_at?: string | null
+          contributors_count?: number
+          cover_url?: string | null
+          created_at?: string
+          gradient?: string
+          id: string
+          seasons_count?: number
+          stakes_display?: string
+          status?: Database["public"]["Enums"]["story_status"]
+          synopsis?: string | null
+          tagline: string
+          tags?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          author_id?: string
+          closes_at?: string | null
+          contributors_count?: number
+          cover_url?: string | null
+          created_at?: string
+          gradient?: string
+          id?: string
+          seasons_count?: number
+          stakes_display?: string
+          status?: Database["public"]["Enums"]["story_status"]
+          synopsis?: string | null
+          tagline?: string
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stories_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_collaborators: {
+        Row: {
+          created_at: string
+          id: string
+          invited_by: string | null
+          role: Database["public"]["Enums"]["story_collaborator_role"]
+          story_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          role?: Database["public"]["Enums"]["story_collaborator_role"]
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invited_by?: string | null
+          role?: Database["public"]["Enums"]["story_collaborator_role"]
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_collaborators_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_invitations: {
+        Row: {
+          accepted_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          invited_by: string
+          invitee_email: string | null
+          invitee_handle: string | null
+          invitee_user_id: string | null
+          role: Database["public"]["Enums"]["story_collaborator_role"]
+          status: Database["public"]["Enums"]["invitation_status"]
+          story_id: string
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          invited_by: string
+          invitee_email?: string | null
+          invitee_handle?: string | null
+          invitee_user_id?: string | null
+          role?: Database["public"]["Enums"]["story_collaborator_role"]
+          status?: Database["public"]["Enums"]["invitation_status"]
+          story_id: string
+          token: string
+        }
+        Update: {
+          accepted_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string
+          invitee_email?: string | null
+          invitee_handle?: string | null
+          invitee_user_id?: string | null
+          role?: Database["public"]["Enums"]["story_collaborator_role"]
+          status?: Database["public"]["Enums"]["invitation_status"]
+          story_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_invitations_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_devices: {
+        Row: {
+          created_at: string
+          device_id: string
+          enabled: boolean
+          expo_push_token: string | null
+          id: string
+          last_seen_at: string
+          platform: string
+          updated_at: string
+          user_id: string
+          web_push_subscription: Json | null
+        }
+        Insert: {
+          created_at?: string
+          device_id: string
+          enabled?: boolean
+          expo_push_token?: string | null
+          id?: string
+          last_seen_at?: string
+          platform: string
+          updated_at?: string
+          user_id: string
+          web_push_subscription?: Json | null
+        }
+        Update: {
+          created_at?: string
+          device_id?: string
+          enabled?: boolean
+          expo_push_token?: string | null
+          id?: string
+          last_seen_at?: string
+          platform?: string
+          updated_at?: string
+          user_id?: string
+          web_push_subscription?: Json | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wallet_balances: {
+        Row: {
+          available: number
+          pending: number
+          total_lost: number
+          total_won: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          available?: number
+          pending?: number
+          total_lost?: number
+          total_won?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          available?: number
+          pending?: number
+          total_lost?: number
+          total_won?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wallet_balances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wallet_rewards: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          reason: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          reason: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          reason?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: "admin" | "moderator" | "user"
+      branch_weight: "high" | "mid" | "low"
+      invitation_status:
+        | "pending"
+        | "accepted"
+        | "declined"
+        | "revoked"
+        | "expired"
+      notification_kind:
+        | "round_settled"
+        | "branch_canon"
+        | "stake_won"
+        | "stake_lost"
+        | "reply"
+        | "reaction"
+        | "follow"
+        | "system"
+        | "collab_invite"
+        | "collab_accepted"
+        | "invite_pending"
+        | "season_opened"
+        | "vote_opened"
+        | "vote_resolved"
+        | "publish_live"
+        | "mention"
+      season_status: "upcoming" | "live" | "ended"
+      stake_status: "pending" | "won" | "lost" | "refunded"
+      story_collaborator_role: "co_author" | "editor" | "viewer"
+      story_status: "upcoming" | "new" | "live" | "ending-soon" | "ended"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+      branch_weight: ["high", "mid", "low"],
+      invitation_status: [
+        "pending",
+        "accepted",
+        "declined",
+        "revoked",
+        "expired",
+      ],
+      notification_kind: [
+        "round_settled",
+        "branch_canon",
+        "stake_won",
+        "stake_lost",
+        "reply",
+        "reaction",
+        "follow",
+        "system",
+        "collab_invite",
+        "collab_accepted",
+        "invite_pending",
+        "season_opened",
+        "vote_opened",
+        "vote_resolved",
+        "publish_live",
+        "mention",
+      ],
+      season_status: ["upcoming", "live", "ended"],
+      stake_status: ["pending", "won", "lost", "refunded"],
+      story_collaborator_role: ["co_author", "editor", "viewer"],
+      story_status: ["upcoming", "new", "live", "ending-soon", "ended"],
+    },
+  },
+} as const
