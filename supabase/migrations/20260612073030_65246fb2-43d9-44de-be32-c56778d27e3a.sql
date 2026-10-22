@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "story-covers public read" ON storage.objects;

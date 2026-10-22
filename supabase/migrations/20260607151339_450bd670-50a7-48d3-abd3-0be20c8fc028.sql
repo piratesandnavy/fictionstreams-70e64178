@@ -1,0 +1,17 @@
+
+ALTER TABLE public.branches REPLICA IDENTITY FULL;
+ALTER TABLE public.stakes REPLICA IDENTITY FULL;
+ALTER TABLE public.notifications REPLICA IDENTITY FULL;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='branches') THEN
+    EXECUTE 'ALTER PUBLICATION supabase_realtime ADD TABLE public.branches';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='stakes') THEN
+    EXECUTE 'ALTER PUBLICATION supabase_realtime ADD TABLE public.stakes';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='notifications') THEN
+    EXECUTE 'ALTER PUBLICATION supabase_realtime ADD TABLE public.notifications';
+  END IF;
+END $$;

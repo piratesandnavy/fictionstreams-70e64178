@@ -1,0 +1,1 @@
+DELETE FROM public.stories WHERE id = 'symphonie';

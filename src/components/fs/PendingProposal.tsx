@@ -1,0 +1,168 @@
+import { useEffect, useState } from "react";
+import type { Proposal } from "@/lib/mock-story";
+import { AuthorLink } from "./AuthorLink";
+import { StakePopover } from "./StakePopover";
+import { CountdownPill } from "./CountdownPill";
+import { useFsUi } from "./FsUiContext";
+import { useWallet } from "@/lib/use-wallet";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import { renderInline } from "@/lib/inline-md";
+
+export function PendingProposal({
+  proposal,
+  storyId,
+  closesAt,
+  closed,
+  sharePct,
+  totalStake = 0,
+  stakerCount = 0,
+}: {
+  proposal: Proposal;
+  storyId: string;
+  closesAt?: string;
+  closed?: boolean;
+  sharePct?: number;
+  totalStake?: number;
+  stakerCount?: number;
+}) {
+  const serverPct = sharePct ?? proposal.votePct;
+  const [optimisticBump, setOptimisticBump] = useState(0);
+  const [myStake, setMyStake] = useState(0);
+  const [lastLedgerId, setLastLedgerId] = useState<string | null>(null);
+  const [pulse, setPulse] = useState(false);
+  const [undoUntil, setUndoUntil] = useState<number | null>(null);
+  const [remainingMs, setRemainingMs] = useState(0);
+  const { user, openSignIn } = useFsUi();
+  const { stake: stakeLedger, unstake } = useWallet();
+
+  // When server tallies refresh, clear optimistic bump.
+  useEffect(() => {
+    if (optimisticBump !== 0) setOptimisticBump(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sharePct]);
+
+  useEffect(() => {
+    if (!undoUntil) return;
+    const id = setInterval(() => {
+      const left = undoUntil - Date.now();
+      if (left <= 0) {
+        setUndoUntil(null);
+        setRemainingMs(0);
+        clearInterval(id);
+      } else {
+        setRemainingMs(left);
+      }
+    }, 100);
+    return () => clearInterval(id);
+  }, [undoUntil]);
+
+  const stake = (amount: number) => {
+    if (closed) return;
+    if (!user) { openSignIn(); return; }
+    const id = stakeLedger({
+      storyId,
+      branchId: proposal.id,
+      beatText: proposal.text,
+      amount,
+    });
+    setLastLedgerId(id);
+    setMyStake((s) => s + amount);
+    setOptimisticBump((b) => b + Math.max(1, Math.round(amount / 8)));
+    setPulse(true);
+    setTimeout(() => setPulse(false), 400);
+    setUndoUntil(Date.now() + 8000);
+  };
+
+  const undo = () => {
+    if (!undoUntil) return;
+    if (lastLedgerId) unstake(lastLedgerId);
+    setMyStake(0);
+    setLastLedgerId(null);
+    setOptimisticBump(0);
+    setUndoUntil(null);
+    toast("stake undone.");
+  };
+
+  const pct = Math.min(99, serverPct + optimisticBump);
+  const trending = proposal.trending || myStake > 0 || pct >= 40;
+  const quorum = Math.min(100, Math.round((pct / 50) * 100));
+
+  return (
+    <div
+      className={cn(
+        "p-5 rounded-2xl space-y-3 transition-all",
+        trending ? "ring-1 ring-accent/30 bg-accent/5" : "ring-1 ring-foreground/5 bg-card/40",
+        closed && "opacity-60",
+      )}
+    >
+      <p
+        className={cn(
+          "text-base font-serif text-pretty leading-relaxed",
+          trending ? "text-foreground/90" : "text-foreground/75",
+        )}
+      >
+        {renderInline(proposal.text)}
+      </p>
+
+      <div className="h-0.5 rounded-full bg-foreground/5 overflow-hidden">
+        <div
+          className={cn(
+            "h-full rounded-full transition-all duration-500",
+            trending ? "bg-accent" : "bg-foreground/30",
+            pulse && "scale-x-105",
+          )}
+          style={{ width: `${quorum}%` }}
+        />
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+          <span
+            className={cn(
+              "px-2 py-0.5 rounded-full text-[9px] font-medium lowercase shrink-0",
+              trending ? "bg-accent/15 text-accent-foreground" : "bg-foreground/5 text-foreground/55",
+            )}
+          >
+            {proposal.beat}
+          </span>
+          <span className="text-[10px] text-foreground/40 truncate">
+            <AuthorLink handle={proposal.author} />
+          </span>
+          {closesAt && !closed && <CountdownPill closesAt={closesAt} />}
+          {closed && <span className="text-[10px] text-foreground/40 lowercase">closed</span>}
+          {totalStake > 0 && (
+            <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
+              {totalStake}★ · {stakerCount} {stakerCount === 1 ? "backer" : "backers"}
+            </span>
+          )}
+          {myStake > 0 && (
+            <span className="text-[10px] text-accent lowercase tabular-nums">
+              you: {myStake} ★
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {undoUntil ? (
+            <button
+              onClick={undo}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/20 hover:ring-foreground/40 tabular-nums"
+            >
+              undo · {Math.ceil(remainingMs / 1000)}s
+            </button>
+          ) : (
+            !closed && <StakePopover onStake={stake} label={myStake > 0 ? "stake more" : "stake"} />
+          )}
+          <span
+            className={cn(
+              "text-[10px] tabular-nums",
+              trending ? "text-accent" : "text-foreground/40",
+            )}
+          >
+            {pct}%
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
