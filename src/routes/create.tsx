@@ -1001,12 +1001,27 @@ function PitchStep({
   return (
     <div className={cn("space-y-5 pt-4 animate-in fade-in duration-300", slideCls)}>
       <Field label="front cover title">
-        <input
+        <textarea
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) =>
+            setTitle(e.target.value.replace(/\s*\n\s*/g, " ").slice(0, 60))
+          }
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              (e.target as HTMLTextAreaElement).blur();
+            }
+          }}
           placeholder="lowercase looks best. 3+ characters."
           maxLength={60}
-          className="w-full bg-transparent outline-none text-[2.25rem] leading-tight font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2"
+          rows={1}
+          ref={(el) => {
+            if (el) {
+              el.style.height = "auto";
+              el.style.height = `${el.scrollHeight}px`;
+            }
+          }}
+          className="w-full bg-transparent outline-none text-[2.25rem] leading-tight font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none overflow-hidden"
         />
       </Field>
 
