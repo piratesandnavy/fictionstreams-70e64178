@@ -1,8 +1,8 @@
-import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ArrowDown, ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
+import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
 import { BranchNotes } from "@/components/fs/BranchNotes";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -18,12 +18,15 @@ import type { Highlight } from "@/lib/reader.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { BranchReactions } from "@/components/fs/BranchReactions";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
+import { ReaderPendingBranches } from "@/components/fs/ReaderPendingBranches";
+import { useRealtimeStory } from "@/lib/use-realtime-story";
 
 
 const storyQueryOptions = (id: string) =>
   queryOptions({
     queryKey: ["story", id],
     queryFn: () => getStoryFn({ data: { id } }),
+    refetchInterval: 15_000,
   });
 
 const storiesListQueryOptions = queryOptions({
@@ -54,9 +57,10 @@ export const Route = createFileRoute("/s/$storyId/read")({
       { property: "og:title", content: title },
       { property: "og:description", content: description.slice(0, 300) },
       { property: "og:type", content: "article" },
+      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: url },
     ];
-    if (story?.cover) {
+    if (story?.cover?.startsWith("https://")) {
       meta.push({ property: "og:image", content: story.cover });
       meta.push({ name: "twitter:image", content: story.cover });
     }
@@ -85,13 +89,14 @@ export const Route = createFileRoute("/s/$storyId/read")({
 
 function ReaderRoute() {
   const { storyId } = Route.useParams();
+  useRealtimeStory(storyId);
   const { data: storyMaybe } = useSuspenseQuery(storyQueryOptions(storyId));
   const { data: stories } = useSuspenseQuery(storiesListQueryOptions);
-  const story = storyMaybe!;
+  if (!storyMaybe) throw notFound();
+  const story = storyMaybe;
   const { user } = useFsUi();
   if (story.archived && user?.id !== story.authorId) throw notFound();
   const { beat: deepLinkBeat } = Route.useSearch();
-  const navigate = useNavigate();
   const canonical = story.canonical ?? [];
   const isEnded = story.status === "ended";
   const {
@@ -324,7 +329,8 @@ function ReaderRoute() {
         setSelection(null);
         return;
       }
-      const branchId = startBeat.dataset.bid!;
+      const branchId = startBeat.dataset.bid;
+      if (!branchId) return;
       const branch = canonical.find((b: Branch) => b.id === branchId);
       if (!branch) {
         setSelection(null);
@@ -560,19 +566,6 @@ function ReaderRoute() {
                 {!isEnded && (
                   <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2">
                     <button
-                      onClick={() =>
-                        navigate({
-                          to: "/s/$storyId",
-                          params: { storyId: story.id },
-                          hash: "pending",
-                        })
-                      }
-                      className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-foreground text-background text-[12px] lowercase font-medium hover:opacity-90 transition-opacity"
-                    >
-                      jump to vote
-                      <ArrowDown className="size-3.5" />
-                    </button>
-                    <button
                       onClick={scrollToTop}
                       className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full ring-1 ring-foreground/15 text-[12px] lowercase text-foreground/70 hover:text-foreground hover:ring-foreground/40 transition-colors"
                     >
@@ -587,6 +580,15 @@ function ReaderRoute() {
                     : "scroll up to read backwards through the story."}
                 </p>
               </div>
+
+              {!isEnded && story.status !== "upcoming" && (
+                <ReaderPendingBranches
+                  storyId={story.id}
+                  proposals={story.proposals ?? []}
+                  parent={canonical[canonical.length - 1]}
+                  closesAt={story.closesAt}
+                />
+              )}
 
               {/* next-story continuity card */}
               {nextStory && (

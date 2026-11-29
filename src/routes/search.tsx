@@ -25,6 +25,8 @@ export const Route = createFileRoute("/search")({
           "Search across every collaborative story on fictionstreams — find stories, individual beats, and authors by name or by what's inside the prose.",
       },
       { property: "og:url", content: "https://fictionstreams.com/search" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://fictionstreams.com/search" }],
   }),

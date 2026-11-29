@@ -9,6 +9,11 @@ export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
       { title: "Reset password · fictionstreams" },
+      { name: "description", content: "Choose a new password for your fictionstreams account." },
+      { property: "og:title", content: "Reset password · fictionstreams" },
+      { property: "og:description", content: "Choose a new password for your fictionstreams account." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
     ],
   }),

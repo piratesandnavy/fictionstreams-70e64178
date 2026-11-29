@@ -9,7 +9,14 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/invite/$token")({
-  head: () => ({ meta: [{ title: "co-author invite — fictionstreams" }] }),
+  head: () => ({ meta: [
+    { title: "co-author invite — fictionstreams" },
+    { name: "description", content: "Join a collaborative story as a co-author on fictionstreams." },
+    { property: "og:title", content: "co-author invite — fictionstreams" },
+    { property: "og:description", content: "Join a collaborative story as a co-author on fictionstreams." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: InviteRoute,
 });
 
