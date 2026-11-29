@@ -17,7 +17,6 @@ import { AuthorSheet } from "@/components/fs/AuthorSheet";
 import { WalletDrawer } from "@/components/fs/WalletDrawer";
 import { SignInDialog } from "@/components/fs/SignInDialog";
 import { ClaimHandleDialog } from "@/components/fs/ClaimHandleDialog";
-import { IntroOverlay } from "@/components/fs/IntroOverlay";
 import { KeymapOverlay } from "@/components/fs/KeymapOverlay";
 import { GlobalShortcuts } from "@/components/fs/GlobalShortcuts";
 
@@ -200,7 +199,7 @@ function RootComponent() {
         <WalletDrawer />
         <SignInDialog />
         <ClaimHandleDialog />
-        <IntroOverlay />
+        {/* IntroOverlay is temporarily hidden; keep its implementation for later. */}
         <KeymapOverlay />
         <GlobalShortcuts />
       </FsUiProvider>
