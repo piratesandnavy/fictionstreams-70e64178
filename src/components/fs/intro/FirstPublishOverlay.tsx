@@ -4,7 +4,8 @@ import { Check, Copy, Share2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
-import { grantFirstPublishBonusFn, FIRST_PUBLISH_REWARD } from "@/lib/wallet.functions";
+import { grantFirstPublishBonusFn } from "@/lib/wallet.functions";
+import { confirmedPublishBonus } from "@/lib/publish-bonus";
 import { toast } from "sonner";
 
 export type PublishedStoryInfo = {
@@ -40,7 +41,7 @@ export function PublishCelebrationOverlay({
     grant()
       .then((res) => {
         if (!alive) return;
-        setBonus({ amount: res.granted ? res.amount : FIRST_PUBLISH_REWARD, granted: res.granted });
+        setBonus({ amount: res.amount, granted: res.granted });
         if (res.granted) qc.invalidateQueries({ queryKey: ["wallet"] });
       })
       .catch(() => {
@@ -83,7 +84,7 @@ export function PublishCelebrationOverlay({
     window.open(`https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(storyUrl)}`, "_blank", "noopener");
   };
 
-  const showBonus = bonus?.granted === true && bonus.amount > 0;
+  const bonusAmount = confirmedPublishBonus(bonus);
   const hook = story?.openingBeat?.trim();
 
   useEffect(() => {
@@ -154,14 +155,16 @@ export function PublishCelebrationOverlay({
           )}
 
           {/* steward reward card */}
+          {bonusAmount !== null && (
           <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3 sm:p-4 text-left space-y-1">
             <p className="text-[10px] tracking-[0.14em] uppercase text-foreground/70">
-              ★ {showBonus ? `+${bonus!.amount}` : `+${FIRST_PUBLISH_REWARD}`} steward genesis bonus
+              ★ +{bonusAmount} steward genesis bonus
             </p>
             <p className="text-[11px] leading-snug text-foreground/55 lowercase">
               as steward, you earn royalties on conviction staked across future canon rounds.
             </p>
           </div>
+          )}
 
           {/* actions */}
           <div className="flex flex-col items-center gap-2">

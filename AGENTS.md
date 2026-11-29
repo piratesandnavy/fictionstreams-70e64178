@@ -4,3 +4,5 @@
 - Load participants with the story detail query and periodically refresh while visible; private stake realtime events cannot announce every voter to every reader.
 - Scope public content reads through visible parent stories and preserve owner reads; follow relationships are owner-only and unclaimed profiles are not public.
 - Reader voting reuses the regular proposal carousel, position card, composer, wallet actions, and tally query keys; keep both views on the same voting mechanics.
+- Display publish rewards only from confirmed grant results; keep this decision in a pure helper so pending and repeat grants cannot promise coins.
+- Automatic settlement emits the winning writer's canon notification through the shared notification emitter, independent of ownership or stakes, so native push preferences apply.

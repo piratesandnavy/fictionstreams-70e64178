@@ -1,5 +1,9 @@
 # Current tasks
 
+- [x] Verify and fix the false publish-bonus promise.
+- [x] Verify and fix missing winning-writer notifications in automatic settlement.
+- [x] Test the two fixes and resolve only their Project monitoring findings.
+
 - [x] Add pending branches and voting below the reader canon, with a carousel on mobile and desktop.
 - [x] Verify signed-in reader voting and single-column layouts.
 

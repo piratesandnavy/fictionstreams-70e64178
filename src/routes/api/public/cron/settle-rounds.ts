@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { canonNotification } from "@/lib/canon-notification";
 
 type Tally = { branchId: string; total: number; stakers: Set<string> };
 
 async function settleStory(storyId: string, authorId: string) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   // Aggregate pending stakes
   const { data: stakes, error: stakesErr } = await supabaseAdmin
     .from("stakes")
@@ -26,7 +27,7 @@ async function settleStory(storyId: string, authorId: string) {
 
   let winnerBranchId: string | undefined;
   if (tallies.size > 0) {
-    winnerBranchId = Array.from(tallies.values()).sort((a, b) => b.total - a.total)[0].branchId;
+    winnerBranchId = Array.from(tallies.values()).sort((a, b) => b.total - a.total)[0]?.branchId;
   } else {
     const { data: anyProp } = await supabaseAdmin
       .from("branches")
@@ -57,13 +58,15 @@ async function settleStory(storyId: string, authorId: string) {
   const nextOrd = (existingCanon?.[0]?.ord ?? 0) + 1;
 
   // Flip winner to canon
-  const { data: winnerBranch } = await supabaseAdmin
+  const { data: winnerBranch, error: winnerError } = await supabaseAdmin
     .from("branches")
     .update({ is_canon: true, is_proposal: false, ord: nextOrd })
     .eq("id", winnerBranchId)
     .eq("story_id", storyId)
-    .select("id,text")
+    .select("id,text,author_id")
     .maybeSingle();
+  if (winnerError) throw new Error(winnerError.message);
+  if (!winnerBranch) throw new Error("winning branch not found");
 
   // Settle pending stakes
   const now = new Date().toISOString();
@@ -129,6 +132,11 @@ async function settleStory(storyId: string, authorId: string) {
     await supabaseAdmin.from("notifications").insert(notifs);
   }
 
+  // A winning writer need not have staked or own the story. Use the shared
+  // emitter so their canon notification also follows native push preferences.
+  const { emitNotification } = await import("@/lib/notifications.server");
+  await emitNotification(canonNotification(storyId, winnerBranch));
+
   return { storyId, settled: true, winnerBranchId, stakers: stakes?.length ?? 0 };
 }
 
@@ -138,10 +146,12 @@ export const Route = createFileRoute("/api/public/cron/settle-rounds")({
       POST: async ({ request }) => {
         // Lightweight protection: require apikey header to match the publishable key.
         const apikey = request.headers.get("apikey");
-        const expected = process.env.SUPABASE_PUBLISHABLE_KEY;
+        const expected = process.env['SUPABASE_PUBLISHABLE_KEY'];
         if (!apikey || !expected || apikey !== expected) {
           return new Response("unauthorized", { status: 401 });
         }
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
         const nowIso = new Date().toISOString();
         const { data: due, error } = await supabaseAdmin
