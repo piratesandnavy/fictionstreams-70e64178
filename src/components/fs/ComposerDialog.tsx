@@ -9,7 +9,9 @@ import { toast } from "sonner";
 import { Eye, Pencil, Sparkles, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { generateCliffhangersFn } from "@/lib/cliffhangers.functions";
-import { appendCliffhanger, PROPOSAL_STAKE } from "@/lib/cliffhangers";
+import { appendCliffhanger } from "@/lib/cliffhangers";
+import { useWallet } from "@/lib/use-wallet";
+import { canAffordProposalStake, DEFAULT_PROPOSAL_STAKE, PROPOSAL_STAKES } from "@/lib/proposal-stake";
 import { renderInline as renderMd } from "@/lib/inline-md";
 import { DictateButton } from "@/components/fs/DictateButton";
 
@@ -30,6 +32,8 @@ export function ComposerDialog({
   onSubmit: (p: Proposal, stake: number) => void;
 }) {
   const { user, openSignIn } = useFsUi();
+  const { balance, isLoading: walletLoading } = useWallet();
+  const [stake, setStake] = useState(DEFAULT_PROPOSAL_STAKE);
   const draftKey = `fs_draft_${(parentText || "root").slice(0, 40)}`;
   const [draft, setDraft] = useLocalState<string>(draftKey, "");
   const [text, setText] = useState("");
@@ -45,6 +49,7 @@ export function ComposerDialog({
     if (open) {
       setText(draft || "");
       setBeat(lockedBeat ?? BEAT_TAGS[0]);
+      setStake(DEFAULT_PROPOSAL_STAKE);
       setPreview(false);
     }
     generationId.current += 1;
@@ -76,6 +81,7 @@ export function ComposerDialog({
   const submit = () => {
     if (!text.trim()) return;
     if (!user) { openSignIn(); onOpenChange(false); return; }
+    if (walletLoading || !canAffordProposalStake(stake, balance)) { toast.error("not enough stars."); return; }
     onSubmit(
       {
         id: `u-${Date.now()}`,
@@ -84,7 +90,7 @@ export function ComposerDialog({
         beat,
         votePct: 0,
       },
-      PROPOSAL_STAKE,
+      stake,
     );
     setDraft("");
     onOpenChange(false);
@@ -273,7 +279,39 @@ export function ComposerDialog({
             </div>
           </div>
 
-          <div className="flex items-center justify-end pt-2 border-t border-foreground/5">
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-[10px] text-foreground/35 lowercase">stake</span>
+              <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
+                balance: {walletLoading ? "…" : balance.toLocaleString()} ★
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="proposal stake">
+              {PROPOSAL_STAKES.map((amount) => (
+                <Button
+                  key={amount}
+                  variant="ghost"
+                  onClick={() => setStake(amount)}
+                  disabled={!!user && (walletLoading || !canAffordProposalStake(amount, balance))}
+                  aria-pressed={stake === amount}
+                  aria-label={`stake ${amount} stars on your proposal`}
+                  className={cn(
+                    "h-auto px-3 py-1 rounded-full text-[11px] tabular-nums ring-1 transition-colors",
+                    stake === amount
+                      ? "bg-accent/15 ring-accent/40 text-foreground"
+                      : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30",
+                  )}
+                >
+                  {amount} ★
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-2 border-t border-foreground/5">
+            <span className="text-[11px] text-foreground/45 lowercase">
+              cost: <span className="text-foreground/80 tabular-nums">{stake} ★</span>
+            </span>
             <div className="flex items-center gap-2">
               <Button variant="ghost"
                 onClick={() => onOpenChange(false)}
@@ -283,7 +321,7 @@ export function ComposerDialog({
               </Button>
               <Button
                 onClick={submit}
-                disabled={!text.trim()}
+                disabled={!text.trim() || (!!user && (walletLoading || !canAffordProposalStake(stake, balance)))}
                 className="bg-foreground text-background px-4 py-1.5 rounded-full text-[12px] font-medium lowercase hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 {user ? "propose" : "sign in"}

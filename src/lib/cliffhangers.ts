@@ -1,4 +1,3 @@
-export const PROPOSAL_STAKE = 0;
 export const DROP_LIMIT = 280;
 
 export function appendCliffhanger(draft: string, ending: string): string | null {

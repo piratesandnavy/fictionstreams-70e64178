@@ -1,10 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { appendCliffhanger, validateCliffhangers, PROPOSAL_STAKE } from "./cliffhangers.ts";
-
-it("proposals have no automatic stake after removing the stake section", () => {
-  assert.equal(PROPOSAL_STAKE, 0);
-});
+import { appendCliffhanger, validateCliffhangers } from "./cliffhangers.ts";
 
 it("returns exactly three distinct draft-based cliffhangers", () => {
   const endings = ["Then she heard her own voice.", "The lock began to turn.", "Who had left the fourth cup?"];
