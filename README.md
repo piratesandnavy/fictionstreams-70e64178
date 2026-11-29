@@ -16,12 +16,11 @@ When Pages is enabled, the repository-level Pages root is an additional
 Version 1 entry point that redirects to the official production site. Version
 2 is served from its own subdirectory and never redirects to production.
 
-Current hosting status: the repository is private and the GitHub API reports
-`Your current plan does not support GitHub Pages for this repository.` Pages
-therefore remains disabled and the `github.io` URL returns 404. The workflow
-and artifact are ready, but deployment requires either a plan that supports
-Pages for private repositories or an explicit decision to make this repository
-public. Neither change is made by this branch.
+Current hosting status: the repository is public and GitHub Pages is enabled.
+Version 2 is deployed at
+[piratesandnavy.github.io/fictionstreams-70e64178/Version-2_Siddharth/](https://piratesandnavy.github.io/fictionstreams-70e64178/Version-2_Siddharth/).
+The production domain remains separate and is not configured as a Pages custom
+domain.
 
 ## Deployment and isolation
 
