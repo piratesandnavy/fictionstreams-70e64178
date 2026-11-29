@@ -224,6 +224,38 @@ export type Database = {
         }
         Relationships: []
       }
+      drop_visual_unlocks: {
+        Row: {
+          cost: number
+          created_at: string
+          producer_share: number
+          user_id: string
+          visual_id: string
+        }
+        Insert: {
+          cost: number
+          created_at?: string
+          producer_share: number
+          user_id: string
+          visual_id: string
+        }
+        Update: {
+          cost?: number
+          created_at?: string
+          producer_share?: number
+          user_id?: string
+          visual_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drop_visual_unlocks_visual_id_fkey"
+            columns: ["visual_id"]
+            isOneToOne: false
+            referencedRelation: "drop_visuals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drop_visual_votes: {
         Row: {
           created_at: string
@@ -907,6 +939,15 @@ export type Database = {
       spend_cover_redesign: { Args: never; Returns: number }
       spend_visual_coins: {
         Args: { _cost: number; _user_id: string }
+        Returns: number
+      }
+      unlock_visual: {
+        Args: {
+          _cost: number
+          _producer_share: number
+          _user_id: string
+          _visual_id: string
+        }
         Returns: number
       }
     }

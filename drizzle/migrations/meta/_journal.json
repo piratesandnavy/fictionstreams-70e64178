@@ -43,6 +43,13 @@
       "when": 1795988331726,
       "tag": "0005_story_cadence_round_clock",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795989717813,
+      "tag": "0006_drop_visual_unlocks",
+      "breakpoints": true
     }
   ]
 }
