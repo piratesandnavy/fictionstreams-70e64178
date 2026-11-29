@@ -5,7 +5,7 @@ const DRAFT_KEY = "fs:create-draft:v1";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { Sparkles, Loader2, Check, X, AtSign, Mail, Lock, Plus } from "lucide-react";
+import { Sparkles, Loader2, Check, X, AtSign, Mail, Lock, Plus, Star } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -19,7 +19,7 @@ import { optimizeForUpload } from "@/lib/cover-image";
 import { toast } from "sonner";
 import { DictateButton } from "@/components/fs/DictateButton";
 import { generateCliffhangersFn } from "@/lib/cliffhangers.functions";
-import { appendCliffhanger, DROP_LIMIT } from "@/lib/cliffhangers";
+import { appendCliffhanger, DROP_LIMIT, EXTRA_CLIFFHANGERS_COST } from "@/lib/cliffhangers";
 import { extractCastFn } from "@/lib/cast.functions";
 import { normalizeCast, titleCaseWords, CAST_MAX, type CastMember } from "@/lib/cast";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
@@ -1158,28 +1158,30 @@ function PitchStep({
 
 function OpeningCliffhangers({ text, setText, context }: { text: string; setText: (v: string) => void; context: { title: string; tagline: string; genres: string[]; cast: CastMember[] } }) {
   const { user, openSignIn } = useFsUi();
+  const qc = useQueryClient();
   const generate = useServerFn(generateCliffhangersFn);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<{ draft: string; endings: string[] } | null>(null);
+  const [endings, setEndings] = useState<string[]>([]);
   const reqId = useRef(0);
   const trimmed = text.trim();
   const tooLong = trimmed.length > DROP_LIMIT - 20;
-  const visible = suggestions?.draft === text ? suggestions.endings : [];
+  const paid = endings.length > 0;
 
   const run = async () => {
     if (!user) { openSignIn(); return; }
     if (!trimmed || tooLong || generating) return;
     const id = ++reqId.current;
-    const draft = text;
     setGenerating(true);
     setError(null);
-    setSuggestions(null);
     try {
-      const result = await generate({ data: { text: draft, parentText: "", context } });
+      const result = await generate({ data: { text, parentText: "", context, paid, avoid: endings } });
       if (id !== reqId.current) return;
       if (result.error) setError(result.error);
-      else setSuggestions({ draft, endings: result.endings });
+      else {
+        setEndings((prev) => [...prev, ...result.endings.filter((e) => !prev.includes(e))]);
+        if (paid) void qc.invalidateQueries({ queryKey: ["wallet"] });
+      }
     } catch {
       if (id === reqId.current) setError("couldn’t create endings right now. your draft is safe.");
     } finally {
@@ -1189,6 +1191,27 @@ function OpeningCliffhangers({ text, setText, context }: { text: string; setText
 
   return (
     <div className="space-y-2 pt-1">
+      <div aria-live="polite" className="space-y-1">
+        {endings.map((ending, i) => {
+          const fits = appendCliffhanger(text, ending) !== null;
+          return (
+            <button
+              key={ending}
+              type="button"
+              disabled={!fits}
+              aria-label={`add cliffhanger ${i + 1}`}
+              onClick={() => {
+                const combined = appendCliffhanger(text, ending);
+                if (combined !== null) setText(combined);
+              }}
+              className="w-full flex items-start justify-between gap-2 rounded-lg px-3 py-2 text-left font-serif text-[14px] text-foreground/75 hover:bg-foreground/[0.04] disabled:opacity-35 disabled:cursor-not-allowed"
+            >
+              <span className="min-w-0">{ending}</span>
+              <Plus className="size-4 shrink-0 mt-0.5" />
+            </button>
+          );
+        })}
+      </div>
       <button
         type="button"
         onClick={() => void run()}
@@ -1197,28 +1220,14 @@ function OpeningCliffhangers({ text, setText, context }: { text: string; setText
         className="w-full inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-[12px] lowercase text-foreground/65 ring-1 ring-foreground/10 hover:text-foreground hover:ring-foreground/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       >
         {generating ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : <Sparkles className="size-3.5" />}
-        {generating ? "finding cliffhangers…" : "add three cliffhangers"}
+        {generating ? "finding cliffhangers…" : paid ? "add three more cliffhangers" : "add three cliffhangers"}
+        {paid && !generating && (
+          <span className="inline-flex items-center gap-0.5 text-foreground/50 tabular-nums">
+            · {EXTRA_CLIFFHANGERS_COST} <Star className="size-3 fill-current" aria-label="stars" />
+          </span>
+        )}
       </button>
       {error && <p role="alert" className="text-[11px] text-destructive">{error}</p>}
-      <div aria-live="polite" className="space-y-1">
-        {visible.map((ending, i) => (
-          <button
-            key={ending}
-            type="button"
-            aria-label={`add cliffhanger ${i + 1}`}
-            onClick={() => {
-              const combined = appendCliffhanger(text, ending);
-              if (combined === null) return;
-              setText(combined);
-              setSuggestions(null);
-            }}
-            className="w-full flex items-start justify-between gap-2 rounded-lg px-3 py-2 text-left font-serif text-[14px] text-foreground/75 hover:bg-foreground/[0.04]"
-          >
-            <span className="min-w-0">{ending}</span>
-            <Plus className="size-4 shrink-0 mt-0.5" />
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
