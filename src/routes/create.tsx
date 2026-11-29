@@ -29,7 +29,6 @@ import {
   COVER_REDESIGN_COST,
   coverGenerationKind,
   isJacketComplete,
-  shouldAutoGenerateInitialCover,
   type CoverGenerationKind,
 } from "@/lib/cover-generation";
 
@@ -135,7 +134,6 @@ function CreateStoryRoute() {
   const [coverPrompt, setCoverPrompt] = useState("");
   const [coverStyle, setCoverStyle] = useState<string | null>(null);
   const [hasGeneratedCover, setHasGeneratedCover] = useState(false);
-  const autoCoverRequested = useRef(false);
   const coverGeneratingRef = useRef(false);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const slideCls = dir === "fwd" ? "slide-in-from-right-4" : "slide-in-from-left-4";
@@ -267,19 +265,6 @@ function CreateStoryRoute() {
       setCoverGenerating(false);
     }
   }, [balance, coverPrompt, coverStyle, openSignIn, openingBeat, qc, spendCoverRedesign, tags, tagline, title, user, walletLoading]);
-
-  useEffect(() => {
-    if (coverUrl) autoCoverRequested.current = true;
-    if (!shouldAutoGenerateInitialCover({
-      step,
-      draftLoaded,
-      hasSavedCover: !!coverUrl,
-      hasPreview: !!coverPreview,
-      alreadyRequested: autoCoverRequested.current,
-    })) return;
-    autoCoverRequested.current = true;
-    void generateCover("initial");
-  }, [coverPreview, coverUrl, draftLoaded, generateCover, step]);
 
   const useThisCover = async () => {
     if (!coverPreview?.isFinal || coverSaving) return;
@@ -647,10 +632,10 @@ function CreateStoryRoute() {
                 <button
                   onClick={() => generateCover("redesign")}
                   disabled={walletLoading}
-                  className="px-4 py-2 rounded-full bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/65 text-[12px] lowercase inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                  className="w-full max-w-[320px] py-4 rounded-full bg-foreground text-background text-[14px] font-medium tracking-widest uppercase inline-flex items-center justify-center gap-2 shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
                 >
-                  <Sparkles className="size-3" />
-                  {walletLoading ? "checking coins…" : `redesign · ${COVER_REDESIGN_COST} coins`}
+                  <Sparkles className="size-4" />
+                  {walletLoading ? "checking coins…" : `redesign the cover · ${COVER_REDESIGN_COST} coins`}
                 </button>
                 {user && !walletLoading && (
                   <span className="text-[10px] lowercase text-foreground/40">balance · {balance} coins</span>
@@ -673,10 +658,25 @@ function CreateStoryRoute() {
                 <button
                   onClick={() => generateCover("redesign")}
                   disabled={walletLoading}
-                  className="text-[11px] text-foreground/55 hover:text-foreground lowercase disabled:opacity-40"
+                  className="w-full max-w-[320px] py-4 rounded-full bg-foreground text-background text-[14px] font-medium tracking-widest uppercase inline-flex items-center justify-center gap-2 shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
                 >
-                  {walletLoading ? "checking coins…" : `redesign cover · ${COVER_REDESIGN_COST} coins`}
+                  <Sparkles className="size-4" />
+                  {walletLoading ? "checking coins…" : `redesign the cover · ${COVER_REDESIGN_COST} coins`}
                 </button>
+              </div>
+            )}
+
+            {!coverPreview && !coverUrl && !coverGenerating && !coverError && (
+              <div className="w-full flex flex-col items-center gap-1.5 pt-2">
+                <button
+                  onClick={() => generateCover(coverGenerationKind(hasGeneratedCover))}
+                  disabled={walletLoading}
+                  className="w-full max-w-[320px] py-4 rounded-full bg-foreground text-background text-[14px] font-medium tracking-widest uppercase inline-flex items-center justify-center gap-2 shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
+                >
+                  <Sparkles className="size-4" />
+                  {hasGeneratedCover ? `design the cover · ${COVER_REDESIGN_COST} coins` : "design the cover"}
+                </button>
+                {!hasGeneratedCover && <span className="text-[10px] lowercase text-foreground/40">your first cover is free</span>}
               </div>
             )}
 
