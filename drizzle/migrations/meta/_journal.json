@@ -15,6 +15,13 @@
       "when": 1795980194120,
       "tag": "0001_add_cover_redesign_coin_charge",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795981168887,
+      "tag": "0002_scope_selected_public_read_policies",
+      "breakpoints": true
     }
   ]
 }

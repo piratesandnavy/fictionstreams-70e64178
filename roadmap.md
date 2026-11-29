@@ -4,3 +4,9 @@
 - [x] Automatically generate the first cover for free on entering COVER.
 - [x] Charge exactly 50 coins for each redesign, with balance feedback and safe failure handling.
 - [x] Add focused rule tests, verify the flow in the browser, and apply the required package security update.
+
+## Selected security access rules
+- [x] Restrict story and author follows to their owners.
+- [x] Scope public story content to unarchived stories, preserving owner access.
+- [x] Keep claimed public profiles visible while protecting unclaimed profiles.
+- [x] Verify the eight selected rules and update only their findings.
