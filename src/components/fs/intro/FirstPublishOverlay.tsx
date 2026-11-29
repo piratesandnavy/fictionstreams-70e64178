@@ -86,58 +86,66 @@ export function PublishCelebrationOverlay({
   const showBonus = bonus?.granted === true && bonus.amount > 0;
   const hook = story?.openingBeat?.trim();
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-[70] animate-in fade-in duration-300 flex flex-col bg-background text-foreground">
+    <div className="fixed inset-0 z-[70] h-dvh animate-in fade-in duration-300 flex flex-col overflow-hidden bg-background text-foreground">
       <button
         onClick={close}
-        className="absolute top-4 right-4 size-9 rounded-full hover:bg-foreground/5 flex items-center justify-center text-foreground/40 hover:text-foreground/80 transition-colors z-10"
+        className="absolute top-[max(env(safe-area-inset-top),12px)] right-3 size-8 rounded-full hover:bg-foreground/5 flex items-center justify-center text-foreground/40 hover:text-foreground/80 transition-colors z-10"
         aria-label="close"
       >
         <X className="size-4" />
       </button>
 
-      <div className="flex-1 flex items-center justify-center px-6 py-12 overflow-y-auto">
-        <div className="w-full max-w-md text-center space-y-8 animate-in fade-in duration-500">
+      <div className="flex-1 min-h-0 flex items-center justify-center px-5 pt-3 pb-[max(env(safe-area-inset-bottom),76px)] sm:px-6 sm:py-10 overflow-hidden">
+        <div className="w-full max-w-md text-center space-y-4 sm:space-y-6 animate-in fade-in duration-500">
           {/* animated star cluster */}
-          <div className="relative h-24 flex items-end justify-center gap-3">
-            <StarGlyph delay={0} size="text-4xl" />
-            <StarGlyph delay={120} size="text-5xl" />
-            <StarGlyph delay={240} size="text-4xl" />
+          <div className="relative h-12 sm:h-20 flex items-center justify-center gap-2 sm:gap-3">
+            <StarGlyph delay={0} size="text-3xl sm:text-4xl" />
+            <StarGlyph delay={120} size="text-4xl sm:text-5xl" />
+            <StarGlyph delay={240} size="text-3xl sm:text-4xl" />
           </div>
 
-          <div className="space-y-3">
-            <h2 className="font-serif text-[36px] leading-[1.05] text-foreground text-balance lowercase">
+          <div className="space-y-2 sm:space-y-3">
+            <h2 className="font-serif text-[32px] sm:text-[36px] leading-[1.05] text-foreground text-balance lowercase">
               your fiction is live.
             </h2>
-            <p className="font-serif italic text-[15px] text-foreground/60 text-balance max-w-sm mx-auto">
+            <p className="font-serif italic text-[14px] sm:text-[15px] text-foreground/60 text-balance max-w-sm mx-auto">
               readers & writers are arriving for drop 1.
             </p>
           </div>
 
           {/* story artifact card */}
           {story?.title && (
-            <div className="flex items-stretch gap-4 text-left rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4">
+            <div className="flex items-center gap-3 text-left rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3 sm:gap-4 sm:p-4">
               {story.coverUrl ? (
                 <img
                   src={story.coverUrl}
                   alt=""
-                  className="w-16 h-20 rounded-lg object-cover shrink-0 border border-foreground/10"
+                  className="w-14 h-[72px] rounded-lg object-cover shrink-0 border border-foreground/10"
                 />
               ) : (
-                <div className="w-16 h-20 rounded-lg shrink-0 border border-foreground/10 bg-foreground/[0.06] flex items-center justify-center font-serif text-xl text-foreground/40">
+                <div className="w-14 h-[72px] rounded-lg shrink-0 border border-foreground/10 bg-foreground/[0.06] flex items-center justify-center font-serif text-xl text-foreground/40">
                   ★
                 </div>
               )}
-              <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="min-w-0 flex-1 space-y-1">
                 <p className="font-serif text-[17px] leading-tight lowercase text-foreground truncate">
                   {story.title}
                 </p>
-                <p className="text-[10px] tracking-[0.18em] uppercase text-foreground/45">
+                <p className="text-[9px] tracking-[0.14em] uppercase text-foreground/45">
                   stewarded by {story.handle ?? "@you"}
                   {story.cadenceLabel ? ` · ${story.cadenceLabel}` : ""}
                 </p>
                 {hook && (
-                  <p className="font-serif italic text-[12px] leading-snug text-foreground/55 line-clamp-2">
+                  <p className="font-serif italic text-[11px] leading-snug text-foreground/55 line-clamp-2">
                     “{hook}”
                   </p>
                 )}
@@ -146,35 +154,35 @@ export function PublishCelebrationOverlay({
           )}
 
           {/* steward reward card */}
-          <div className="rounded-2xl border border-foreground/10 bg-foreground/[0.03] p-4 text-left space-y-1.5">
-            <p className="text-[11px] tracking-[0.18em] uppercase text-foreground/70">
+          <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3 sm:p-4 text-left space-y-1">
+            <p className="text-[10px] tracking-[0.14em] uppercase text-foreground/70">
               ★ {showBonus ? `+${bonus!.amount}` : `+${FIRST_PUBLISH_REWARD}`} steward genesis bonus
             </p>
-            <p className="text-[12px] leading-snug text-foreground/55 lowercase">
+            <p className="text-[11px] leading-snug text-foreground/55 lowercase">
               as steward, you earn royalties on conviction staked across future canon rounds.
             </p>
           </div>
 
           {/* actions */}
-          <div className="flex flex-col items-center gap-3 pt-1">
+          <div className="flex flex-col items-center gap-2">
             <button
               onClick={goToStory}
-              className="w-full max-w-xs px-6 py-3 text-[11px] tracking-[0.22em] uppercase border border-foreground bg-foreground text-background hover:opacity-90 transition-opacity rounded-full"
+              className="w-full max-w-xs px-6 py-2.5 text-[11px] tracking-[0.22em] uppercase border border-foreground bg-foreground text-background hover:opacity-90 transition-opacity rounded-full"
             >
               open your story →
             </button>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-center gap-2">
               <button
                 onClick={copyLink}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] tracking-[0.18em] uppercase border border-foreground/20 hover:border-foreground/50 text-foreground/70 hover:text-foreground transition-colors rounded-full"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[9px] tracking-[0.14em] uppercase border border-foreground/20 hover:border-foreground/50 text-foreground/70 hover:text-foreground transition-colors rounded-full"
               >
                 {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
                 {copied ? "copied" : "copy story link"}
               </button>
               <button
                 onClick={shareToX}
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-[10px] tracking-[0.18em] uppercase border border-foreground/20 hover:border-foreground/50 text-foreground/70 hover:text-foreground transition-colors rounded-full"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[9px] tracking-[0.14em] uppercase border border-foreground/20 hover:border-foreground/50 text-foreground/70 hover:text-foreground transition-colors rounded-full"
               >
                 <Share2 className="size-3" />
                 share
@@ -183,7 +191,7 @@ export function PublishCelebrationOverlay({
 
             <button
               onClick={explore}
-              className="text-[11px] text-foreground/45 hover:text-foreground/80 italic transition-colors lowercase mt-1"
+              className="text-[11px] text-foreground/45 hover:text-foreground/80 italic transition-colors lowercase"
             >
               or explore other stories to stake
             </button>
