@@ -999,14 +999,14 @@ function PitchStep({
   const jacketComplete = isJacketComplete(title, tagline, tags.length);
 
   return (
-    <div className={cn("space-y-5 animate-in fade-in duration-300", slideCls)}>
+    <div className={cn("space-y-5 pt-4 animate-in fade-in duration-300", slideCls)}>
       <Field label="front cover title">
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="lowercase looks best. 3+ characters."
           maxLength={60}
-          className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2"
+          className="w-full bg-transparent outline-none text-[2.25rem] leading-tight font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2"
         />
       </Field>
 
