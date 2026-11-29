@@ -5,7 +5,7 @@ const DRAFT_KEY = "fs:create-draft:v1";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { Sparkles, Loader2, Check, X, AtSign, Mail, Lock } from "lucide-react";
+import { Sparkles, Loader2, Check, X, AtSign, Mail, Lock, Plus } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -18,6 +18,8 @@ import { uploadGeneratedCover } from "@/lib/cover.functions";
 import { optimizeForUpload } from "@/lib/cover-image";
 import { toast } from "sonner";
 import { DictateButton } from "@/components/fs/DictateButton";
+import { generateCliffhangersFn } from "@/lib/cliffhangers.functions";
+import { appendCliffhanger, DROP_LIMIT } from "@/lib/cliffhangers";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { spendCoverRedesignFn } from "@/lib/wallet.functions";
 import { useWallet } from "@/lib/use-wallet";
@@ -854,12 +856,23 @@ function CreateStoryRoute() {
 
       {/* sticky bottom action bar */}
       <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5 z-30">
-        {step === 0 && !step0Ok && missingHint && (
+        {step === 0 && !step0Ok && missingHint && isJacketComplete(title, tagline, tags.length) && (
           <p className="max-w-[520px] mx-auto px-6 pt-2 -mb-2 text-[10px] text-foreground/45 lowercase text-right">
             {missingHint}
           </p>
         )}
-        <div className="max-w-[520px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-between gap-3">
+        {step === 0 && !isJacketComplete(title, tagline, tags.length) ? (
+        <div className="max-w-[520px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-center">
+          <span
+            aria-disabled="true"
+            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[12px] lowercase text-foreground/45 ring-1 ring-foreground/10 bg-foreground/[0.03] cursor-not-allowed select-none animate-in fade-in duration-300"
+          >
+            <Lock className="size-3.5" aria-hidden="true" />
+            complete the jacket to unlock the opening drop
+          </span>
+        </div>
+        ) : (
+        <div className="max-w-[520px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-between gap-3 animate-in fade-in duration-300">
           <button
             onClick={() => (step === 0 ? navigate({ to: "/" }) : goStep(step - 1))}
             className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
@@ -926,6 +939,7 @@ function CreateStoryRoute() {
             </button>
           )}
         </div>
+        )}
       </div>
     </SoftDissolve>
   );
@@ -1048,15 +1062,6 @@ function PitchStep({
         </div>
       </Field>
 
-      {!jacketComplete && (
-        <span
-          aria-disabled="true"
-          className="inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] lowercase text-foreground/40 ring-1 ring-foreground/10 bg-foreground/[0.03] cursor-not-allowed select-none animate-in fade-in duration-300"
-        >
-          <Lock className="size-3" aria-hidden="true" />
-          complete the jacket to unlock the opening drop
-        </span>
-      )}
 
       <div
         inert={!jacketComplete}
@@ -1100,8 +1105,76 @@ function PitchStep({
             >
               {beatLen} / 280
             </div>
+            <OpeningCliffhangers text={openingBeat} setText={setOpeningBeat} />
           </Field>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function OpeningCliffhangers({ text, setText }: { text: string; setText: (v: string) => void }) {
+  const { user, openSignIn } = useFsUi();
+  const generate = useServerFn(generateCliffhangersFn);
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<{ draft: string; endings: string[] } | null>(null);
+  const reqId = useRef(0);
+  const trimmed = text.trim();
+  const tooLong = trimmed.length > DROP_LIMIT - 20;
+  const visible = suggestions?.draft === text ? suggestions.endings : [];
+
+  const run = async () => {
+    if (!user) { openSignIn(); return; }
+    if (!trimmed || tooLong || generating) return;
+    const id = ++reqId.current;
+    const draft = text;
+    setGenerating(true);
+    setError(null);
+    setSuggestions(null);
+    try {
+      const result = await generate({ data: { text: draft, parentText: "" } });
+      if (id !== reqId.current) return;
+      if (result.error) setError(result.error);
+      else setSuggestions({ draft, endings: result.endings });
+    } catch {
+      if (id === reqId.current) setError("couldn’t create endings right now. your draft is safe.");
+    } finally {
+      if (id === reqId.current) setGenerating(false);
+    }
+  };
+
+  return (
+    <div className="space-y-2 pt-1">
+      <button
+        type="button"
+        onClick={() => void run()}
+        disabled={generating || !trimmed || tooLong}
+        title={tooLong ? "leave at least 20 characters for an ending" : undefined}
+        className="w-full inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-[12px] lowercase text-foreground/65 ring-1 ring-foreground/10 hover:text-foreground hover:ring-foreground/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+      >
+        {generating ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : <Sparkles className="size-3.5" />}
+        {generating ? "finding cliffhangers…" : "add three cliffhangers"}
+      </button>
+      {error && <p role="alert" className="text-[11px] text-destructive">{error}</p>}
+      <div aria-live="polite" className="space-y-1">
+        {visible.map((ending, i) => (
+          <button
+            key={ending}
+            type="button"
+            aria-label={`add cliffhanger ${i + 1}`}
+            onClick={() => {
+              const combined = appendCliffhanger(text, ending);
+              if (combined === null) return;
+              setText(combined);
+              setSuggestions(null);
+            }}
+            className="w-full flex items-start justify-between gap-2 rounded-lg px-3 py-2 text-left font-serif text-[14px] text-foreground/75 hover:bg-foreground/[0.04]"
+          >
+            <span className="min-w-0">{ending}</span>
+            <Plus className="size-4 shrink-0 mt-0.5" />
+          </button>
+        ))}
       </div>
     </div>
   );
