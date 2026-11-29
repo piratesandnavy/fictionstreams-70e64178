@@ -55,7 +55,7 @@ export const inviteCollaboratorsFn = createServerFn({ method: "POST" })
       .maybeSingle();
     const inviterHandle = inviterProfile?.handle ?? "@someone";
 
-    const results: { token: string; handle?: string; email?: string; status: string }[] = [];
+    const results: { token: string; handle?: string; email?: string; role: CollabRole; status: string }[] = [];
 
     for (const inv of data.invites) {
       const handle = inv.handle
@@ -64,7 +64,7 @@ export const inviteCollaboratorsFn = createServerFn({ method: "POST" })
           : `@${inv.handle.toLowerCase()}`
         : null;
       const email = inv.email?.toLowerCase() ?? null;
-      if (!handle && !email) continue;
+      // Neither handle nor email = an open invite link the creator shares themselves.
 
       // Resolve handle → user id, when possible.
       let inviteeUserId: string | null = null;
@@ -89,7 +89,7 @@ export const inviteCollaboratorsFn = createServerFn({ method: "POST" })
         status: "pending",
       });
       if (insErr) {
-        results.push({ token, handle: handle ?? undefined, email: email ?? undefined, status: `error:${insErr.message}` });
+        results.push({ token, handle: handle ?? undefined, email: email ?? undefined, role: inv.role, status: `error:${insErr.message}` });
         continue;
       }
 
@@ -112,7 +112,7 @@ export const inviteCollaboratorsFn = createServerFn({ method: "POST" })
       // Email delivery is queued in a follow-up when the workspace verifies
       // a sender domain. For now, surface the copyable link in the UI.
 
-      results.push({ token, handle: handle ?? undefined, email: email ?? undefined, status: "pending" });
+      results.push({ token, handle: handle ?? undefined, email: email ?? undefined, role: inv.role, status: "pending" });
     }
 
     return { invites: results };

@@ -17,3 +17,4 @@
 - Canon requires CANON_QUORUM (3) distinct voters, decided by the pure pickQuorumWinner helper; below quorum an expired round stays open ("waiting for votes") and cron retries, so stars alone or a solo voter never set canon.
 - Visual media is served only through server functions as short-lived signed URLs from a private bucket; viewer access (producer or paid unlock) is decided by the pure canViewVisual helper and prices/split by unlockSplit, so media never leaks through public reads.
 - Visual unlocks move stars atomically in the service-role-only unlock_visual function (debit viewer, credit producer share, record unlock once).
+- Collaborator invites are link-first: @handles get in-app/push invites, everyone else gets an open invite link (no handle/email) the creator shares via native share or clipboard; never promise email delivery until an email sender exists.

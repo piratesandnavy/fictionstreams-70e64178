@@ -1,4 +1,5 @@
 import { bestVoterCount } from "@/lib/quorum";
+import { CollaboratorsButton } from "@/components/fs/CollaboratorsSheet";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -328,6 +329,12 @@ function StoryRoute() {
               }
         }
       />
+
+      {isAuthor && (
+        <div className="max-w-[480px] mx-auto px-6 pt-3 flex justify-end">
+          <CollaboratorsButton storyId={storyId} storyTitle={story.title} />
+        </div>
+      )}
 
       {story.archived && isAuthor && (
         <div className="max-w-[480px] mx-auto px-6 pt-3">

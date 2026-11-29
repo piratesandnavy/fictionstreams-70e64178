@@ -7,6 +7,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { grantFirstPublishBonusFn } from "@/lib/wallet.functions";
 import { confirmedPublishBonus } from "@/lib/publish-bonus";
 import { toast } from "sonner";
+import { shareInviteLink, ROLE_LABEL } from "@/lib/invite-link";
+import type { CollabRole } from "@/lib/collaborators.functions";
 
 export type PublishedStoryInfo = {
   title: string;
@@ -24,8 +26,10 @@ export function PublishCelebrationOverlay({
   newStoryId,
   story,
   onDismiss,
+  inviteLinks = [],
 }: {
   newStoryId: string;
+  inviteLinks?: { token: string; role: CollabRole; label: string }[];
   story?: PublishedStoryInfo;
   onDismiss: () => void;
 }) {
@@ -82,6 +86,17 @@ export function PublishCelebrationOverlay({
       `I just launched "${story?.title ?? "a new story"}" on fiction streams. write the next drop or vote on where it goes:`,
     );
     window.open(`https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(storyUrl)}`, "_blank", "noopener");
+  };
+
+  const [copiedToken, setCopiedToken] = useState<string | null>(null);
+  const sendInvite = async (token: string) => {
+    const r = await shareInviteLink(token, story?.title);
+    if (r === "failed") return toast.error("couldn't copy the invite link");
+    if (r === "copied") {
+      setCopiedToken(token);
+      toast.success("invite link copied");
+      setTimeout(() => setCopiedToken(null), 2000);
+    }
   };
 
   const bonusAmount = confirmedPublishBonus(bonus);
@@ -164,6 +179,28 @@ export function PublishCelebrationOverlay({
               as steward, you earn royalties on conviction staked across future canon rounds.
             </p>
           </div>
+          )}
+
+          {inviteLinks.length > 0 && (
+            <div className="rounded-xl border border-foreground/10 bg-foreground/[0.03] p-3 text-left space-y-2">
+              <p className="text-[10px] tracking-[0.14em] uppercase text-foreground/70">invite your co-writers</p>
+              <ul className="space-y-1.5 max-h-32 overflow-y-auto">
+                {inviteLinks.map((l) => (
+                  <li key={l.token} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                    <span className="min-w-0 truncate text-[11px] lowercase text-foreground/70">
+                      {l.label} · {ROLE_LABEL[l.role]}
+                    </span>
+                    <button
+                      onClick={() => sendInvite(l.token)}
+                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-foreground text-background text-[10px] lowercase"
+                    >
+                      {copiedToken === l.token ? <Check className="size-3" /> : <Share2 className="size-3" />}
+                      {copiedToken === l.token ? "copied" : "send invite link"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {/* actions */}

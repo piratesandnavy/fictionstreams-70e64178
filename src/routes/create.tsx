@@ -5,7 +5,7 @@ const DRAFT_KEY = "fs:create-draft:v1";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { Sparkles, Loader2, Check, X, AtSign, Mail, Lock, Plus, Star } from "lucide-react";
+import { Sparkles, Loader2, Check, X, AtSign, Link2, Lock, Plus, Star } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -119,10 +119,10 @@ function CreateStoryRoute() {
   const [firstPublishStoryId, setFirstPublishStoryId] = useState<string | null>(null);
 
   // co-authors — invites sent at publish time via inviteCollaboratorsFn
-  type PendingInvite = { id: string; kind: "handle" | "email"; value: string; role: CollabRole };
+  type PendingInvite = { id: string; kind: "handle" | "link"; value: string; role: CollabRole };
   const [coInvites, setCoInvites] = useState<PendingInvite[]>([]);
   const [coDraft, setCoDraft] = useState("");
-  const [coMode, setCoMode] = useState<"handle" | "email">("handle");
+  const [publishedLinks, setPublishedLinks] = useState<{ token: string; role: CollabRole; label: string }[]>([]);
   const [coRole, setCoRole] = useState<CollabRole>("co_author");
   const sendInvites = useServerFn(inviteCollaboratorsFn);
 
@@ -286,23 +286,22 @@ function CreateStoryRoute() {
   const addInviteFromDraft = () => {
     const raw = coDraft.trim().toLowerCase();
     if (!raw) return;
-    if (coMode === "handle") {
-      const value = raw.startsWith("@") ? raw : `@${raw}`;
-      if (!/^@[a-z0-9_-]{2,32}$/.test(value)) {
-        toast.error("handles look like @name (2–32 chars, letters/numbers/_/-).");
-        return;
-      }
-      if (coInvites.some((i) => i.kind === "handle" && i.value === value)) return;
-      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "handle" as const, value, role: coRole }].slice(0, 10));
-    } else {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw)) {
-        toast.error("that doesn't look like an email.");
-        return;
-      }
-      if (coInvites.some((i) => i.kind === "email" && i.value === raw)) return;
-      setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "email" as const, value: raw, role: coRole }].slice(0, 10));
+    const value = raw.startsWith("@") ? raw : `@${raw}`;
+    if (!/^@[a-z0-9_-]{2,32}$/.test(value)) {
+      toast.error("handles look like @name (2–32 chars, letters/numbers/_/-).");
+      return;
     }
+    if (coInvites.some((i) => i.kind === "handle" && i.value === value)) return;
+    setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "handle" as const, value, role: coRole }].slice(0, 10));
     setCoDraft("");
+  };
+
+  const addLinkInvite = () => {
+    if (coInvites.length >= 10) return;
+    setCoInvites((prev) => [
+      ...prev,
+      { id: `l-${Date.now()}`, kind: "link" as const, value: "shareable invite link", role: coRole },
+    ]);
   };
 
   const removeInvite = (id: string) => setCoInvites((prev) => prev.filter((i) => i.id !== id));
@@ -342,19 +341,21 @@ function CreateStoryRoute() {
           // Fire collaborator invitations.
           if (coInvites.length) {
             try {
-              await sendInvites({
+              const sent = await sendInvites({
                 data: {
                   storyId: res.id,
                   invites: coInvites.map((i) => ({
                     handle: i.kind === "handle" ? i.value : undefined,
-                    email: i.kind === "email" ? i.value : undefined,
                     role: i.role,
                   })),
                 },
               });
-              toast.success(
-                `${coInvites.length} invitation${coInvites.length > 1 ? "s" : ""} sent`,
+              const ok = sent.invites.filter((r) => r.status === "pending");
+              setPublishedLinks(
+                ok.map((r) => ({ token: r.token, role: r.role, label: r.handle ?? "anyone with the link" })),
               );
+              const handles = ok.filter((r) => r.handle).length;
+              if (handles) toast.success(`${handles} invitation${handles > 1 ? "s" : ""} sent in the app`);
             } catch (e) {
               toast.error(e instanceof Error ? e.message : "could not send invitations");
             }
@@ -464,6 +465,7 @@ function CreateStoryRoute() {
       {firstPublishStoryId && (
         <PublishCelebrationOverlay
           newStoryId={firstPublishStoryId}
+          inviteLinks={publishedLinks}
           story={{
             title: title.trim(),
             coverUrl,
@@ -730,7 +732,7 @@ function CreateStoryRoute() {
               </div>
             </Field>
 
-            <Field label="co-authors" hint="invite by @handle or email.">
+            <Field label="co-authors" hint="invite by @handle, or make a link to share anywhere.">
               <div className="space-y-2">
                 {coInvites.length > 0 && (
                   <ul className="space-y-1.5">
@@ -742,7 +744,7 @@ function CreateStoryRoute() {
                         {inv.kind === "handle" ? (
                           <AtSign className="size-3 text-foreground/45 shrink-0" />
                         ) : (
-                          <Mail className="size-3 text-foreground/45 shrink-0" />
+                          <Link2 className="size-3 text-foreground/45 shrink-0" />
                         )}
                         <span className="truncate flex-1 text-foreground/85">{inv.value}</span>
                         <select
@@ -767,32 +769,11 @@ function CreateStoryRoute() {
                 )}
                 <div className="p-2.5 rounded-xl ring-1 ring-foreground/10 bg-foreground/[0.02] space-y-2">
                   <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => setCoMode("handle")}
-                      className={cn(
-                        "px-2.5 py-1 rounded-full text-[11px] lowercase transition-colors",
-                        coMode === "handle"
-                          ? "bg-foreground text-background"
-                          : "text-foreground/55 hover:text-foreground",
-                      )}
-                    >
-                      @handle
-                    </button>
-                    <button
-                      onClick={() => setCoMode("email")}
-                      className={cn(
-                        "px-2.5 py-1 rounded-full text-[11px] lowercase transition-colors",
-                        coMode === "email"
-                          ? "bg-foreground text-background"
-                          : "text-foreground/55 hover:text-foreground",
-                      )}
-                    >
-                      email
-                    </button>
+                    <span className="text-[11px] lowercase text-foreground/55">invite as</span>
                     <select
                       value={coRole}
                       onChange={(e) => setCoRole(e.target.value as CollabRole)}
-                      className="ml-auto bg-transparent text-[11px] text-foreground/65 outline-none cursor-pointer"
+                      className="bg-transparent text-[11px] text-foreground/85 outline-none cursor-pointer"
                     >
                       <option value="co_author">co-author</option>
                       <option value="editor">editor</option>
@@ -813,9 +794,7 @@ function CreateStoryRoute() {
                       placeholder={
                         coInvites.length >= 10
                           ? "max 10 invites"
-                          : coMode === "handle"
-                            ? "@handle"
-                            : "name@studio.com"
+                          : "@handle"
                       }
                       className="flex-1 bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/25 disabled:cursor-not-allowed"
                     />
@@ -828,7 +807,17 @@ function CreateStoryRoute() {
                     </button>
                   </div>
                   <p className="text-[10px] text-foreground/45 lowercase">
-                    invites send when the season opens. they can also accept via a shareable link.
+                    @handles get an in-app invite when the story opens.
+                  </p>
+                  <button
+                    onClick={addLinkInvite}
+                    disabled={coInvites.length >= 10}
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full ring-1 ring-foreground/15 text-[11px] lowercase text-foreground/75 hover:text-foreground hover:ring-foreground/40 transition-colors disabled:opacity-30"
+                  >
+                    <Link2 className="size-3" /> add a shareable invite link
+                  </button>
+                  <p className="text-[10px] text-foreground/45 lowercase">
+                    not on fiction streams yet? you'll get a link to send by whatsapp, discord or text once the story opens.
                   </p>
                   <ul className="text-[10px] text-foreground/45 lowercase space-y-0.5 pt-1 border-t border-foreground/5">
                     <li><span className="text-foreground/70">co-author</span> — writes canon drops and settles rounds with you.</li>
