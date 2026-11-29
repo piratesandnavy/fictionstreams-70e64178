@@ -72,7 +72,6 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt }: 
           <span className="text-[10px] text-foreground/35 lowercase">waiting for the first branch</span>
         ) : closesAt ? <CountdownPill closesAt={closesAt} variant="loud" /> : null}
       </div>
-      <YourPosition storyId={storyId} footer={proposeButton} />
       {!user && proposeButton}
       {pinnedBeat && <p className="text-[11px] text-foreground/45 lowercase italic">next round pinned to {pinnedBeat}.</p>}
       {proposals.length > 0 ? (
@@ -89,6 +88,7 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt }: 
           {roundClosed ? "this round wrapped quietly. a new beat opens shortly." : "no branches yet — be the first to shape what happens next."}
         </p>
       )}
+      <YourPosition storyId={storyId} footer={proposeButton} />
       {parent && (
         <ComposerDialog
           open={composerOpen}
