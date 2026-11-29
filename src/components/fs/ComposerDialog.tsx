@@ -200,9 +200,9 @@ export function ComposerDialog({
               {!preview && (
                 <DictateButton
                   className="absolute top-2 right-2"
-                  onAppend={(t) =>
-                    setText((prev) => (prev ? `${prev} ${t}` : t).slice(0, MAX))
-                  }
+                  value={text}
+                  onChange={setText}
+                  maxLength={MAX}
                 />
               )}
             </div>

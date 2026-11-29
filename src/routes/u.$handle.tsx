@@ -529,9 +529,9 @@ function ProfileRoute() {
             />
             <DictateButton
               className="absolute bottom-2 right-2"
-              onAppend={(t) =>
-                setBio((prev) => (prev ? `${prev} ${t}` : t).slice(0, 140))
-              }
+              value={bio}
+              onChange={setBio}
+              maxLength={140}
             />
           </div>
           <div className="flex justify-end gap-2 mt-3">

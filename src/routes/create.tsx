@@ -492,38 +492,36 @@ function CreateStoryRoute() {
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
         <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3 lg:max-w-[1280px]">
           <BackButton fallback={{ to: "/" }} label="back to discovery" />
-          <span className="font-serif text-sm lowercase text-foreground/60">start a story</span>
-          <span className="ml-auto text-[10px] text-foreground/35 lowercase tabular-nums">
-            {step + 1} / {STEPS.length}
+          <ol className="flex-1 flex items-center justify-center gap-4 sm:gap-6">
+            {STEPS.map((label, i) => (
+              <li key={label}>
+                <button
+                  type="button"
+                  onClick={() => i <= step && goStep(i)}
+                  disabled={i > step}
+                  aria-current={i === step ? "step" : undefined}
+                  className={cn(
+                    "text-[10px] tracking-widest uppercase transition-colors pb-1 border-b",
+                    i === step
+                      ? "text-foreground border-foreground"
+                      : i < step
+                        ? "text-foreground/60 border-transparent hover:text-foreground"
+                        : "text-foreground/30 border-transparent cursor-not-allowed",
+                  )}
+                >
+                  {label}
+                </button>
+              </li>
+            ))}
+          </ol>
+          <span className="text-[10px] text-foreground/35 lowercase tabular-nums">
+            {step + 1}/{STEPS.length}
           </span>
         </div>
       </header>
 
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
       <main className="max-w-[520px] mx-auto px-6 pt-2 pb-28">
-        {/* mini map — mobile only */}
-        <div className="grid grid-cols-3 gap-2 mb-5 lg:hidden items-start">
-
-          {STEPS.map((label, i) => (
-            <div key={label}>
-              <div
-                className={cn(
-                  "h-0.5 rounded-full transition-colors",
-                  i < step ? "bg-foreground/70" : i === step ? "bg-foreground" : "bg-foreground/10",
-                )}
-              />
-              <div
-                className={cn(
-                  "text-[9px] tracking-widest uppercase mt-1.5 leading-tight",
-                  i === step ? "text-foreground" : "text-foreground/35",
-                )}
-              >
-                {label}
-              </div>
-            </div>
-          ))}
-        </div>
-
         {step === 0 && !user && (
           <div className="mb-4 p-3 rounded-xl bg-foreground/[0.04] text-[11px] text-foreground/70 lowercase flex items-center justify-between gap-3">
             <span>drafting as a guest. your draft is saved on this device — sign in to launch.</span>
@@ -1067,9 +1065,9 @@ function PitchStep({
           />
           <DictateButton
             className="absolute bottom-2 right-0"
-            onAppend={(t) =>
-              setTagline(((tagline ? `${tagline} ${t}` : t)).slice(0, 140))
-            }
+            value={tagline}
+            onChange={setTagline}
+            maxLength={140}
           />
         </div>
         <div className="text-[10px] text-foreground/35 tabular-nums text-right">
@@ -1137,9 +1135,9 @@ function PitchStep({
               <DictateButton
                 inactiveClassName="text-foreground/25 group-focus-within:text-foreground/55"
                 className="absolute bottom-2 right-0"
-                onAppend={(t) =>
-                  setOpeningBeat(((openingBeat ? `${openingBeat} ${t}` : t)).slice(0, 280))
-                }
+                value={openingBeat}
+                onChange={setOpeningBeat}
+                maxLength={280}
               />
             </div>
             <div
