@@ -1,21 +1,25 @@
-import { contributors } from "@/lib/mock-story";
+import type { StoryParticipant } from "@/lib/story-participants";
+import { Button } from "@/components/ui/button";
 import { useFsUi } from "./FsUiContext";
 
-export function ContributorsRail() {
+export function ContributorsRail({ participants = [] }: { participants?: StoryParticipant[] }) {
   const { openAuthor } = useFsUi();
+  if (participants.length === 0) return null;
   return (
-    <section className="flex items-center gap-4 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1">
-      {contributors.map((c) => (
-        <button
+    <section aria-label="story participants" className="flex items-center gap-4 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1">
+      {participants.map((c) => (
+        <Button
+          variant="ghost"
           key={c.handle}
           onClick={() => openAuthor(c.handle)}
-          className="shrink-0 flex items-center gap-2 hover:opacity-80 transition-opacity"
+          aria-label={`view ${c.handle}'s profile`}
+          className="h-auto p-0 rounded-none shrink-0 flex items-center gap-2 hover:bg-transparent hover:opacity-80 transition-opacity"
         >
           <div
-            className={`size-6 rounded-full ${c.hue} outline-1 -outline-offset-1 outline-black/5`}
+            className={`size-6 rounded-full ${c.hue} outline-1 -outline-offset-1 outline-foreground/5`}
           />
           <span className="text-[11px] text-foreground/50 lowercase">{c.handle}</span>
-        </button>
+        </Button>
       ))}
     </section>
   );

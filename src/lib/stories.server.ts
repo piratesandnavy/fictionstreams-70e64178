@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Branch, Proposal, Season } from "@/lib/mock-story";
 import type { Story, StoryTag } from "@/lib/mock-stories";
+import { assembleParticipants } from "./story-participants";
 
 type StoryRow = {
   id: string;
@@ -152,25 +153,36 @@ export async function fetchAllStories(): Promise<Story[]> {
 }
 
 export async function fetchStoryById(id: string): Promise<Story | null> {
-  const [storyRes, branchesRes, seasonsRes, profilesRes] = await Promise.all([
+  const [storyRes, branchesRes, seasonsRes, profilesRes, votersRes] = await Promise.all([
     supabaseAdmin.from("stories").select("*").eq("id", id).maybeSingle(),
     supabaseAdmin.from("branches").select("*").eq("story_id", id),
     supabaseAdmin.from("seasons").select("*").eq("story_id", id),
-    supabaseAdmin.from("profiles").select("id, handle"),
+    supabaseAdmin.from("profiles").select("id, handle, hue"),
+    // This privileged projection is necessary because stake rows are private.
+    // Only public participant profiles are returned, never stakes or user IDs.
+    supabaseAdmin.from("stakes").select("user_id").eq("story_id", id),
   ]);
   if (storyRes.error) throw new Error(storyRes.error.message);
   if (!storyRes.data) return null;
   if (branchesRes.error) throw new Error(branchesRes.error.message);
   if (seasonsRes.error) throw new Error(seasonsRes.error.message);
   if (profilesRes.error) throw new Error(profilesRes.error.message);
+  if (votersRes.error) throw new Error(votersRes.error.message);
 
   const authors = new Map<string, string>(
     (profilesRes.data as ProfileRow[]).map((p) => [p.id, p.handle ?? "@anon"]),
   );
-  return assembleStory(
+  const story = assembleStory(
     storyRes.data as StoryRow,
     branchesRes.data as BranchRow[],
     seasonsRes.data as SeasonRow[],
     authors,
   );
+  story.participants = assembleParticipants(
+    storyRes.data.author_id,
+    branchesRes.data ?? [],
+    (votersRes.data ?? []).map((v) => v.user_id),
+    profilesRes.data ?? [],
+  );
+  return story;
 }

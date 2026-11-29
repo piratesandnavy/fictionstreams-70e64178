@@ -29,6 +29,7 @@ const storyQuery = (id: string) =>
   queryOptions({
     queryKey: ["story", id],
     queryFn: () => getStoryFn({ data: { id } }),
+    refetchInterval: 15_000,
   });
 
 const talliesQuery = (id: string) =>
@@ -71,9 +72,10 @@ export const Route = createFileRoute("/s/$storyId/")({
       { property: "og:title", content: story?.title ?? "fictionstreams story" },
       { property: "og:description", content: description.slice(0, 300) },
       { property: "og:type", content: "article" },
+      { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: url },
     ];
-    if (story?.cover) {
+    if (story?.cover?.startsWith("https://")) {
       meta.push({ property: "og:image", content: story.cover });
       meta.push({ name: "twitter:image", content: story.cover });
     }
@@ -362,7 +364,7 @@ function StoryRoute() {
           !isUpcoming ? (
             <div>
               <RailSection label="contributors">
-                <ContributorsRail />
+                <ContributorsRail participants={story.participants} />
               </RailSection>
               <RailSection label="your position">
                 <YourPosition
@@ -430,7 +432,7 @@ function StoryRoute() {
             ) : (
               <>
                 <div className="lg:hidden">
-                  <ContributorsRail />
+                  <ContributorsRail participants={story.participants} />
                 </div>
 
                 <div className="space-y-14">

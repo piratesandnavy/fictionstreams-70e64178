@@ -1,5 +1,6 @@
 import { canonical as neonCanonical, proposals as neonProposals, seasons as neonSeasons, contributors as neonContributors, story as neonStory, round as neonRound, type Branch, type Proposal, type Season, type Contributor } from "./mock-story";
 import { extraStoryData } from "./mock-stories-data";
+import type { StoryParticipant } from "./story-participants";
 import neonCover from "@/assets/covers/neon-drift.jpg.asset.json";
 import saltwaterCover from "@/assets/covers/saltwater.jpg.asset.json";
 import longQuietCover from "@/assets/covers/long-quiet.jpg.asset.json";
@@ -46,6 +47,7 @@ export type Story = {
   proposals?: Proposal[];
   seasons?: Season[];
   contributorsList?: Contributor[];
+  participants?: StoryParticipant[];
 };
 
 export const stories: Story[] = [
