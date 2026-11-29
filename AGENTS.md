@@ -9,3 +9,6 @@
 - Generate composer cliffhangers through an authenticated server function; validate three distinct append-only endings against the drop limit to preserve drafts and prevent overflow.
 - Keep proposal stake options and affordability validation in a browser-safe pure helper, separate from cliffhanger generation, so the shared composer submits the selected wallet amount in both story views.
 - Map database stake statuses to wallet display statuses through a pure helper, and treat only a pending stake as an open position, so refunded or settled rows never appear as staked.
+- Build drop visual prompts only from curated presets plus canon drop text in a pure helper; never accept free-form patron prompts, to keep streams coherent and safe.
+- Charge panel coins only after a successful image; charge video coins at job start and refund on failure; all coin moves run server-side through service-role-only functions.
+- Visual cooldown and Pro bypass are decided by the pure cooldownState helper; Pro is off until a subscription exists.

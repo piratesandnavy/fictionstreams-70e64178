@@ -6,6 +6,7 @@ import { AuthorLink } from "./AuthorLink";
 import { BranchAlternates } from "./BranchAlternates";
 import { BranchReactions } from "./BranchReactions";
 import { BranchNotes } from "./BranchNotes";
+import { DropVisuals } from "./DropVisuals";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { renderInline } from "@/lib/inline-md";
@@ -138,6 +139,7 @@ export function CanonicalBranch({
       </div>
 
       {notesOpen && <BranchNotes initial={branch.notes} branchId={branch.id} />}
+      {revealed && <DropVisuals branchId={branch.id} />}
         </div>
       </div>
     </article>
