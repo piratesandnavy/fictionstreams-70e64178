@@ -59,8 +59,6 @@ export const createStoryFn = createServerFn({ method: "POST" })
       id = `${base}-${Math.random().toString(36).slice(2, 6)}`;
     }
 
-    const closesAt = new Date(Date.now() + data.cadenceHours * 3600_000).toISOString();
-
     const { error: storyErr } = await supabaseAdmin.from("stories").insert({
       id,
       title: data.title,
@@ -72,7 +70,9 @@ export const createStoryFn = createServerFn({ method: "POST" })
       status: "new",
       tags: data.tags,
       seasons_count: 1,
-      closes_at: closesAt,
+      // Clock starts when the first proposal arrives (start_round_clock trigger).
+      closes_at: null,
+      cadence_hours: data.cadenceHours,
       contributors_count: 1,
       stakes_display: "0",
       story_cast: normalizeCast(data.cast ?? []),

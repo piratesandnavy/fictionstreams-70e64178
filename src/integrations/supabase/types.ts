@@ -614,6 +614,7 @@ export type Database = {
         Row: {
           archived_at: string | null
           author_id: string
+          cadence_hours: number
           closes_at: string | null
           contributors_count: number
           cover_url: string | null
@@ -633,6 +634,7 @@ export type Database = {
         Insert: {
           archived_at?: string | null
           author_id: string
+          cadence_hours?: number
           closes_at?: string | null
           contributors_count?: number
           cover_url?: string | null
@@ -652,6 +654,7 @@ export type Database = {
         Update: {
           archived_at?: string | null
           author_id?: string
+          cadence_hours?: number
           closes_at?: string | null
           contributors_count?: number
           cover_url?: string | null

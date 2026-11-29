@@ -42,7 +42,7 @@ async function settleStory(storyId: string, authorId: string) {
     // Nothing to settle; just bump closes_at to avoid re-picking.
     await supabaseAdmin
       .from("stories")
-      .update({ closes_at: new Date(Date.now() + 3600_000).toISOString() })
+      .update({ closes_at: null })
       .eq("id", storyId);
     return { storyId, settled: false };
   }
@@ -91,8 +91,16 @@ async function settleStory(storyId: string, authorId: string) {
     .eq("story_id", storyId)
     .eq("is_proposal", true)
     .limit(1);
+  const { data: cadenceRow } = await supabaseAdmin
+    .from("stories")
+    .select("cadence_hours")
+    .eq("id", storyId)
+    .maybeSingle();
+  const cadenceHours = Number(cadenceRow?.cadence_hours ?? 24) || 24;
   const nextClose =
-    remaining && remaining.length > 0 ? new Date(Date.now() + 24 * 3600_000).toISOString() : null;
+    remaining && remaining.length > 0
+      ? new Date(Date.now() + cadenceHours * 3600_000).toISOString()
+      : null;
   await supabaseAdmin.from("stories").update({ closes_at: nextClose }).eq("id", storyId);
 
   // Notifications
