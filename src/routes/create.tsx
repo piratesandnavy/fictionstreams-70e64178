@@ -5,7 +5,7 @@ const DRAFT_KEY = "fs:create-draft:v1";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { Sparkles, Loader2, Check, X, AtSign, Mail } from "lucide-react";
+import { Sparkles, Loader2, Check, X, AtSign, Mail, Lock } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -64,10 +64,14 @@ const ALL_TAGS: { id: StoryTag; label: string }[] = [
 ];
 
 const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
+  { id: "flash", label: "flash · 15m", hours: 0.25, desc: "a live sprint. readers vote in real time." },
+  { id: "sprint", label: "sprint · 30m", hours: 0.5, desc: "fast rounds for a watch party or stream." },
   { id: "rapid", label: "rapid · 1h", hours: 1, desc: "for a live event. burns hot, ends fast." },
   { id: "daily", label: "daily · 24h", hours: 24, desc: "a beat a day. casual readers stay caught up." },
   { id: "weekly", label: "weekly · 7d", hours: 168, desc: "long arcs. seasonal cadence." },
 ];
+
+const DEFAULT_CADENCE = CADENCE.find((c) => c.id === "daily")!;
 
 const STYLE_PILLS: { id: string; label: string }[] = [
   { id: "manga", label: "manga" },
@@ -107,7 +111,7 @@ function CreateStoryRoute() {
   const [tags, setTags] = useState<StoryTag[]>([]);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [openingBeat, setOpeningBeat] = useState("");
-  const [cadenceId, setCadenceId] = useState(CADENCE[1].id);
+  const [cadenceId, setCadenceId] = useState(DEFAULT_CADENCE.id);
   const [firstPublishStoryId, setFirstPublishStoryId] = useState<string | null>(null);
 
   // co-authors — invites sent at publish time via inviteCollaboratorsFn
@@ -168,7 +172,7 @@ function CreateStoryRoute() {
     }
   }, [draftLoaded, title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step]);
 
-  const cadence = CADENCE.find((c) => c.id === cadenceId) ?? CADENCE[1];
+  const cadence = CADENCE.find((c) => c.id === cadenceId) ?? DEFAULT_CADENCE;
   const beatLen = openingBeat.length;
   const titleOk = title.trim().length >= 3 && tagline.trim().length >= 8;
   const beatOk = beatLen >= 10 && beatLen <= 280;
@@ -1045,9 +1049,13 @@ function PitchStep({
       </Field>
 
       {!jacketComplete && (
-        <p className="text-[11px] lowercase italic text-foreground/40 animate-in fade-in duration-300">
-          complete the jacket to unlock the opening drop.
-        </p>
+        <span
+          aria-disabled="true"
+          className="inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] lowercase text-foreground/40 ring-1 ring-foreground/10 bg-foreground/[0.03] cursor-not-allowed select-none animate-in fade-in duration-300"
+        >
+          <Lock className="size-3" aria-hidden="true" />
+          complete the jacket to unlock the opening drop
+        </span>
       )}
 
       <div

@@ -25,7 +25,7 @@ export const createStoryFn = createServerFn({ method: "POST" })
         coverUrl: z.string().trim().min(1).max(500).optional(),
         openingBeat: z.string().trim().min(10).max(280),
         tags: z.array(z.string().min(1).max(32)).min(1).max(3),
-        cadenceHours: z.number().int().min(1).max(24 * 14),
+        cadenceHours: z.number().min(0.25).max(24 * 14),
       })
       .parse(input),
   )
