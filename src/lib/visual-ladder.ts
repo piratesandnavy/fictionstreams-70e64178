@@ -23,19 +23,26 @@ export function cooldownState(recentUnlocks: number[], now: number, isPro: boole
   return { locked: true, readyAt: oldest + COOLDOWN_WINDOW_MS, remaining: 0 };
 }
 
-/** Prompts are built only from curated presets plus the drop text — never free-form patron input. */
+export const SCENE_MAX = 300;
+
+/** Trim, flatten and bound the patron's scene description. */
+export function cleanScene(scene: string | undefined | null) {
+  return (scene ?? "").replace(/\s+/g, " ").trim().slice(0, SCENE_MAX);
+}
+
+/** Prompt = curated style + canon drop text + cast anchors + the patron's bounded scene description. */
 export function buildVisualPrompt(input: {
   kind: VisualKind;
   storyTitle: string;
   dropText: string;
   style: VisualStyle;
-  framing: VisualFraming;
-  mood: VisualMood;
+  scene?: string;
   cast?: { name: string; anchor: string }[];
 }) {
   const cast = (input.cast ?? []).filter((c) => c.anchor).map((c) => `${c.name}: ${c.anchor}`).join("; ");
+  const scene = cleanScene(input.scene);
   const medium = input.kind === "panel" ? "a single comic panel illustration, no text, no speech bubbles" : "a short cinematic vertical shot, no text overlays";
-  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${input.style}. Camera framing: ${input.framing}. Lighting mood: ${input.mood}.${cast ? ` Character anchors (keep consistent): ${cast}.` : ""} Keep it tasteful and suitable for a general audience.`;
+  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${input.style}.${scene ? ` Scene direction from the patron (stay true to the drop and the art style): ${scene}.` : ""}${cast ? ` Character anchors (keep consistent): ${cast}.` : ""} Keep it tasteful and suitable for a general audience.`;
 }
 
 /** Founding cut first, then alternate cuts by votes (newest wins ties). */

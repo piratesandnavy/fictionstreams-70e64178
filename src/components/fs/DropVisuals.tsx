@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { createVisualFn, listVisualsFn, refreshVideoFn, visualCooldownFn, voteVisualFn } from "@/lib/visuals.functions";
-import { FRAMINGS, MOODS, STYLES, VISUAL_COST, type VisualKind } from "@/lib/visual-ladder";
+import { SCENE_MAX, STYLES, VISUAL_COST, type VisualKind } from "@/lib/visual-ladder";
 
 function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
   return (
@@ -23,6 +23,58 @@ function Pills<T extends string>({ label, options, value, onChange }: { label: s
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Film crew huddled over a glowing screen, backs to the viewer; one glances back now and then. */
+function FilmCrew() {
+  const crew = [
+    { x: 40, h: 0, glance: "crew-glance-a" },
+    { x: 100, h: 1, glance: "" },
+    { x: 160, h: 2, glance: "crew-glance-b" },
+    { x: 220, h: 3, glance: "" },
+  ];
+  const tones = ["#3a3330", "#4a3f38", "#2f2b2a", "#453a33"];
+  return (
+    <div role="status" aria-label="the crew is drawing your drop" className="relative overflow-hidden rounded-xl bg-[#14110f] h-56">
+      <style>{`
+        @keyframes crew-flicker { 0%,100%{opacity:.85} 45%{opacity:1} 50%{opacity:.7} 55%{opacity:.95} }
+        @keyframes crew-bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-1.5px)} }
+        @keyframes crew-look { 0%,62%,100%{opacity:0} 66%,84%{opacity:1} }
+        @keyframes crew-back { 0%,62%,100%{opacity:1} 66%,84%{opacity:0} }
+        .crew-screen{animation:crew-flicker 2.4s infinite}
+        .crew-body{animation:crew-bob 3s ease-in-out infinite}
+        .crew-glance-a .face{animation:crew-look 7s infinite} .crew-glance-a .back{animation:crew-back 7s infinite}
+        .crew-glance-b .face{animation:crew-look 7s 3.5s infinite;opacity:0} .crew-glance-b .back{animation:crew-back 7s 3.5s infinite}
+        @media (prefers-reduced-motion: reduce){.crew-screen,.crew-body,.face,.back{animation:none!important}}
+      `}</style>
+      <svg viewBox="0 0 260 224" className="absolute inset-0 h-full w-full" aria-hidden>
+        <defs>
+          <radialGradient id="crew-glow" cx="50%" cy="30%" r="70%"><stop offset="0" stopColor="#f5d58a" stopOpacity=".55" /><stop offset="1" stopColor="#f5d58a" stopOpacity="0" /></radialGradient>
+        </defs>
+        <rect width="260" height="224" fill="url(#crew-glow)" className="crew-screen" />
+        <rect x="45" y="18" width="170" height="96" rx="6" fill="#f7e7bd" className="crew-screen" />
+        <path d="M60 100 L95 60 L120 85 L150 45 L200 100 Z" fill="#e6cf95" opacity=".7" />
+        <line x1="230" y1="40" x2="230" y2="150" stroke="#2a2522" strokeWidth="3" />
+        <rect x="222" y="30" width="22" height="14" rx="3" fill="#2a2522" />
+        {crew.map((c, i) => (
+          <g key={i} className={cn("crew-body", c.glance)} style={{ animationDelay: `${i * 0.4}s` }}>
+            <path d={`M${c.x - 26} 224 Q${c.x - 24} ${158 - c.h * 2} ${c.x} ${156 - c.h * 2} Q${c.x + 24} ${158 - c.h * 2} ${c.x + 26} 224 Z`} fill={tones[i]} />
+            <circle cx={c.x} cy={140 - c.h * 2} r="15" fill={tones[i]} className="back" />
+            {c.glance && (
+              <g className="face">
+                <circle cx={c.x} cy={140 - c.h * 2} r="15" fill="#c9a27e" />
+                <path d={`M${c.x - 15} ${138 - c.h * 2} Q${c.x} ${120 - c.h * 2} ${c.x + 15} ${138 - c.h * 2} Z`} fill={tones[i]} />
+                <circle cx={c.x - 5} cy={143 - c.h * 2} r="1.6" fill="#1a1512" />
+                <circle cx={c.x + 5} cy={143 - c.h * 2} r="1.6" fill="#1a1512" />
+              </g>
+            )}
+            {i === 1 && <rect x={c.x + 8} y={128} width="16" height="10" rx="2" fill="#1f1b19" />}
+          </g>
+        ))}
+      </svg>
+      <p className="absolute bottom-2 left-0 right-0 text-center text-[10px] lowercase text-white/40">the crew is on it…</p>
     </div>
   );
 }
@@ -48,8 +100,7 @@ export function DropVisuals({ branchId }: { branchId: string }) {
   const [idx, setIdx] = useState(0);
   const [kind, setKind] = useState<VisualKind>("panel");
   const [style, setStyle] = useState<(typeof STYLES)[number]>(STYLES[0]);
-  const [framing, setFraming] = useState<(typeof FRAMINGS)[number]>(FRAMINGS[0]);
-  const [mood, setMood] = useState<(typeof MOODS)[number]>(MOODS[0]);
+  const [scene, setScene] = useState("");
 
   const { data: cd } = useQuery({ queryKey: ["visual-cooldown", user?.id], queryFn: () => getCooldown(), enabled: open && !!user });
 
@@ -68,14 +119,14 @@ export function DropVisuals({ branchId }: { branchId: string }) {
   }, [rendering.map((r) => r.id).join(","), branchId]);
 
   const make = useMutation({
-    mutationFn: () => create({ data: { branchId, kind, style, framing, mood } }),
+    mutationFn: () => create({ data: { branchId, kind, style, scene } }),
     onSuccess: (r) => {
       if (!r.ok) {
         toast.error(r.reason === "cooldown" ? `cooldown — next unlock in ${fmtWait((r.readyAt ?? 0) - Date.now())}` : "not enough coins");
         return;
       }
       toast.success(kind === "panel" ? "your panel is live" : "rendering your video — we'll show it here when it's done");
-      setOpen(false); setIdx(0);
+      setOpen(false); setIdx(0); setScene("");
       qc.invalidateQueries({ queryKey: ["drop-visuals", branchId] });
       qc.invalidateQueries({ queryKey: ["wallet"] });
       qc.invalidateQueries({ queryKey: ["visual-cooldown"] });
@@ -129,7 +180,7 @@ export function DropVisuals({ branchId }: { branchId: string }) {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="font-serif lowercase">direct this drop</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="font-serif">Imagine This Drop</DialogTitle></DialogHeader>
           <p className="text-xs text-foreground/50 -mt-2">
             {cuts.some((c) => c.isFounding && c.kind === kind) ? "a founding cut exists — yours will be an alternate cut readers can vote on." : "be the first — you'll get permanent founding producer credit."}
           </p>
@@ -141,9 +192,17 @@ export function DropVisuals({ branchId }: { branchId: string }) {
               </button>
             ))}
           </div>
+          {make.isPending ? <FilmCrew /> : (<>
           <Pills label="style" options={STYLES} value={style} onChange={setStyle} />
-          <Pills label="framing" options={FRAMINGS} value={framing} onChange={setFraming} />
-          <Pills label="mood" options={MOODS} value={mood} onChange={setMood} />
+          <div className="space-y-1.5">
+            <label htmlFor="scene-detail" className="text-[10px] uppercase tracking-widest text-foreground/40">describe the scene · optional</label>
+            <textarea id="scene-detail" value={scene} rows={3} maxLength={SCENE_MAX}
+              onChange={(e) => setScene(e.target.value.slice(0, SCENE_MAX))}
+              placeholder="e.g. Rostam kneels in the dust at dusk, sword lowered, wind tearing at his cloak"
+              className="w-full resize-none rounded-lg bg-transparent ring-1 ring-foreground/10 focus:ring-accent outline-hidden p-3 text-sm" />
+            <p className="text-right text-[10px] text-foreground/35">{scene.length}/{SCENE_MAX}</p>
+          </div>
+          </>)}
           {locked ? (
             <div className="rounded-lg ring-1 ring-foreground/10 p-3 text-xs space-y-1">
               <p>cooldown — next unlock in <b>{fmtWait((cd?.readyAt ?? 0) - Date.now())}</b></p>

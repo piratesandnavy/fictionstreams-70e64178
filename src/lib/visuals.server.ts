@@ -1,7 +1,7 @@
 import { generateImage, generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { normalizeCast } from "./cast";
-import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, orderCuts, type VisualKind, type VisualStyle, type VisualFraming, type VisualMood } from "./visual-ladder";
+import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, orderCuts, type VisualKind, type VisualStyle, FRAMINGS, MOODS } from "./visual-ladder";
 
 export type VisualDTO = {
   id: string; kind: VisualKind; style: string; framing: string; mood: string;
@@ -53,7 +53,7 @@ async function hasFounding(branchId: string, kind: VisualKind) {
   return (count ?? 0) > 0;
 }
 
-export async function createVisual(userId: string, input: { branchId: string; kind: VisualKind; style: VisualStyle; framing: VisualFraming; mood: VisualMood }) {
+export async function createVisual(userId: string, input: { branchId: string; kind: VisualKind; style: VisualStyle; scene: string }) {
   const { data: branch } = await supabaseAdmin.from("branches").select("id, text, story_id, is_canon, stories!inner(title, archived_at, story_cast)")
     .eq("id", input.branchId).maybeSingle();
   const story = branch?.stories as { title: string; archived_at: string | null; story_cast: unknown } | undefined;
@@ -65,9 +65,9 @@ export async function createVisual(userId: string, input: { branchId: string; ki
   const { data: w } = await supabaseAdmin.from("wallet_balances").select("available").eq("user_id", userId).maybeSingle();
   if (Number(w?.available ?? 0) < cost) return { ok: false as const, reason: "coins" as const, readyAt: null };
 
-  const prompt = buildVisualPrompt({ kind: input.kind, storyTitle: story.title, dropText: branch.text, style: input.style, framing: input.framing, mood: input.mood, cast: normalizeCast(story.story_cast) });
+  const prompt = buildVisualPrompt({ kind: input.kind, storyTitle: story.title, dropText: branch.text, style: input.style, scene: input.scene, cast: normalizeCast(story.story_cast) });
   const founding = !(await hasFounding(branch.id, input.kind));
-  const base = { story_id: branch.story_id, branch_id: branch.id, producer_id: userId, kind: input.kind, style: input.style, framing: input.framing, mood: input.mood, cost };
+  const base = { story_id: branch.story_id, branch_id: branch.id, producer_id: userId, kind: input.kind, style: input.style, framing: FRAMINGS[0], mood: MOODS[0], cost };
 
   if (input.kind === "panel") {
     const res = await generateImage({ model: "openai/gpt-image-2.5-sunburst", prompt, size: "1024x1536", n: 1 });

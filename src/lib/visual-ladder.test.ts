@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { COOLDOWN_WINDOW_MS, VISUAL_COST, buildVisualPrompt, cooldownState, orderCuts } from "./visual-ladder.ts";
+import { COOLDOWN_WINDOW_MS, VISUAL_COST, buildVisualPrompt, cleanScene, cooldownState, orderCuts } from "./visual-ladder.ts";
 
 const H = 60 * 60 * 1000;
 it("prices: panel 50, video 250", () => assert.deepEqual(VISUAL_COST, { panel: 50, video: 250 }));
@@ -14,9 +14,10 @@ it("three unlocks in 4h then cooldown until oldest expires", () => {
 });
 it("pro skips cooldown", () => assert.equal(cooldownState([1, 1, 1, 1], 2, true).locked, false));
 it("prompt uses presets and drop text", () => {
-  const p = buildVisualPrompt({ kind: "panel", storyTitle: "nirvana", dropText: "she vanished", style: "watercolor", framing: "close-up", mood: "neon" });
-  assert.ok(p.includes("she vanished") && p.includes("watercolor"));
+  const p = buildVisualPrompt({ kind: "panel", storyTitle: "nirvana", dropText: "she vanished", style: "watercolor", scene: "  rain on   the pier " });
+  assert.ok(p.includes("she vanished") && p.includes("watercolor") && p.includes("rain on the pier"));
 });
+it("scene description is capped at 300 chars", () => assert.equal(cleanScene("x".repeat(500)).length, 300));
 it("founding cut stays first regardless of votes", () => {
   const c = orderCuts([
     { id: "a", is_founding: false, votes: 9, created_at: "2" },

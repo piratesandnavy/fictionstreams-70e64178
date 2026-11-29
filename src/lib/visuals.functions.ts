@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { STYLES, FRAMINGS, MOODS } from "./visual-ladder";
+import { STYLES, SCENE_MAX } from "./visual-ladder";
 
 export const listVisualsFn = createServerFn({ method: "GET" })
   .inputValidator((d) => z.object({ branchId: z.string().min(1).max(200), userId: z.string().uuid().nullable() }).parse(d))
@@ -24,7 +24,7 @@ export const createVisualFn = createServerFn({ method: "POST" })
   .inputValidator((d) => z.object({
     branchId: z.string().min(1).max(200),
     kind: z.enum(["panel", "video"]),
-    style: z.enum(STYLES), framing: z.enum(FRAMINGS), mood: z.enum(MOODS),
+    style: z.enum(STYLES), scene: z.string().max(SCENE_MAX * 2).default(""),
   }).parse(d))
   .handler(async ({ data, context }) => {
     const { createVisual } = await import("./visuals.server");
