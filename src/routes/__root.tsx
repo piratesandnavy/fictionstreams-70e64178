@@ -104,9 +104,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "Stories grow one drop at a time. Propose the next 280 characters, stake on what should become canon, and read the branches the community chose.",
       },
-      { name: "description", content: "collaborative micro-fiction: stories written by everyone, 280 characters at a time." },
-      { property: "og:description", content: "collaborative micro-fiction: stories written by everyone, 280 characters at a time." },
-      { name: "twitter:description", content: "collaborative micro-fiction: stories written by everyone, 280 characters at a time." },
+      { name: "description", content: "collaborative micro-fiction: stories written by everyone, and watched by everyone." },
+      { property: "og:description", content: "collaborative micro-fiction: stories written by everyone, and watched by everyone." },
+      { name: "twitter:description", content: "collaborative micro-fiction: stories written by everyone, and watched by everyone." },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/808e5717-0aea-454c-bd6f-66c72ec9bcec" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/808e5717-0aea-454c-bd6f-66c72ec9bcec" },
     ],

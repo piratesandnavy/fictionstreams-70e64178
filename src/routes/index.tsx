@@ -321,7 +321,7 @@ function Discovery() {
                 <em className="italic">live</em> micro-fiction.
               </p>
               <p className="text-[13px] text-foreground/45 mt-1.5 lowercase">
-                stories written by everyone, 280 characters at a time.
+                stories written by everyone, and watched by everyone.
               </p>
             </section>
 
