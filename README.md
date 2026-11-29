@@ -12,9 +12,16 @@ GitHub Pages-safe Version 2 snapshot.
 | [`Version-2_Siddharth`](https://github.com/piratesandnavy/fictionstreams-70e64178/tree/Version-2_Siddharth) | Independent, static Vite/React copy based on the production deployment source (`8d77b804e78b57051f53dfc9feddfdd682d1072e`) plus isolated Pages configuration. | [GitHub Pages Version 2](https://piratesandnavy.github.io/fictionstreams-70e64178/Version-2_Siddharth/) |
 | `gh-pages` | Reserved only if the repository is later changed from Actions deployment to branch deployment. The current workflow does not require or write this branch. | n/a |
 
-The repository-level Pages root is an additional Version 1 entry point and
-redirects to the official production site. Version 2 is served from its own
-subdirectory and never redirects to production.
+When Pages is enabled, the repository-level Pages root is an additional
+Version 1 entry point that redirects to the official production site. Version
+2 is served from its own subdirectory and never redirects to production.
+
+Current hosting status: the repository is private and the GitHub API reports
+`Your current plan does not support GitHub Pages for this repository.` Pages
+therefore remains disabled and the `github.io` URL returns 404. The workflow
+and artifact are ready, but deployment requires either a plan that supports
+Pages for private repositories or an explicit decision to make this repository
+public. Neither change is made by this branch.
 
 ## Deployment and isolation
 
