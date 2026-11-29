@@ -1,5 +1,9 @@
 # Current tasks
 
+- [x] Remove the composer context box and staking controls without hidden proposal stakes.
+- [x] Add three draft-based cliffhanger suggestions with selectable endings.
+- [x] Test generation and verify the composer in reader and regular views.
+
 - [x] Verify and fix the false publish-bonus promise.
 - [x] Verify and fix missing winning-writer notifications in automatic settlement.
 - [x] Test the two fixes and resolve only their Project monitoring findings.

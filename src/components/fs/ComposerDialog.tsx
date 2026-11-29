@@ -1,16 +1,18 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BEAT_TAGS, type Proposal } from "@/lib/mock-story";
 import { useFsUi } from "./FsUiContext";
-import { useWallet } from "@/lib/use-wallet";
 import { useLocalState } from "@/lib/use-local-state";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Eye, Pencil } from "lucide-react";
+import { Eye, Pencil, Sparkles, Loader2, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { generateCliffhangersFn } from "@/lib/cliffhangers.functions";
+import { appendCliffhanger, PROPOSAL_STAKE } from "@/lib/cliffhangers";
 import { renderInline as renderMd } from "@/lib/inline-md";
 import { DictateButton } from "@/components/fs/DictateButton";
 
-const STAKES = [5, 10, 25, 50, 100, 200];
 const SOFT_TARGET = 240;
 const MAX = 280;
 
@@ -28,21 +30,27 @@ export function ComposerDialog({
   onSubmit: (p: Proposal, stake: number) => void;
 }) {
   const { user, openSignIn } = useFsUi();
-  const { balance } = useWallet();
   const draftKey = `fs_draft_${(parentText || "root").slice(0, 40)}`;
   const [draft, setDraft] = useLocalState<string>(draftKey, "");
   const [text, setText] = useState("");
   const [beat, setBeat] = useState(lockedBeat ?? BEAT_TAGS[0]);
-  const [stake, setStake] = useState(10);
   const [preview, setPreview] = useState(false);
+  const generateCliffhangers = useServerFn(generateCliffhangersFn);
+  const [generating, setGenerating] = useState(false);
+  const [suggestions, setSuggestions] = useState<{ draft: string; endings: string[] } | null>(null);
+  const [generationError, setGenerationError] = useState<string | null>(null);
+  const generationId = useRef(0);
 
   useEffect(() => {
     if (open) {
       setText(draft || "");
       setBeat(lockedBeat ?? BEAT_TAGS[0]);
-      setStake(10);
       setPreview(false);
     }
+    generationId.current += 1;
+    setSuggestions(null);
+    setGenerationError(null);
+    setGenerating(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lockedBeat]);
 
@@ -68,19 +76,17 @@ export function ComposerDialog({
   const submit = () => {
     if (!text.trim()) return;
     if (!user) { openSignIn(); onOpenChange(false); return; }
-    if (stake > balance) { toast.error("not enough stars."); return; }
     onSubmit(
       {
         id: `u-${Date.now()}`,
         text: text.trim(),
         author: user.handle,
         beat,
-        votePct: Math.max(1, Math.round((stake / 200) * 8)),
+        votePct: 0,
       },
-      stake,
+      PROPOSAL_STAKE,
     );
     setDraft("");
-    toast(`staked ${stake} ★ on your branch.`);
     onOpenChange(false);
   };
 
@@ -90,6 +96,27 @@ export function ComposerDialog({
   };
 
   const hasDraft = draft && draft !== text;
+  const visibleEndings = suggestions?.draft === text ? suggestions.endings : [];
+
+  const suggestEndings = async () => {
+    if (!user) { openSignIn(); return; }
+    if (!text.trim() || text.trim().length > MAX - 20 || generating) return;
+    const id = ++generationId.current;
+    const draftText = text;
+    setGenerating(true);
+    setGenerationError(null);
+    setSuggestions(null);
+    try {
+      const result = await generateCliffhangers({ data: { text: draftText, parentText } });
+      if (id !== generationId.current) return;
+      if (result.error) setGenerationError(result.error);
+      else setSuggestions({ draft: draftText, endings: result.endings });
+    } catch {
+      if (id === generationId.current) setGenerationError("couldn’t create endings right now. your draft is safe.");
+    } finally {
+      if (id === generationId.current) setGenerating(false);
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -101,13 +128,6 @@ export function ComposerDialog({
         </DialogHeader>
 
         <div className="space-y-4 mt-2">
-          <div className="rounded-xl bg-foreground/[0.025] p-3 ring-1 ring-foreground/5">
-            <div className="text-[10px] text-foreground/35 lowercase mb-1">replying to</div>
-            <p className="font-serif text-sm italic text-foreground/70 leading-snug line-clamp-3">
-              {parentText}
-            </p>
-          </div>
-
           {hasDraft && text === "" && (
             <button
               onClick={() => setText(draft)}
@@ -220,55 +240,54 @@ export function ComposerDialog({
             )}
           </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] text-foreground/35 lowercase">stake</span>
-              <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
-                balance: {balance.toLocaleString()} ★
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {STAKES.map((s) => {
-                const active = stake === s;
-                const tooMuch = s > balance;
-                return (
-                  <button
-                    key={s}
-                    onClick={() => !tooMuch && setStake(s)}
-                    disabled={tooMuch}
-                    className={cn(
-                      "px-3 py-1 rounded-full text-[11px] tabular-nums ring-1 transition-colors",
-                      active
-                        ? "bg-accent/15 ring-accent/40 text-foreground"
-                        : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30",
-                      tooMuch && "opacity-30 cursor-not-allowed",
-                    )}
-                  >
-                    {s} ★
-                  </button>
-                );
-              })}
+          <div className="space-y-2">
+            <Button
+              variant="ghost"
+              onClick={() => void suggestEndings()}
+              disabled={generating || !text.trim() || text.trim().length > MAX - 20}
+              title={text.trim().length > MAX - 20 ? "leave at least 20 characters for an ending" : undefined}
+              className="w-full text-[12px] lowercase text-foreground/65 ring-1 ring-foreground/10"
+            >
+              {generating ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Sparkles />}
+              {generating ? "finding cliffhangers…" : "add three cliffhangers"}
+            </Button>
+            {generationError && <p role="alert" className="text-[11px] text-destructive">{generationError}</p>}
+            <div aria-live="polite" className="space-y-1">
+              {visibleEndings.map((ending, i) => (
+                <Button
+                  key={ending}
+                  variant="ghost"
+                  aria-label={`add cliffhanger ${i + 1}`}
+                  onClick={() => {
+                    const combined = appendCliffhanger(text, ending);
+                    if (combined === null) return;
+                    setText(combined);
+                    setSuggestions(null);
+                    setPreview(false);
+                  }}
+                  className="h-auto w-full justify-between whitespace-normal text-left px-3 py-2 font-serif text-[14px] font-normal text-foreground/75"
+                >
+                  <span>{ending}</span><Plus className="shrink-0" />
+                </Button>
+              ))}
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-foreground/5">
-            <span className="text-[11px] text-foreground/45 lowercase">
-              cost: <span className="text-foreground/80 tabular-nums">{stake} ★</span>
-            </span>
+          <div className="flex items-center justify-end pt-2 border-t border-foreground/5">
             <div className="flex items-center gap-2">
-              <button
+              <Button variant="ghost"
                 onClick={() => onOpenChange(false)}
                 className="px-3 py-1.5 text-[12px] lowercase text-foreground/60 hover:text-foreground"
               >
                 cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={submit}
-                disabled={!text.trim() || (!!user && stake > balance)}
+                disabled={!text.trim()}
                 className="bg-foreground text-background px-4 py-1.5 rounded-full text-[12px] font-medium lowercase hover:opacity-90 transition-opacity disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 {user ? "propose" : "sign in"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

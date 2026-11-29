@@ -6,3 +6,4 @@
 - Reader voting reuses the regular proposal carousel, position card, composer, wallet actions, and tally query keys; keep both views on the same voting mechanics.
 - Display publish rewards only from confirmed grant results; keep this decision in a pure helper so pending and repeat grants cannot promise coins.
 - Automatic settlement emits the winning writer's canon notification through the shared notification emitter, independent of ownership or stakes, so native push preferences apply.
+- Generate composer cliffhangers through an authenticated server function; validate three distinct append-only endings against the drop limit to preserve drafts and prevent overflow.
