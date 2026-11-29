@@ -53,3 +53,24 @@ export function orderCuts<T extends { is_founding: boolean; votes: number; creat
     return b.created_at.localeCompare(a.created_at);
   });
 }
+
+/** Stars a reader pays to watch someone else's visual. Half goes to the producer. */
+export const UNLOCK_PRICE: Record<VisualKind, number> = { panel: 2, video: 20 };
+export const PRODUCER_SHARE = 0.5;
+
+export function unlockSplit(kind: VisualKind) {
+  const price = UNLOCK_PRICE[kind];
+  const producer = Math.floor(price * PRODUCER_SHARE);
+  return { price, producer, treasury: price - producer };
+}
+
+/** Producers always see their own visuals; everyone else needs a paid unlock. */
+export function canViewVisual(producerId: string, userId: string | null, unlocked: boolean) {
+  return !!userId && (producerId === userId || unlocked);
+}
+
+/** Storage path inside the drop-visuals bucket from a stored media URL (or a bare path). */
+export function mediaPath(url: string) {
+  const i = url.indexOf("/drop-visuals/");
+  return i >= 0 ? url.slice(i + "/drop-visuals/".length).split("?")[0]! : url;
+}

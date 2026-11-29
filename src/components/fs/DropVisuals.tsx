@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clapperboard, Crown, Heart, ImageIcon, Loader2, Sparkles } from "lucide-react";
+import { Clapperboard, Heart, ImageIcon, Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
-import { createVisualFn, listVisualsFn, refreshVideoFn, visualCooldownFn, voteVisualFn } from "@/lib/visuals.functions";
+import { VisualFrame, useVisuals } from "./VisualFrame";
+import { createVisualFn, refreshVideoFn, visualCooldownFn, voteVisualFn } from "@/lib/visuals.functions";
 import { SCENE_MAX, STYLES, VISUAL_COST, type VisualKind } from "@/lib/visual-ladder";
 
 function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
@@ -88,14 +89,11 @@ export function DropVisuals({ branchId }: { branchId: string }) {
   const { user, openSignIn } = useFsUi();
   const qc = useQueryClient();
   const { balance } = useWallet();
-  const list = useServerFn(listVisualsFn);
   const create = useServerFn(createVisualFn);
   const refresh = useServerFn(refreshVideoFn);
   const vote = useServerFn(voteVisualFn);
   const getCooldown = useServerFn(visualCooldownFn);
-  const key = ["drop-visuals", branchId, user?.id ?? "anon"];
-
-  const { data: cuts = [] } = useQuery({ queryKey: key, queryFn: () => list({ data: { branchId, userId: user?.id ?? null } }) });
+  const { data: cuts = [] } = useVisuals({ branchId });
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
   const [kind, setKind] = useState<VisualKind>("panel");
@@ -147,19 +145,12 @@ export function DropVisuals({ branchId }: { branchId: string }) {
   return (
     <div className="mt-4">
       {cur && (
-        <figure className="rounded-xl overflow-hidden ring-1 ring-foreground/10 bg-foreground/[0.02]">
-          {cur.kind === "panel"
-            ? <img src={cur.mediaUrl ?? ""} alt={`${cur.style} panel for this drop`} className="w-full max-h-[480px] object-cover" loading="lazy" />
-            : <video src={cur.mediaUrl ?? ""} controls playsInline loop className="w-full max-h-[480px] bg-black" />}
-          <figcaption className="flex items-center gap-2 px-3 py-2 text-[10px] lowercase text-foreground/50">
-            {cur.isFounding && <Crown className="size-3 text-accent" aria-label="founding producer" />}
-            <span>produced by @{cur.producer ?? "reader"}</span>
-            <span className="text-foreground/30">· {cur.style}{!cur.isFounding && " · alt cut"}</span>
+        <div>
+          <VisualFrame v={cur} footer={
             <button onClick={() => (user ? toggleVote.mutate(cur) : openSignIn())} aria-label="vote for this cut"
               className={cn("ml-auto flex items-center gap-1", cur.votedByMe ? "text-accent" : "hover:text-foreground")}>
               <Heart className={cn("size-3", cur.votedByMe && "fill-current")} />{cur.votes}
-            </button>
-          </figcaption>
+            </button>} />
           {ready.length > 1 && (
             <div className="flex gap-1.5 px-3 pb-2">
               {ready.map((c, i) => (
@@ -168,7 +159,7 @@ export function DropVisuals({ branchId }: { branchId: string }) {
               ))}
             </div>
           )}
-        </figure>
+        </div>
       )}
       {rendering.length > 0 && (
         <p className="mt-2 flex items-center gap-1.5 text-[10px] lowercase text-foreground/45"><Loader2 className="size-3 animate-spin" /> your video is rendering…</p>

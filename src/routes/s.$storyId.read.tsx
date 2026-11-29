@@ -20,6 +20,7 @@ import { BranchReactions } from "@/components/fs/BranchReactions";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { ReaderPendingBranches } from "@/components/fs/ReaderPendingBranches";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
+import { ReaderDropVisual, useVisuals } from "@/components/fs/VisualFrame";
 
 
 const storyQueryOptions = (id: string) =>
@@ -98,6 +99,7 @@ function ReaderRoute() {
   if (story.archived && user?.id !== story.authorId) throw notFound();
   const { beat: deepLinkBeat } = Route.useSearch();
   const canonical = story.canonical ?? [];
+  const { data: storyVisuals = [] } = useVisuals({ storyId: story.id });
   const isEnded = story.status === "ended";
   const {
     bookmark,
@@ -552,6 +554,9 @@ function ReaderRoute() {
                         );
                       })}
                     </p>
+                    {para.map((b) => (
+                      <ReaderDropVisual key={`v-${b.id}`} visuals={storyVisuals.filter((v) => v.branchId === b.id)} />
+                    ))}
                   </Fragment>
                 );
               })}

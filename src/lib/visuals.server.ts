@@ -1,12 +1,13 @@
 import { generateImage, generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { normalizeCast } from "./cast";
-import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, orderCuts, type VisualKind, type VisualStyle, FRAMINGS, MOODS } from "./visual-ladder";
+import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, unlockSplit, canViewVisual, mediaPath, orderCuts, type VisualKind, type VisualStyle, FRAMINGS, MOODS } from "./visual-ladder";
 
 export type VisualDTO = {
   id: string; kind: VisualKind; style: string; framing: string; mood: string;
   mediaUrl: string | null; status: string; isFounding: boolean; producer: string | null;
   votes: number; votedByMe: boolean; createdAt: string;
+  branchId: string; locked: boolean; unlockPrice: number; isMine: boolean;
 };
 
 const IS_PRO = false; // Pro subscription not yet available
@@ -22,23 +23,65 @@ export async function getCooldown(userId: string) {
   return cooldownState(await recentUnlocks(userId), Date.now(), IS_PRO);
 }
 
-export async function listVisuals(branchId: string, userId: string | null): Promise<VisualDTO[]> {
-  const { data, error } = await supabaseAdmin.from("drop_visuals")
-    .select("id, kind, style, framing, mood, media_url, status, is_founding, created_at, producer_id, profiles:producer_id(handle), drop_visual_votes(user_id), stories!inner(archived_at)")
-    .eq("branch_id", branchId).is("stories.archived_at", null);
+async function signed(url: string | null) {
+  if (!url) return null;
+  const { data } = await supabaseAdmin.storage.from("drop-visuals").createSignedUrl(mediaPath(url), 60 * 60);
+  return data?.signedUrl ?? null;
+}
+
+async function loadVisuals(filter: { branchId?: string; storyId?: string }, userId: string | null): Promise<VisualDTO[]> {
+  let q = supabaseAdmin.from("drop_visuals")
+    .select("id, branch_id, kind, style, framing, mood, media_url, status, is_founding, created_at, producer_id, profiles:producer_id(handle), drop_visual_votes(user_id), stories!inner(archived_at)")
+    .is("stories.archived_at", null);
+  if (filter.branchId) q = q.eq("branch_id", filter.branchId);
+  if (filter.storyId) q = q.eq("story_id", filter.storyId);
+  const { data, error } = await q;
   if (error) throw new Error(error.message);
   const rows = (data ?? []).filter((r) => r.status === "ready" || (userId && r.producer_id === userId && r.status === "rendering"));
-  const mapped = rows.map((r) => {
+  let unlocked = new Set<string>();
+  if (userId && rows.length) {
+    const { data: u } = await supabaseAdmin.from("drop_visual_unlocks").select("visual_id").eq("user_id", userId).in("visual_id", rows.map((r) => r.id));
+    unlocked = new Set((u ?? []).map((x) => x.visual_id));
+  }
+  const mapped = await Promise.all(rows.map(async (r) => {
     const votes = (r.drop_visual_votes ?? []) as { user_id: string }[];
     const prof = r.profiles as { handle: string | null } | null;
+    const kind = r.kind as VisualKind;
+    const view = canViewVisual(r.producer_id, userId, unlocked.has(r.id));
     return {
-      id: r.id, kind: r.kind as VisualKind, style: r.style, framing: r.framing, mood: r.mood,
-      mediaUrl: r.media_url, status: r.status, isFounding: r.is_founding, producer: prof?.handle ?? null,
+      id: r.id, branchId: r.branch_id, kind, style: r.style, framing: r.framing, mood: r.mood,
+      mediaUrl: view ? await signed(r.media_url) : null, status: r.status, isFounding: r.is_founding, producer: prof?.handle ?? null,
       votes: votes.length, votedByMe: !!userId && votes.some((v) => v.user_id === userId), createdAt: r.created_at,
+      locked: !view, unlockPrice: unlockSplit(kind).price, isMine: !!userId && r.producer_id === userId,
       is_founding: r.is_founding, created_at: r.created_at,
     };
-  });
+  }));
   return orderCuts(mapped).map(({ is_founding: _a, created_at: _b, ...rest }) => rest);
+}
+
+export const listVisuals = (branchId: string, userId: string | null) => loadVisuals({ branchId }, userId);
+export const listStoryVisuals = (storyId: string, userId: string | null) => loadVisuals({ storyId }, userId);
+
+export async function unlockVisual(userId: string, visualId: string) {
+  const { data: v } = await supabaseAdmin.from("drop_visuals").select("kind, producer_id, status").eq("id", visualId).maybeSingle();
+  if (!v || v.status !== "ready") throw new Error("this visual isn't available");
+  if (v.producer_id === userId) return { ok: true as const };
+  const split = unlockSplit(v.kind as VisualKind);
+  const { error } = await supabaseAdmin.rpc("unlock_visual", { _user_id: userId, _visual_id: visualId, _cost: split.price, _producer_share: split.producer });
+  if (error) {
+    if (error.message.includes("not enough coins")) return { ok: false as const, reason: "coins" as const };
+    throw new Error("couldn't unlock this visual");
+  }
+  return { ok: true as const };
+}
+
+export async function voteVisual(userId: string, visualId: string, vote: boolean) {
+  const q = supabaseAdmin.from("drop_visual_votes");
+  if (!vote) { await q.delete().eq("visual_id", visualId).eq("user_id", userId); return; }
+  const { data: v } = await supabaseAdmin.from("drop_visuals").select("status").eq("id", visualId).maybeSingle();
+  if (v?.status !== "ready") throw new Error("couldn't save your vote");
+  const { error } = await q.insert({ visual_id: visualId, user_id: userId });
+  if (error && error.code !== "23505") throw new Error("couldn't save your vote");
 }
 
 async function upload(path: string, bytes: Uint8Array | Blob, contentType: string) {

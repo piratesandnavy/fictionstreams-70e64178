@@ -26,3 +26,15 @@ it("founding cut stays first regardless of votes", () => {
   ]);
   assert.deepEqual(c.map((x) => x.id), ["f", "a", "b"]);
 });
+import { canViewVisual, mediaPath, unlockSplit } from "./visual-ladder.ts";
+it("unlocks: panel 2★ and video 20★, split 50/50 with the producer", () => {
+  assert.deepEqual(unlockSplit("panel"), { price: 2, producer: 1, treasury: 1 });
+  assert.deepEqual(unlockSplit("video"), { price: 20, producer: 10, treasury: 10 });
+});
+it("only the producer or a reader who unlocked can view", () => {
+  assert.equal(canViewVisual("p", "p", false), true);
+  assert.equal(canViewVisual("p", "r", false), false);
+  assert.equal(canViewVisual("p", "r", true), true);
+  assert.equal(canViewVisual("p", null, true), false);
+});
+it("media path from public url", () => assert.equal(mediaPath("https://x/storage/v1/object/public/drop-visuals/panels/a.png"), "panels/a.png"));

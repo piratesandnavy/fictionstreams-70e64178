@@ -15,3 +15,5 @@
 - Story cast lives in `stories.story_cast` (jsonb, ≤6 {name, anchor}), auto-extracted server-side when the creator leaves WRITE and editable before launch; always pass through `normalizeCast` so AI prompts (cliffhangers, visuals) get bounded, deduped anchors.
 - Round clocks start when a proposal arrives (start_round_clock trigger, using stories.cadence_hours) and restart if expired; new stories begin with closes_at null so idle time never closes a fresh round.
 - Canon requires CANON_QUORUM (3) distinct voters, decided by the pure pickQuorumWinner helper; below quorum an expired round stays open ("waiting for votes") and cron retries, so stars alone or a solo voter never set canon.
+- Visual media is served only through server functions as short-lived signed URLs from a private bucket; viewer access (producer or paid unlock) is decided by the pure canViewVisual helper and prices/split by unlockSplit, so media never leaks through public reads.
+- Visual unlocks move stars atomically in the service-role-only unlock_visual function (debit viewer, credit producer share, record unlock once).

@@ -3,12 +3,32 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { STYLES, SCENE_MAX } from "./visual-ladder";
 
+const target = z.object({ branchId: z.string().min(1).max(200).optional(), storyId: z.string().min(1).max(200).optional() })
+  .refine((t) => !!t.branchId !== !!t.storyId);
+
+/** Guests: every visual comes back locked, without media. */
 export const listVisualsFn = createServerFn({ method: "GET" })
-  .inputValidator((d) => z.object({ branchId: z.string().min(1).max(200), userId: z.string().uuid().nullable() }).parse(d))
+  .inputValidator((d) => target.parse(d))
   .handler(async ({ data }) => {
-    const { listVisuals } = await import("./visuals.server");
-    // userId only marks the caller's own votes/renders; private fields are never returned
-    return listVisuals(data.branchId, data.userId);
+    const { listVisuals, listStoryVisuals } = await import("./visuals.server");
+    return data.branchId ? listVisuals(data.branchId, null) : listStoryVisuals(data.storyId!, null);
+  });
+
+/** Signed-in: media only for visuals the caller produced or unlocked. */
+export const listMyVisualsFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => target.parse(d))
+  .handler(async ({ data, context }) => {
+    const { listVisuals, listStoryVisuals } = await import("./visuals.server");
+    return data.branchId ? listVisuals(data.branchId, context.userId) : listStoryVisuals(data.storyId!, context.userId);
+  });
+
+export const unlockVisualFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ visualId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { unlockVisual } = await import("./visuals.server");
+    return unlockVisual(context.userId, data.visualId);
   });
 
 export const visualCooldownFn = createServerFn({ method: "GET" })
@@ -48,10 +68,7 @@ export const voteVisualFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({ visualId: z.string().uuid(), vote: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
-    const q = context.supabase.from("drop_visual_votes");
-    const { error } = data.vote
-      ? await q.insert({ visual_id: data.visualId, user_id: context.userId })
-      : await q.delete().eq("visual_id", data.visualId).eq("user_id", context.userId);
-    if (error && error.code !== "23505") throw new Error("couldn't save your vote");
+    const { voteVisual } = await import("./visuals.server");
+    await voteVisual(context.userId, data.visualId, data.vote);
     return { ok: true };
   });
