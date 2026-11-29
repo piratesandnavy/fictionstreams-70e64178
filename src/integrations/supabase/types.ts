@@ -224,105 +224,6 @@ export type Database = {
         }
         Relationships: []
       }
-      drop_visual_votes: {
-        Row: {
-          created_at: string
-          user_id: string
-          visual_id: string
-        }
-        Insert: {
-          created_at?: string
-          user_id: string
-          visual_id: string
-        }
-        Update: {
-          created_at?: string
-          user_id?: string
-          visual_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "drop_visual_votes_visual_id_fkey"
-            columns: ["visual_id"]
-            isOneToOne: false
-            referencedRelation: "drop_visuals"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      drop_visuals: {
-        Row: {
-          branch_id: string
-          cost: number
-          created_at: string
-          framing: string
-          id: string
-          is_founding: boolean
-          job_id: string | null
-          kind: string
-          media_url: string | null
-          mood: string
-          producer_id: string
-          status: string
-          story_id: string
-          style: string
-        }
-        Insert: {
-          branch_id: string
-          cost?: number
-          created_at?: string
-          framing: string
-          id?: string
-          is_founding?: boolean
-          job_id?: string | null
-          kind: string
-          media_url?: string | null
-          mood: string
-          producer_id: string
-          status?: string
-          story_id: string
-          style: string
-        }
-        Update: {
-          branch_id?: string
-          cost?: number
-          created_at?: string
-          framing?: string
-          id?: string
-          is_founding?: boolean
-          job_id?: string | null
-          kind?: string
-          media_url?: string | null
-          mood?: string
-          producer_id?: string
-          status?: string
-          story_id?: string
-          style?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "drop_visuals_branch_id_fkey"
-            columns: ["branch_id"]
-            isOneToOne: false
-            referencedRelation: "branches"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "drop_visuals_producer_id_fkey"
-            columns: ["producer_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "drop_visuals_story_id_fkey"
-            columns: ["story_id"]
-            isOneToOne: false
-            referencedRelation: "stories"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       follows: {
         Row: {
           created_at: string
@@ -614,7 +515,6 @@ export type Database = {
         Row: {
           archived_at: string | null
           author_id: string
-          cadence_hours: number
           closes_at: string | null
           contributors_count: number
           cover_url: string | null
@@ -624,7 +524,6 @@ export type Database = {
           seasons_count: number
           stakes_display: string
           status: Database["public"]["Enums"]["story_status"]
-          story_cast: Json
           synopsis: string | null
           tagline: string
           tags: string[]
@@ -634,7 +533,6 @@ export type Database = {
         Insert: {
           archived_at?: string | null
           author_id: string
-          cadence_hours?: number
           closes_at?: string | null
           contributors_count?: number
           cover_url?: string | null
@@ -644,7 +542,6 @@ export type Database = {
           seasons_count?: number
           stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
-          story_cast?: Json
           synopsis?: string | null
           tagline: string
           tags?: string[]
@@ -654,7 +551,6 @@ export type Database = {
         Update: {
           archived_at?: string | null
           author_id?: string
-          cadence_hours?: number
           closes_at?: string | null
           contributors_count?: number
           cover_url?: string | null
@@ -664,7 +560,6 @@ export type Database = {
           seasons_count?: number
           stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
-          story_cast?: Json
           synopsis?: string | null
           tagline?: string
           tags?: string[]
@@ -899,15 +794,6 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
-      }
-      refund_visual_coins: {
-        Args: { _cost: number; _user_id: string }
-        Returns: undefined
-      }
-      spend_cover_redesign: { Args: never; Returns: number }
-      spend_visual_coins: {
-        Args: { _cost: number; _user_id: string }
-        Returns: number
       }
     }
     Enums: {
