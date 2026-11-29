@@ -313,7 +313,7 @@ function Discovery() {
               <h2 className="font-serif italic text-[40px] sm:text-[48px] leading-[1.05] tracking-tight text-foreground text-balance">
                 Build by Writing.
                 <br />
-                <span className="text-foreground/85">Earn by Voting.</span>
+                <span className="text-foreground/85">Earn from Viewing.</span>
               </h2>
               <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide inline-flex items-center gap-2 flex-wrap">
                 collaborative
