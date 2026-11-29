@@ -138,7 +138,7 @@ export function PublishCelebrationOverlay({
                 </div>
               )}
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-serif text-[17px] leading-tight lowercase text-foreground truncate">
+                <p className="font-serif text-[17px] leading-tight text-foreground truncate">
                   {story.title}
                 </p>
                 <p className="text-[9px] tracking-[0.14em] uppercase text-foreground/45">

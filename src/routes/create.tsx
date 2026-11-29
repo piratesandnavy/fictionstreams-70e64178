@@ -326,7 +326,7 @@ function CreateStoryRoute() {
           addNotification({
             type: "round_settled",
             storyId: res.id,
-            text: `you opened a new story: *${title.trim().toLowerCase()}*.`,
+            text: `you opened a new story: *${title.trim()}*.`,
           });
           // Fire collaborator invitations.
           if (coInvites.length) {
@@ -416,11 +416,11 @@ function CreateStoryRoute() {
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent" />
           <div className="absolute bottom-3 left-3 right-3">
-            <div className="font-serif text-base lowercase text-background line-clamp-2 leading-tight">
-              {title.trim().toLowerCase() || "untitled story"}
+            <div className="font-serif text-base text-background line-clamp-2 leading-tight">
+              {title.trim() || "untitled story"}
             </div>
-            <div className="text-[10px] text-background/80 lowercase mt-1 line-clamp-2">
-              {tagline.trim().toLowerCase() || "a line that pulls a reader in."}
+            <div className="text-[10px] text-background/80 mt-1 line-clamp-2">
+              {tagline.trim() || "a line that pulls a reader in."}
             </div>
           </div>
         </div>
@@ -609,8 +609,8 @@ function CreateStoryRoute() {
                   )}
                 </div>
                 {tagline.trim() && (
-                  <p className="text-[11px] text-foreground/55 lowercase italic text-center leading-snug px-2">
-                    {tagline.trim().toLowerCase()}
+                  <p className="text-[11px] text-foreground/55 italic text-center leading-snug px-2">
+                    {tagline.trim()}
                   </p>
                 )}
               </div>
@@ -640,8 +640,8 @@ function CreateStoryRoute() {
                   className="w-full max-w-[200px] aspect-[3/4] object-cover rounded-xl ring-1 ring-foreground/10"
                 />
                 {tagline.trim() && (
-                  <p className="text-[11px] text-foreground/55 lowercase italic text-center leading-snug px-2 max-w-[220px]">
-                    {tagline.trim().toLowerCase()}
+                  <p className="text-[11px] text-foreground/55 italic text-center leading-snug px-2 max-w-[220px]">
+                    {tagline.trim()}
                   </p>
                 )}
                 <button
@@ -1012,7 +1012,7 @@ function PitchStep({
               (e.target as HTMLTextAreaElement).blur();
             }
           }}
-          placeholder="lowercase looks best. 3+ characters."
+          placeholder="Your Story Title. 3+ characters."
           maxLength={60}
           rows={1}
           ref={(el) => {
@@ -1021,7 +1021,7 @@ function PitchStep({
               el.style.height = `${el.scrollHeight}px`;
             }
           }}
-          className="w-full bg-transparent outline-none text-[2.25rem] leading-tight font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none overflow-hidden"
+          className="w-full bg-transparent outline-none text-[2.25rem] leading-tight font-serif placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none overflow-hidden"
         />
       </Field>
 
@@ -1033,7 +1033,7 @@ function PitchStep({
             placeholder="one sentence. the line that makes a reader click."
             rows={2}
             maxLength={140}
-            className="w-full bg-transparent outline-none text-2xl font-serif lowercase placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none leading-snug"
+            className="w-full bg-transparent outline-none text-2xl font-serif placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none leading-snug"
           />
           <DictateButton
             className="absolute bottom-2 right-0"

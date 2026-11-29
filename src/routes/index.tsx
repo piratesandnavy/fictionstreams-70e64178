@@ -452,7 +452,7 @@ function RailList({
               <img src={s.cover} alt="" loading="lazy" className="size-full object-cover" />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="font-serif text-[13px] lowercase leading-tight line-clamp-2 text-foreground/85 group-hover:text-foreground">
+              <p className="font-serif text-[13px] leading-tight line-clamp-2 text-foreground/85 group-hover:text-foreground">
                 {s.title}
               </p>
               <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-foreground/45 lowercase tabular-nums">
@@ -531,10 +531,10 @@ function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
           </div>
         )}
         <div className="absolute bottom-3 left-3 right-3 space-y-1.5">
-          <h3 className="font-serif text-[22px] leading-[1.05] lowercase text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
+          <h3 className="font-serif text-[22px] leading-[1.05] text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
             {s.title}
           </h3>
-          <p className="text-[11px] text-background/75 lowercase line-clamp-1 drop-shadow-sm">
+          <p className="text-[11px] text-background/75 line-clamp-1 drop-shadow-sm">
             {s.tagline}
           </p>
           <div className="flex items-center gap-2 text-[10px] text-background/80 lowercase tabular-nums flex-wrap">
@@ -676,12 +676,12 @@ function Rail({
                   );
                 })()}
                 <div className="absolute bottom-2 left-2 right-2">
-                  <div className="font-serif text-[15px] leading-tight lowercase text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
+                  <div className="font-serif text-[15px] leading-tight text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
                     {s.title}
                   </div>
                 </div>
               </div>
-              <p className="text-[10px] text-foreground/45 lowercase line-clamp-2 leading-snug">
+              <p className="text-[10px] text-foreground/45 line-clamp-2 leading-snug">
                 {s.tagline}
               </p>
             </Link>

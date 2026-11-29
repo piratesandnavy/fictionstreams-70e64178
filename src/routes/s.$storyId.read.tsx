@@ -472,9 +472,9 @@ function ReaderRoute() {
                   </div>
                 )}
                 <div className="space-y-1.5">
-                  <h1 className="font-serif text-3xl lowercase leading-tight text-foreground">{story.title}</h1>
+                  <h1 className="font-serif text-3xl leading-tight text-foreground">{story.title}</h1>
                   {story.tagline && (
-                    <p className="text-[13px] text-foreground/60 lowercase">{story.tagline}</p>
+                    <p className="text-[13px] text-foreground/60">{story.tagline}</p>
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-3">
@@ -618,10 +618,10 @@ function ReaderRoute() {
                               ? "live now"
                               : "new"}
                         </div>
-                        <div className="font-serif text-lg lowercase leading-tight mt-0.5 line-clamp-1">
+                        <div className="font-serif text-lg leading-tight mt-0.5 line-clamp-1">
                           {nextStory.title}
                         </div>
-                        <div className="text-[11px] text-foreground/55 lowercase line-clamp-2 leading-snug mt-1">
+                        <div className="text-[11px] text-foreground/55 line-clamp-2 leading-snug mt-1">
                           {nextStory.tagline}
                         </div>
                       </div>

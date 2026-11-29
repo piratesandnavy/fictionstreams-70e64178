@@ -61,8 +61,8 @@ export const createStoryFn = createServerFn({ method: "POST" })
 
     const { error: storyErr } = await supabaseAdmin.from("stories").insert({
       id,
-      title: data.title.toLowerCase(),
-      tagline: data.tagline.toLowerCase(),
+      title: data.title,
+      tagline: data.tagline,
       synopsis: data.synopsis ?? data.tagline,
       author_id: userId,
       gradient: data.gradient,

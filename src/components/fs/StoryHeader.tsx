@@ -38,8 +38,8 @@ export function StoryHeader({
       </div>
 
       <div className="space-y-2">
-        <h1 className="font-serif text-4xl lowercase leading-tight">{story.title}</h1>
-        <p className="text-[13px] text-foreground/55 lowercase">{story.tagline}</p>
+        <h1 className="font-serif text-4xl leading-tight">{story.title}</h1>
+        <p className="text-[13px] text-foreground/55">{story.tagline}</p>
         {story.synopsis && story.synopsis.trim().toLowerCase() !== story.tagline.trim().toLowerCase() && (
           <p className="font-serif text-[15px] text-foreground/70 leading-relaxed pt-2">
             {story.synopsis}
