@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { walletStatusFor, type WalletStatus } from "./wallet-status";
 
-export type WalletStatus = "active" | "won" | "lost" | "earned";
+export type { WalletStatus };
 
 export type LedgerRow = {
   id: string;
@@ -67,8 +68,7 @@ export async function fetchWalletState(
   }
 
   const ledger: LedgerRow[] = stakes.map((s) => {
-    const status: WalletStatus =
-      s.status === "pending" ? "active" : s.status === "won" ? "earned" : s.status === "lost" ? "lost" : "active";
+    const status = walletStatusFor(s.status);
     return {
       id: s.id,
       text: branchText[s.branch_id] ?? "—",

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { it } from "node:test";
 import { canAffordProposalStake, DEFAULT_PROPOSAL_STAKE, PROPOSAL_STAKES } from "./proposal-stake.ts";
 
-it("restores the original proposal stake selection and 10-star default", () => {
-  assert.equal(DEFAULT_PROPOSAL_STAKE, 10);
+it("defaults the stake choice to 5 stars", () => {
+  assert.equal(DEFAULT_PROPOSAL_STAKE, 5);
   assert.deepEqual(PROPOSAL_STAKES, [5, 10, 25, 50, 100, 200]);
 });
 

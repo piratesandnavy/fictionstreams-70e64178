@@ -217,6 +217,7 @@ function statusStyle(s: WalletRow["status"]) {
     case "earned":
       return "text-emerald-700 bg-emerald-100/60";
     case "lost":
+    case "refunded":
       return "text-foreground/40 bg-foreground/5";
   }
 }

@@ -8,3 +8,4 @@
 - Automatic settlement emits the winning writer's canon notification through the shared notification emitter, independent of ownership or stakes, so native push preferences apply.
 - Generate composer cliffhangers through an authenticated server function; validate three distinct append-only endings against the drop limit to preserve drafts and prevent overflow.
 - Keep proposal stake options and affordability validation in a browser-safe pure helper, separate from cliffhanger generation, so the shared composer submits the selected wallet amount in both story views.
+- Map database stake statuses to wallet display statuses through a pure helper, and treat only a pending stake as an open position, so refunded or settled rows never appear as staked.

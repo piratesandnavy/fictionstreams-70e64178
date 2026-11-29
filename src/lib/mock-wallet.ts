@@ -1,4 +1,6 @@
-export type WalletStatus = "active" | "won" | "lost" | "earned";
+import type { WalletStatus } from "./wallet-status";
+
+export type { WalletStatus };
 
 export type WalletRow = {
   id: string;

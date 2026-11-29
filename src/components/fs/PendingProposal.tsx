@@ -151,7 +151,7 @@ export function PendingProposal({
               undo · {Math.ceil(remainingMs / 1000)}s
             </button>
           ) : (
-            !closed && <StakePopover onStake={stake} label={myStake > 0 ? "stake more" : "stake"} />
+            !closed && <StakePopover onStake={stake} />
           )}
           <span
             className={cn(
