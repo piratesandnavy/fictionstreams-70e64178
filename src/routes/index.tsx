@@ -498,7 +498,8 @@ function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
   const beatNumPadded = String(beatNum).padStart(2, "0");
 
   return (
-    <Link {...linkProps} className="block group">
+    <div className="block group">
+      <Link {...linkProps} aria-label={`read ${s.title}`} className="block">
       <div className={cn("aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-3 ring-1 ring-foreground/5", s.gradient)}>
         <img
           src={s.cover}
@@ -558,15 +559,20 @@ function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
         </div>
       </div>
 
-      {/* last beat — three variants */}
+      </Link>
+
+      {/* latest drop — three variants */}
       {variant === 0 && (
         <div className="border-l border-foreground/15 pl-3 mt-1">
           <div className="text-[9px] tracking-widest uppercase text-foreground/40 mb-1">
-            latest beat
+            latest drop
           </div>
-          <p className="font-serif italic text-[13px] text-foreground/70 leading-snug line-clamp-2">
-            “{s.currentBeat}”
-          </p>
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+            <p className="min-w-0 font-serif italic text-[13px] text-foreground/70 leading-snug line-clamp-2">
+              “{s.currentBeat}”
+            </p>
+            <VoteLink storyId={s.id} />
+          </div>
         </div>
       )}
 
@@ -577,9 +583,10 @@ function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
           </p>
           {beatNum > 0 && (
             <div className="text-[10px] text-foreground/40 lowercase mt-1 tabular-nums">
-              beat {beatNum}
+              drop {beatNum}
             </div>
           )}
+          <div className="flex justify-end mt-1"><VoteLink storyId={s.id} /></div>
         </div>
       )}
 
@@ -587,15 +594,33 @@ function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
         <div className="mt-1 border-y border-foreground/10 py-2 flex gap-2 items-baseline">
           {beatNum > 0 && (
             <span className="font-mono text-[9px] tracking-wider text-foreground/35 shrink-0">
-              BEAT {beatNumPadded} /
+              DROP {beatNumPadded} /
             </span>
           )}
           <p className="font-serif italic text-[13px] text-foreground/75 leading-snug line-clamp-2">
             “{s.currentBeat}”
             <span className="inline-block w-[1px] h-[0.9em] bg-foreground/40 ml-0.5 align-middle animate-pulse" />
           </p>
+          <VoteLink storyId={s.id} className="ml-auto self-center" />
         </div>
       )}
+    </div>
+  );
+}
+
+function VoteLink({ storyId, className }: { storyId: string; className?: string }) {
+  return (
+    <Link
+      to="/s/$storyId"
+      params={{ storyId }}
+      hash="pending"
+      className={cn(
+        "shrink-0 inline-flex items-center gap-1.5 rounded-full bg-foreground text-background px-3.5 py-1.5 text-[11px] lowercase hover:opacity-90 transition-opacity",
+        className,
+      )}
+    >
+      <span className="size-1.5 rounded-full bg-accent" aria-hidden />
+      vote
     </Link>
   );
 }
