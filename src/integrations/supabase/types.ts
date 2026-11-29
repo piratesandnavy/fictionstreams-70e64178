@@ -795,6 +795,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      spend_cover_redesign: { Args: never; Returns: number }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

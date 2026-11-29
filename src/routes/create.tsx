@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const DRAFT_KEY = "fs:create-draft:v1";
 import { cn } from "@/lib/utils";
@@ -19,12 +19,25 @@ import { optimizeForUpload } from "@/lib/cover-image";
 import { toast } from "sonner";
 import { DictateButton } from "@/components/fs/DictateButton";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
+import { spendCoverRedesignFn } from "@/lib/wallet.functions";
+import { useWallet } from "@/lib/use-wallet";
+import {
+  COVER_REDESIGN_COST,
+  coverGenerationKind,
+  isJacketComplete,
+  shouldAutoGenerateInitialCover,
+  type CoverGenerationKind,
+} from "@/lib/cover-generation";
 
 export const Route = createFileRoute("/create")({
   head: () => ({
     meta: [
       { title: "start a story — fictionstreams" },
       { name: "description", content: "open a new collaborative story. write the first beat. set the cadence." },
+      { property: "og:title", content: "start a story — fictionstreams" },
+      { property: "og:description", content: "open a new collaborative story. write the first beat. set the cadence." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: CreateStoryRoute,
@@ -71,8 +84,10 @@ function CreateStoryRoute() {
   const navigate = useNavigate();
   const { user, openSignIn, addNotification } = useFsUi();
   const qc = useQueryClient();
+  const { balance, isLoading: walletLoading } = useWallet();
   const create = useServerFn(createStoryFn);
   const uploadCover = useServerFn(uploadGeneratedCover);
+  const spendCoverRedesign = useServerFn(spendCoverRedesignFn);
   const createMut = useMutation({
     mutationFn: (input: {
       title: string;
@@ -110,8 +125,9 @@ function CreateStoryRoute() {
   const [coverSaving, setCoverSaving] = useState(false);
   const [coverPrompt, setCoverPrompt] = useState("");
   const [coverStyle, setCoverStyle] = useState<string | null>(null);
-
-  const [regenUsed, setRegenUsed] = useState(0);
+  const [hasGeneratedCover, setHasGeneratedCover] = useState(false);
+  const autoCoverRequested = useRef(false);
+  const coverGeneratingRef = useRef(false);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const slideCls = dir === "fwd" ? "slide-in-from-right-4" : "slide-in-from-left-4";
   const goStep = (n: number) => {
@@ -161,9 +177,9 @@ function CreateStoryRoute() {
   const missingHint = (() => {
     const m: string[] = [];
     if (title.trim().length < 3) m.push("title 3+ chars");
-    if (beatLen < 10) m.push("opening epoch 10+ chars");
     if (tagline.trim().length < 8) m.push("tagline 8+ chars");
     if (!tagsOk) m.push("pick a genre");
+    if (beatLen < 10) m.push("opening drop 10+ chars");
     return m.length ? `still needed: ${m.join(" · ")}` : "";
   })();
 
@@ -172,7 +188,21 @@ function CreateStoryRoute() {
   const toggleTag = (t: StoryTag) =>
     setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].slice(0, 3)));
 
-  const generateCover = async () => {
+  const generateCover = useCallback(async (kind: CoverGenerationKind) => {
+    if (coverGeneratingRef.current) return;
+    if (kind === "redesign") {
+      if (!user) {
+        openSignIn();
+        return;
+      }
+      if (walletLoading) return;
+      if (balance < COVER_REDESIGN_COST) {
+        toast.error(`a redesign costs ${COVER_REDESIGN_COST} coins. your balance is ${balance}.`);
+        return;
+      }
+    }
+
+    coverGeneratingRef.current = true;
     setCoverGenerating(true);
     setCoverPreview(null);
     setCoverError(null);
@@ -182,8 +212,17 @@ function CreateStoryRoute() {
         { title, tagline, openingBeat, description: coverPrompt.trim(), tags, style: coverStyle ?? undefined },
         (frame) => setCoverPreview(frame),
       );
+      // Charge only after a redesign was generated successfully. Failed image
+      // requests never consume coins, and the first cover is always free.
+      if (kind === "redesign") {
+        await spendCoverRedesign();
+        qc.invalidateQueries({ queryKey: ["wallet"] });
+        toast.success(`cover redesigned · ${COVER_REDESIGN_COST} coins`);
+      }
+      setHasGeneratedCover(true);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "generation failed";
+      setCoverPreview(null);
       setCoverError(msg.toLowerCase());
       if (msg.includes("402") || msg.toLowerCase().includes("credit")) {
         toast.error("ai credits exhausted. add credits in workspace settings.");
@@ -193,9 +232,23 @@ function CreateStoryRoute() {
         toast.error(msg.toLowerCase());
       }
     } finally {
+      coverGeneratingRef.current = false;
       setCoverGenerating(false);
     }
-  };
+  }, [balance, coverPrompt, coverStyle, openSignIn, openingBeat, qc, spendCoverRedesign, tags, tagline, title, user, walletLoading]);
+
+  useEffect(() => {
+    if (coverUrl) autoCoverRequested.current = true;
+    if (!shouldAutoGenerateInitialCover({
+      step,
+      draftLoaded,
+      hasSavedCover: !!coverUrl,
+      hasPreview: !!coverPreview,
+      alreadyRequested: autoCoverRequested.current,
+    })) return;
+    autoCoverRequested.current = true;
+    void generateCover("initial");
+  }, [coverPreview, coverUrl, draftLoaded, generateCover, step]);
 
   const useThisCover = async () => {
     if (!coverPreview?.isFinal || coverSaving) return;
@@ -206,7 +259,7 @@ function CreateStoryRoute() {
         data: { b64: optimized.b64, contentType: optimized.contentType },
       });
       setCoverUrl(url);
-      setStep(2);
+      goStep(2);
     } catch (e) {
       toast.error(e instanceof Error ? e.message.toLowerCase() : "could not save cover");
     } finally {
@@ -381,7 +434,7 @@ function CreateStoryRoute() {
             <span className="truncate text-foreground/85">{cadence.label}</span>
           </li>
           <li className="flex justify-between gap-2">
-            <span>opening</span>
+            <span>opening drop</span>
             <span className="tabular-nums text-foreground/85">{beatLen}/280</span>
           </li>
         </ul>
@@ -515,14 +568,11 @@ function CreateStoryRoute() {
               </div>
             </div>
 
-            {!coverPreview && !coverGenerating && !coverError && (
-              <button
-                onClick={generateCover}
-                className="px-5 py-2.5 rounded-full bg-foreground text-background text-[12px] lowercase inline-flex items-center gap-1.5 hover:opacity-90 transition-opacity"
-              >
+            {!coverPreview && !coverGenerating && !coverError && !coverUrl && (
+              <div className="inline-flex items-center gap-1.5 text-[11px] lowercase text-foreground/50">
                 <Sparkles className="size-3.5" />
-                generate cover
-              </button>
+                your first cover generates automatically · free
+              </div>
             )}
 
             {(coverPreview || coverGenerating) && (
@@ -560,17 +610,20 @@ function CreateStoryRoute() {
               </div>
             )}
 
-            {coverPreview?.isFinal && !coverGenerating && regenUsed < 1 && (
-              <button
-                onClick={() => {
-                  setRegenUsed((n) => n + 1);
-                  generateCover();
-                }}
-                className="px-4 py-2 rounded-full bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/65 text-[12px] lowercase inline-flex items-center gap-1.5 transition-colors"
-              >
-                <Sparkles className="size-3" />
-                regenerate · 1 free try
-              </button>
+            {coverPreview?.isFinal && !coverGenerating && (
+              <div className="flex flex-col items-center gap-1.5">
+                <button
+                  onClick={() => generateCover("redesign")}
+                  disabled={walletLoading}
+                  className="px-4 py-2 rounded-full bg-foreground/[0.04] hover:bg-foreground/[0.08] text-foreground/65 text-[12px] lowercase inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                >
+                  <Sparkles className="size-3" />
+                  {walletLoading ? "checking coins…" : `redesign · ${COVER_REDESIGN_COST} coins`}
+                </button>
+                {user && !walletLoading && (
+                  <span className="text-[10px] lowercase text-foreground/40">balance · {balance} coins</span>
+                )}
+              </div>
             )}
 
             {coverUrl && !coverPreview && !coverGenerating && (
@@ -586,25 +639,27 @@ function CreateStoryRoute() {
                   </p>
                 )}
                 <button
-                  onClick={() => {
-                    setCoverUrl(null);
-                    setCoverPreview(null);
-                  }}
-                  className="text-[11px] text-foreground/55 hover:text-foreground lowercase"
+                  onClick={() => generateCover("redesign")}
+                  disabled={walletLoading}
+                  className="text-[11px] text-foreground/55 hover:text-foreground lowercase disabled:opacity-40"
                 >
-                  replace cover
+                  {walletLoading ? "checking coins…" : `redesign cover · ${COVER_REDESIGN_COST} coins`}
                 </button>
               </div>
             )}
 
             {!coverGenerating && coverError && (
-              <button
-                onClick={generateCover}
-                className="px-4 py-2 rounded-full bg-foreground text-background text-[12px] lowercase inline-flex items-center gap-1.5"
-              >
-                <Sparkles className="size-3.5" />
-                try again
-              </button>
+              <div className="flex flex-col items-center gap-2">
+                <p className="max-w-[300px] text-center text-[11px] lowercase text-foreground/50">{coverError}</p>
+                <button
+                  onClick={() => generateCover(coverGenerationKind(hasGeneratedCover || !!coverUrl))}
+                  disabled={walletLoading}
+                  className="px-4 py-2 rounded-full bg-foreground text-background text-[12px] lowercase inline-flex items-center gap-1.5 disabled:opacity-40"
+                >
+                  <Sparkles className="size-3.5" />
+                  {hasGeneratedCover || coverUrl ? `try redesign again · ${COVER_REDESIGN_COST} coins` : "try free cover again"}
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -805,7 +860,7 @@ function CreateStoryRoute() {
             onClick={() => (step === 0 ? navigate({ to: "/" }) : goStep(step - 1))}
             className="text-[12px] text-foreground/55 hover:text-foreground lowercase"
           >
-            {step === 0 ? "cancel" : step === 1 ? "← back to pitch" : "← back"}
+            {step === 0 ? "cancel" : step === 1 ? "← back to write" : "← back"}
           </button>
 
           {step === 0 ? (
@@ -923,9 +978,11 @@ function PitchStep({
   const shownTags = expanded ? ALL_TAGS : collapsedTags;
   const hiddenCount = ALL_TAGS.length - collapsedTags.length;
 
+  const jacketComplete = isJacketComplete(title, tagline, tags.length);
+
   return (
     <div className={cn("space-y-5 animate-in fade-in duration-300", slideCls)}>
-      <Field label="title">
+      <Field label="front cover title">
         <input
           value={title}
           onChange={(e) => setTitle(e.target.value)}
@@ -935,42 +992,7 @@ function PitchStep({
         />
       </Field>
 
-      <div className="pt-3">
-        <Field label="the opening epoch">
-          <div className="relative group">
-            <textarea
-              value={openingBeat}
-              onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
-              placeholder="280 characters. set the world. leave a door open for everyone else."
-              rows={1}
-              ref={(el) => {
-                if (el) {
-                  el.style.height = "auto";
-                  el.style.height = `${el.scrollHeight}px`;
-                }
-              }}
-              className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
-            />
-            <DictateButton
-              inactiveClassName="text-foreground/25 group-focus-within:text-foreground/55"
-              className="absolute bottom-2 right-0"
-              onAppend={(t) =>
-                setOpeningBeat(((openingBeat ? `${openingBeat} ${t}` : t)).slice(0, 280))
-              }
-            />
-          </div>
-          <div
-            className={cn(
-              "text-[10px] tabular-nums text-right",
-              beatLen > 280 ? "text-rose-500" : beatLen > 240 ? "text-amber-500" : "text-foreground/35",
-            )}
-          >
-            {beatLen} / 280
-          </div>
-        </Field>
-      </div>
-
-      <Field label="tagline">
+      <Field label="back cover tagline">
         <div className="relative">
           <textarea
             value={tagline}
@@ -1021,6 +1043,58 @@ function PitchStep({
           )}
         </div>
       </Field>
+
+      {!jacketComplete && (
+        <p className="text-[11px] lowercase italic text-foreground/40 animate-in fade-in duration-300">
+          complete the jacket to unlock the opening drop.
+        </p>
+      )}
+
+      <div
+        inert={!jacketComplete}
+        aria-hidden={!jacketComplete}
+        className={cn(
+          "grid transition-all duration-500 ease-out",
+          jacketComplete
+            ? "grid-rows-[1fr] opacity-100 translate-y-0 pt-3"
+            : "grid-rows-[0fr] opacity-0 -translate-y-2 pointer-events-none",
+        )}
+      >
+        <div className="min-h-0 overflow-hidden">
+          <Field label="the opening drop" hint="page one">
+            <div className="relative group">
+              <textarea
+                value={openingBeat}
+                onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
+                placeholder="280 characters. set the world. leave a door open for everyone else."
+                rows={1}
+                ref={(el) => {
+                  if (el) {
+                    el.style.height = "auto";
+                    el.style.height = `${el.scrollHeight}px`;
+                  }
+                }}
+                className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
+              />
+              <DictateButton
+                inactiveClassName="text-foreground/25 group-focus-within:text-foreground/55"
+                className="absolute bottom-2 right-0"
+                onAppend={(t) =>
+                  setOpeningBeat(((openingBeat ? `${openingBeat} ${t}` : t)).slice(0, 280))
+                }
+              />
+            </div>
+            <div
+              className={cn(
+                "text-[10px] tabular-nums text-right",
+                beatLen > 280 ? "text-rose-500" : beatLen > 240 ? "text-amber-500" : "text-foreground/35",
+              )}
+            >
+              {beatLen} / 280
+            </div>
+          </Field>
+        </div>
+      </div>
     </div>
   );
 }

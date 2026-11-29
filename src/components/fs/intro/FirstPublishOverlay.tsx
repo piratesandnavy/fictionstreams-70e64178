@@ -110,7 +110,7 @@ export function PublishCelebrationOverlay({
               your fiction is live.
             </h2>
             <p className="font-serif italic text-[15px] text-foreground/60 text-balance max-w-sm mx-auto">
-              readers & writers are arriving to epoch 1.
+              readers & writers are arriving for drop 1.
             </p>
           </div>
 

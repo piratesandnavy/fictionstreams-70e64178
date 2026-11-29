@@ -57,6 +57,14 @@ export const cancelStakeFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const spendCoverRedesignFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: balance, error } = await context.supabase.rpc("spend_cover_redesign");
+    if (error) throw new Error(error.message);
+    return { balance: Number(balance) };
+  });
+
 export const FIRST_PUBLISH_REWARD = 25;
 
 export const grantFirstPublishBonusFn = createServerFn({ method: "POST" })

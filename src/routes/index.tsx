@@ -36,6 +36,8 @@ export const Route = createFileRoute("/")({
           "Discover collaborative micro-fiction. Propose the next beat, stake on the best branches, and vote what becomes canon — 280 characters at a time.",
       },
       { property: "og:url", content: "https://fictionstreams.com/" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://fictionstreams.com/" }],
   }),
@@ -43,7 +45,7 @@ export const Route = createFileRoute("/")({
   component: Discovery,
   errorComponent: ({ error }) => (
     <div className="min-h-screen flex items-center justify-center px-6 text-center">
-      <p className="text-sm text-foreground/60 lowercase">couldn't load stories: {error.message}</p>
+      <p className="text-sm text-foreground/60 lowercase">couldn't load stories: {error instanceof Error ? error.message : "unknown error"}</p>
     </div>
   ),
 });

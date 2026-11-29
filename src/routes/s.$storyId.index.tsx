@@ -102,7 +102,7 @@ export const Route = createFileRoute("/s/$storyId/")({
   errorComponent: ({ error }) => (
     <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
       <p className="font-serif text-2xl lowercase">couldn't load story.</p>
-      <p className="mt-2 text-[12px] text-foreground/50">{error.message}</p>
+      <p className="mt-2 text-[12px] text-foreground/50">{error instanceof Error ? error.message : "unknown error"}</p>
     </div>
   ),
   notFoundComponent: () => (

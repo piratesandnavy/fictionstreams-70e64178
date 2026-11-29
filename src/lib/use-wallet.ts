@@ -31,7 +31,7 @@ export function useWallet() {
   const placeStake = useServerFn(placeStakeFn);
   const cancelStake = useServerFn(cancelStakeFn);
 
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["wallet", user?.id ?? "anon"],
     queryFn: () => getWallet(),
     enabled: !!user,
@@ -116,6 +116,7 @@ export function useWallet() {
     () => ({
       ledger: state.ledger,
       balance: state.balance,
+      isLoading: !!user && isLoading,
       pending: state.pending,
       lifetimeEarned: state.lifetimeEarned,
       lifetimeLost: state.lifetimeLost,
@@ -125,7 +126,7 @@ export function useWallet() {
       unstake,
       settleRound,
     }),
-    [state, positionFor, stake, unstake, settleRound],
+    [state, isLoading, user, positionFor, stake, unstake, settleRound],
   );
 }
 
