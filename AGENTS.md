@@ -1,4 +1,5 @@
 # Architecture rules
+- Count readers through the authenticated record_story_read RPC and a unique story/account row; observe visible canon drops in the reader and maintain the public count atomically by trigger so revisits cannot inflate it.
 
 - Assemble story participants through a pure helper from the creator, canon/open-proposal authors, and voter identities; return only public handle and avatar hue so private stake details never leave the server.
 - Load participants with the story detail query and periodically refresh while visible; private stake realtime events cannot announce every voter to every reader.

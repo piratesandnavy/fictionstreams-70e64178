@@ -17,6 +17,7 @@ type StoryRow = {
   seasons_count: number;
   closes_at: string | null;
   contributors_count: number;
+  readers_count: number;
   stakes_display: string;
   archived_at: string | null;
   story_cast?: unknown;
@@ -119,6 +120,7 @@ function assembleStory(
     currentBeat,
     status: row.status,
     contributors: row.contributors_count,
+    readersCount: row.readers_count,
     stakes: row.stakes_display,
     seasonsCount: row.seasons_count,
     closesAt: row.closes_at ?? undefined,

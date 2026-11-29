@@ -1,5 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { recordStoryReadFn } from "@/lib/story-reads.functions";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
 import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
@@ -138,6 +140,53 @@ function ReaderRoute() {
   const dividerRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
   const initialScrollDoneRef = useRef(false);
+  const recordRead = useServerFn(recordStoryReadFn);
+  const queryClient = useQueryClient();
+  const recordedReads = useRef(new Set<string>());
+
+  // A visit alone is not reading: a canon drop must actually be visible.
+  useEffect(() => {
+    if (!ready || !user || canonical.length === 0) return;
+    const key = `${user.id}:${storyId}`;
+    if (recordedReads.current.has(key)) return;
+    const visible = new Set<string>();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let pending = false;
+    let disposed = false;
+    const schedule = () => {
+      if (timer) clearTimeout(timer);
+      if (document.visibilityState !== "visible" || visible.size === 0 || pending || recordedReads.current.has(key)) return;
+      timer = setTimeout(() => {
+        const branchId = visible.values().next().value;
+        if (!branchId || document.visibilityState !== "visible") return;
+        pending = true;
+        void recordRead({ data: { storyId, branchId } }).then(() => {
+          recordedReads.current.add(key);
+          void queryClient.invalidateQueries({ queryKey: ["stories"] });
+          void queryClient.invalidateQueries({ queryKey: ["story", storyId] });
+        }).catch(() => {
+          // Reading stays uninterrupted; retry on the next visible drop.
+        }).finally(() => { if (!disposed) pending = false; });
+      }, 1000);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const id = (entry.target as HTMLElement).dataset.bid;
+        if (!id) continue;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.5) visible.add(id);
+        else visible.delete(id);
+      }
+      schedule();
+    }, { threshold: [0, 0.5] });
+    Object.values(branchRefs.current).forEach((element) => { if (element) observer.observe(element); });
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      disposed = true;
+      if (timer) clearTimeout(timer);
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, [ready, user?.id, storyId, canonical.length, recordRead, queryClient]);
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 200);
@@ -513,7 +562,7 @@ function ReaderRoute() {
                             ref={(el) => { branchRefs.current[b.id] = el; }}
                             data-bid={b.id}
                             className={cn(
-                              "group/beat rounded px-0.5 transition-colors",
+                              "group/beat inline-block rounded px-0.5 transition-colors",
                               revealed === b.id
                                 ? "bg-accent/10"
                                 : bookmark?.branchId === b.id

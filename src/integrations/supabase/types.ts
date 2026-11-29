@@ -653,6 +653,7 @@ export type Database = {
           created_at: string
           gradient: string
           id: string
+          readers_count: number
           seasons_count: number
           stakes_display: string
           status: Database["public"]["Enums"]["story_status"]
@@ -673,6 +674,7 @@ export type Database = {
           created_at?: string
           gradient?: string
           id: string
+          readers_count?: number
           seasons_count?: number
           stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
@@ -693,6 +695,7 @@ export type Database = {
           created_at?: string
           gradient?: string
           id?: string
+          readers_count?: number
           seasons_count?: number
           stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
@@ -794,6 +797,42 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "story_invitations_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      story_reads: {
+        Row: {
+          branch_id: string
+          first_read_at: string
+          reader_id: string
+          story_id: string
+        }
+        Insert: {
+          branch_id: string
+          first_read_at?: string
+          reader_id: string
+          story_id: string
+        }
+        Update: {
+          branch_id?: string
+          first_read_at?: string
+          reader_id?: string
+          story_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_reads_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_reads_story_id_fkey"
             columns: ["story_id"]
             isOneToOne: false
             referencedRelation: "stories"
@@ -931,6 +970,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      record_story_read: {
+        Args: { _branch_id: string; _story_id: string }
+        Returns: number
       }
       refund_visual_coins: {
         Args: { _cost: number; _user_id: string }

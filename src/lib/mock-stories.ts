@@ -38,6 +38,7 @@ export type Story = {
   currentBeat: string;
   status: "live" | "ended" | "upcoming" | "ending-soon" | "new";
   contributors: number;
+  readersCount?: number;
   stakes: string;
   seasonsCount: number;
   closesAt?: string;

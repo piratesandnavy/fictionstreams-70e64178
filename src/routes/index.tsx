@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
 import { listStoriesFn } from "@/lib/stories.functions";
 import { listContinueReadingFn } from "@/lib/reader.functions";
-import { Search, Flame, Clock, Sparkles, BookmarkCheck, PenSquare, LogIn } from "lucide-react";
+import { Search, Flame, Clock, Sparkles, BookmarkCheck, PenSquare, LogIn, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
@@ -284,7 +284,7 @@ function Discovery() {
               )}
               {trending.length > 0 && (
                 <RailSection label="trending">
-                  <RailList stories={trending} />
+                  <RailList stories={trending} showReaders />
                 </RailSection>
               )}
               {continueReading.length > 0 && (
@@ -422,10 +422,12 @@ function RailList({
   stories,
   voteTarget,
   bookmarkBranchById,
+  showReaders,
 }: {
   stories: Story[];
   voteTarget?: boolean;
   bookmarkBranchById?: Record<string, string>;
+  showReaders?: boolean;
 }) {
   return (
     <div className="space-y-2">
@@ -468,6 +470,8 @@ function RailList({
                     <BookmarkCheck className="size-3" />
                     reading
                   </span>
+                ) : showReaders ? (
+                  <ReaderCount count={s.readersCount ?? 0} />
                 ) : (
                   <span>{s.stakes} ★</span>
                 )}
@@ -632,6 +636,10 @@ function isUrgent(closesAt?: string): boolean {
   return ms > 0 && ms < 3600_000;
 }
 
+function ReaderCount({ count }: { count: number }) {
+  return <span className="inline-flex items-center gap-1 tabular-nums" aria-label={`${count} ${count === 1 ? "reader" : "readers"}`}><BookOpen className="size-3 shrink-0" aria-hidden="true" />{new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(count)} {count === 1 ? "reader" : "readers"}</span>;
+}
+
 function Rail({
   icon,
   label,
@@ -688,6 +696,11 @@ function Rail({
                 {s.closesAt && s.status !== "ended" && (
                   <div className="absolute top-2 right-2">
                     <CountdownPill closesAt={s.closesAt} variant="urgent" />
+                  </div>
+                )}
+                {label === "trending" && (
+                  <div className="absolute bottom-14 left-2 max-w-[calc(100%-1rem)] rounded-full bg-foreground/80 text-background backdrop-blur-sm px-2 py-1 text-[10px]">
+                    <ReaderCount count={s.readersCount ?? 0} />
                   </div>
                 )}
                 {bookmarkBranchById?.[s.id] && (() => {
