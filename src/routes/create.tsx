@@ -632,7 +632,7 @@ function CreateStoryRoute() {
                 <button
                   onClick={() => generateCover("redesign")}
                   disabled={walletLoading}
-                  className="w-full max-w-[320px] py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wider uppercase inline-flex items-center justify-center gap-2 shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
+                  className="w-auto max-w-full px-5 py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wide uppercase inline-flex items-center justify-center gap-2 text-center leading-snug shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
                 >
                   <Sparkles className="size-4" />
                   {walletLoading ? "checking coins…" : `redesign the cover · ${COVER_REDESIGN_COST} coins`}
@@ -658,7 +658,7 @@ function CreateStoryRoute() {
                 <button
                   onClick={() => generateCover("redesign")}
                   disabled={walletLoading}
-                  className="w-full max-w-[320px] py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wider uppercase inline-flex items-center justify-center gap-2 shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
+                  className="w-auto max-w-full px-5 py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wide uppercase inline-flex items-center justify-center gap-2 text-center leading-snug shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
                 >
                   <Sparkles className="size-4" />
                   {walletLoading ? "checking coins…" : `redesign the cover · ${COVER_REDESIGN_COST} coins`}
@@ -671,7 +671,7 @@ function CreateStoryRoute() {
                 <button
                   onClick={() => generateCover(coverGenerationKind(hasGeneratedCover))}
                   disabled={walletLoading}
-                  className="w-full max-w-[320px] py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wider uppercase inline-flex items-center justify-center gap-2 shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
+                  className="w-auto max-w-full px-5 py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wide uppercase inline-flex items-center justify-center gap-2 text-center leading-snug shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
                 >
                   <Sparkles className="size-4" />
                   {hasGeneratedCover ? `design the cover · ${COVER_REDESIGN_COST} coins` : "design the cover"}
