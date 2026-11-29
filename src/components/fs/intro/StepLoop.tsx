@@ -5,7 +5,7 @@ export function StepLoop() {
         Propose. Stake. Canonize.
       </h2>
       <p className="font-serif italic text-[17px] leading-snug text-ink/65 text-balance max-w-sm mx-auto">
-        Anyone writes the next beat. Readers stake on the one that should
+        Anyone writes the next drop. Readers stake on the one that should
         become canon. The highest-staked wins — and the story moves forward.
       </p>
 

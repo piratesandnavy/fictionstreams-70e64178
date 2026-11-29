@@ -32,16 +32,8 @@ export function YourPosition({ storyId, footer }: { storyId: string; footer?: Re
   }
   const total = grouped.reduce((s, g) => s + g.amount, 0);
 
-  if (grouped.length === 0) {
-    return (
-      <div className="rounded-2xl ring-1 ring-foreground/10 bg-foreground/[0.025] p-4 space-y-3">
-        <p className="text-[12px] text-foreground/55 lowercase">
-          you haven't staked this round. pick a proposal below to back it.
-        </p>
-        {footer}
-      </div>
-    );
-  }
+  // No stake yet: show only the action (e.g. propose), no empty "you haven't staked" card.
+  if (grouped.length === 0) return footer ? <>{footer}</> : null;
 
   return (
     <div className="rounded-2xl ring-1 ring-foreground/15 bg-foreground/[0.04] border-l-2 border-accent p-4 pl-4 space-y-3">

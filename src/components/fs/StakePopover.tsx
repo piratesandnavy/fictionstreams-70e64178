@@ -68,7 +68,7 @@ export function StakePopover({
         {!user ? (
           <div className="space-y-2">
             <p className="text-[11px] text-foreground/60 lowercase leading-snug">
-              sign in to stake stars on this beat.
+              sign in to stake stars on this drop.
             </p>
             <button
               onClick={() => { openSignIn(); setOpen(false); }}

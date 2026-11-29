@@ -16,13 +16,13 @@ export const Route = createFileRoute("/search")({
       {
         name: "description",
         content:
-          "Search across every collaborative story on fictionstreams — find stories, individual beats, and authors by name or by what's inside the prose.",
+          "Search across every collaborative story on fictionstreams — find stories, individual drops, and authors by name or by what's inside the prose.",
       },
       { property: "og:title", content: "search fictionstreams" },
       {
         property: "og:description",
         content:
-          "Search across every collaborative story on fictionstreams — find stories, individual beats, and authors by name or by what's inside the prose.",
+          "Search across every collaborative story on fictionstreams — find stories, individual drops, and authors by name or by what's inside the prose.",
       },
       { property: "og:url", content: "https://fictionstreams.com/search" },
       { property: "og:type", content: "website" },
@@ -208,7 +208,7 @@ function SearchRoute() {
                           <Highlight text={b.text} q={query} />
                         </p>
                         <div className="text-[10px] text-foreground/35 lowercase mt-1.5">
-                          from {b.storyTitle} · jump to beat
+                          from {b.storyTitle} · jump to drop
                         </div>
                       </Link>
                     ))}

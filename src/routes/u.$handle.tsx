@@ -43,7 +43,7 @@ export const Route = createFileRoute("/u/$handle")({
     const handle = params.handle.replace(/^@/, "");
     const url = `https://fictionstreams.com/u/${handle}`;
     const title = `@${handle} — author profile · fictionstreams`;
-    const description = `Browse the canonical beats, live stakes, and contributor stats for @${handle} on fictionstreams — a collaborative micro-fiction community.`;
+    const description = `Browse the canonical drops, live stakes, and contributor stats for @${handle} on fictionstreams — a collaborative micro-fiction community.`;
     return {
       meta: [
         { title },
@@ -190,7 +190,7 @@ function ProfileRoute() {
             <span className="tabular-nums">{author.canonizedWords.toLocaleString()}</span>
           </li>
           <li className="flex justify-between text-foreground/65">
-            <span>accepted beats</span>
+            <span>accepted drops</span>
             <span className="tabular-nums">{author.accepted}</span>
           </li>
           {author.winRate > 0 && (
@@ -293,7 +293,7 @@ function ProfileRoute() {
                       </dd>
                     </div>
                     <div className="px-4 py-2 text-center">
-                      <dt className="text-[9px] tracking-widest uppercase text-foreground/40">beats</dt>
+                      <dt className="text-[9px] tracking-widest uppercase text-foreground/40">drops</dt>
                       <dd className="font-serif text-sm tabular-nums text-foreground/85 mt-0.5">
                         {author.accepted}
                       </dd>

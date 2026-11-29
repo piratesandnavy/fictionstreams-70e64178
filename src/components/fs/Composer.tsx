@@ -60,7 +60,7 @@ export function Composer({
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, max))}
-            placeholder={user ? "write the next beat..." : "sign in to write the next beat..."}
+            placeholder={user ? "write the next drop..." : "sign in to write the next drop..."}
             rows={3}
             className="w-full bg-transparent border-none focus:ring-0 focus:outline-none text-sm font-serif p-2 resize-none placeholder:text-foreground/25 leading-snug"
           />

@@ -27,13 +27,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Discover collaborative micro-fiction. Propose the next beat, stake on the best branches, and vote what becomes canon — 280 characters at a time.",
+          "Discover collaborative micro-fiction. Propose the next drop, stake on the best branches, and vote what becomes canon — 280 characters at a time.",
       },
       { property: "og:title", content: "fictionstreams — collaborative micro-fiction" },
       {
         property: "og:description",
         content:
-          "Discover collaborative micro-fiction. Propose the next beat, stake on the best branches, and vote what becomes canon — 280 characters at a time.",
+          "Discover collaborative micro-fiction. Propose the next drop, stake on the best branches, and vote what becomes canon — 280 characters at a time.",
       },
       { property: "og:url", content: "https://fictionstreams.com/" },
       { property: "og:type", content: "website" },

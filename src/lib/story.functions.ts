@@ -452,7 +452,7 @@ export const castCloseVoteFn = createServerFn({ method: "POST" })
           userId: uid,
           kind: "round_settled",
           title: "round closed early",
-          body: `group voted to close *${storyTitle}* early — ${winnerHandle}'s beat is canon.`,
+          body: `group voted to close *${storyTitle}* early — ${winnerHandle}'s drop is canon.`,
           deeplink: `/s/${data.storyId}`,
           storyId: data.storyId,
         }).catch(() => undefined),

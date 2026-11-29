@@ -257,7 +257,7 @@ function StoryRoute() {
         addNotification({
           type: "round_settled",
           storyId: story.id,
-          text: `round settled on *${story.title}*. *${winner!.author}*'s beat is canon.`,
+          text: `round settled on *${story.title}*. *${winner!.author}*'s drop is canon.`,
         });
         setRoundClosed(false);
         qc.invalidateQueries({ queryKey: ["proposalTallies", storyId] });
@@ -276,7 +276,7 @@ function StoryRoute() {
             addNotification({
               type: "system",
               storyId: story.id,
-              text: `staked ${stakeAmount} ★ on your own beat in *${story.title}*.`,
+              text: `staked ${stakeAmount} ★ on your own drop in *${story.title}*.`,
             });
           }
         },
@@ -454,11 +454,6 @@ function StoryRoute() {
                       {story.closesAt && !roundClosed && (story.proposals?.length ?? 0) > 0 && (
                         <CountdownPill closesAt={story.closesAt} variant="loud" />
                       )}
-                      {!roundClosed && (story.proposals?.length ?? 0) === 0 && (
-                        <span className="text-[10px] text-foreground/35 lowercase">
-                          waiting for the first branch
-                        </span>
-                      )}
                       {roundClosed && (
                         <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
                       )}
@@ -490,8 +485,8 @@ function StoryRoute() {
                         {beatTag
                           ? `no ${beatTag} proposals right now.`
                           : roundClosed
-                            ? "this round wrapped quietly. a new beat opens shortly."
-                            : "no branches yet — be the first to shape what happens next."}
+                            ? "this round wrapped quietly. a new drop opens shortly."
+                            : "no branches yet. be the first to continue the story."}
                       </div>
                     ) : (
                       <>

@@ -117,7 +117,7 @@ export function AuthorTools({
 
           <div className="mt-1 pt-2 border-t border-foreground/5 px-1">
             <div className="text-[10px] text-foreground/40 lowercase flex items-center gap-1.5 mb-1.5">
-              <Pin className="size-3" /> pin a beat for next round
+              <Pin className="size-3" /> pin a drop for next round
             </div>
             <div className="flex flex-wrap gap-1">
               <button

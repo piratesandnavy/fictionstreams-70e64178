@@ -75,7 +75,7 @@ export function StepInvite({
         </h2>
         {signedIn ? (
           <p className="font-serif italic text-[16px] leading-snug text-ink/65 text-balance max-w-sm mx-auto">
-            A blank page is waiting. Give it a title and a first beat — readers take it from there.
+            A blank page is waiting. Give it a title and a first drop — readers take it from there.
           </p>
         ) : (
           <p className="text-[12px] text-ink/50 lowercase">

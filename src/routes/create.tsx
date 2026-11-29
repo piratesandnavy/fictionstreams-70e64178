@@ -36,9 +36,9 @@ export const Route = createFileRoute("/create")({
   head: () => ({
     meta: [
       { title: "start a story — fictionstreams" },
-      { name: "description", content: "open a new collaborative story. write the first beat. set the cadence." },
+      { name: "description", content: "open a new collaborative story. write the first drop. set the cadence." },
       { property: "og:title", content: "start a story — fictionstreams" },
-      { property: "og:description", content: "open a new collaborative story. write the first beat. set the cadence." },
+      { property: "og:description", content: "open a new collaborative story. write the first drop. set the cadence." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -70,7 +70,7 @@ const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
   { id: "flash", label: "flash · 15m", hours: 0.25, desc: "a live sprint. readers vote in real time." },
   { id: "sprint", label: "sprint · 30m", hours: 0.5, desc: "fast rounds for a watch party or stream." },
   { id: "rapid", label: "rapid · 1h", hours: 1, desc: "for a live event. burns hot, ends fast." },
-  { id: "daily", label: "daily · 24h", hours: 24, desc: "a beat a day. casual readers stay caught up." },
+  { id: "daily", label: "daily · 24h", hours: 24, desc: "a drop a day. casual readers stay caught up." },
   { id: "weekly", label: "weekly · 7d", hours: 168, desc: "long arcs. seasonal cadence." },
 ];
 
@@ -698,7 +698,7 @@ function CreateStoryRoute() {
 
         {step === 2 && (
           <div className={cn("space-y-5 animate-in fade-in duration-300", slideCls)}>
-            <Field label="round cadence" hint="how often does a new beat become canon?">
+            <Field label="round cadence" hint="how often does a new drop become canon?">
               <div className="space-y-2">
                 {CADENCE.map((c) => {
                   const on = c.id === cadenceId;
@@ -831,8 +831,8 @@ function CreateStoryRoute() {
                     invites send when the season opens. they can also accept via a shareable link.
                   </p>
                   <ul className="text-[10px] text-foreground/45 lowercase space-y-0.5 pt-1 border-t border-foreground/5">
-                    <li><span className="text-foreground/70">co-author</span> — writes canon beats and settles rounds with you.</li>
-                    <li><span className="text-foreground/70">editor</span> — edits and pins beats, doesn't settle rounds.</li>
+                    <li><span className="text-foreground/70">co-author</span> — writes canon drops and settles rounds with you.</li>
+                    <li><span className="text-foreground/70">editor</span> — edits and pins drops, doesn't settle rounds.</li>
                     <li><span className="text-foreground/70">viewer</span> — early read access, can propose like anyone.</li>
                   </ul>
                 </div>

@@ -181,7 +181,7 @@ export function CoverPickerDialog({
 
           <TabsContent value="ai" className="mt-3 space-y-3">
             <p className="text-[11px] text-foreground/45 lowercase">
-              manga / anime style, drawn from your title, tagline & first beat.
+              manga / anime style, drawn from your title, tagline & first drop.
             </p>
             <textarea
               value={aiPrompt}

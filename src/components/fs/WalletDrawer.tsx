@@ -109,7 +109,7 @@ export function WalletDrawer() {
       type: win ? "stake_won" : "stake_lost",
       storyId: row.storyId,
       text: win
-        ? `your stake on a beat won. +${row.amount * 2} ★ returned.`
+        ? `your stake on a drop won. +${row.amount * 2} ★ returned.`
         : `the round closed without you. -${row.amount} ★.`,
     });
   };

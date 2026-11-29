@@ -305,7 +305,7 @@ function ReaderRoute() {
     return m;
   }, [highlights]);
 
-  // Detect a selection that is fully inside one beat span and surface the toolbar.
+  // Detect a selection that is fully inside one drop span and surface the toolbar.
   useEffect(() => {
     if (!showArticle) return;
     const onSelect = () => {
@@ -426,7 +426,7 @@ function ReaderRoute() {
                   total: canonical.length,
                   remainingWords,
                 })
-              : `${canonical.length} beats`}
+              : `${canonical.length} drops`}
           </span>
           <ReaderSettings
             prefs={prefs}
@@ -539,7 +539,7 @@ function ReaderRoute() {
                                 e.stopPropagation();
                                 copyBeatLink(b.id);
                               }}
-                              aria-label="copy link to beat"
+                              aria-label="copy link to drop"
                               className="ml-1 inline-flex items-center align-middle opacity-0 group-hover/beat:opacity-60 hover:!opacity-100 transition-opacity"
                             >
                               <Link2 className="size-3" />
@@ -576,7 +576,7 @@ function ReaderRoute() {
                 )}
                 <p className="text-center text-[11px] text-foreground/35 lowercase mt-4">
                   {isEnded
-                    ? "scroll up to revisit any beat."
+                    ? "scroll up to revisit any drop."
                     : "scroll up to read backwards through the story."}
                 </p>
               </div>
@@ -658,7 +658,7 @@ function ReaderRoute() {
           aria-label="jump to bookmark"
         >
           <BookmarkCheck className="size-3.5 text-accent" />
-          jump to beat {bookmarkIndex + 1}
+          jump to drop {bookmarkIndex + 1}
         </button>
       )}
 
@@ -779,8 +779,8 @@ function RevealedBeatPanel({ branch, storyId }: { branch: Branch; storyId: strin
           type="button"
           data-beat-action="share"
           onClick={shareBeat}
-          aria-label="share this beat"
-          title="share this beat"
+          aria-label="share this drop"
+          title="share this drop"
           className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70 transition-colors"
         >
           <Share2 className="size-3" />

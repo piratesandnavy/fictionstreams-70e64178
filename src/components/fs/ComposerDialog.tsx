@@ -189,7 +189,7 @@ export function ComposerDialog({
                 <textarea
                   value={text}
                   onChange={(e) => setText(e.target.value.slice(0, MAX))}
-                  placeholder={user ? "tap to write the next beat..." : "sign in to write the next beat..."}
+                  placeholder={user ? "tap to write the next drop..." : "sign in to write the next drop..."}
                   rows={5}
                   className="w-full bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 pb-7 text-[15px] font-serif resize-none focus:outline-none focus:ring-foreground/30 placeholder:text-foreground/25 leading-snug"
                 />
@@ -232,7 +232,7 @@ export function ComposerDialog({
           </div>
 
           <div>
-            <div className="text-[10px] text-foreground/35 lowercase mb-1.5">beat</div>
+            <div className="text-[10px] text-foreground/35 lowercase mb-1.5">drop</div>
             <div className="flex flex-wrap gap-1.5">
               {BEAT_TAGS.map((t) => {
                 const active = beat === t;

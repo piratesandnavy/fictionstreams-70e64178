@@ -130,8 +130,8 @@ export function CanonicalBranch({
         <button
           onClick={() => shareBranch(storyId, branch)}
           className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70 transition-colors"
-          aria-label="share this beat"
-          title="share this beat"
+          aria-label="share this drop"
+          title="share this drop"
         >
           <Share2 className="size-3" />
           <span>share</span>

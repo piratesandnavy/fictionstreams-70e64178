@@ -86,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "fictionstreams is collaborative micro-fiction — propose the next beat, stake on the best branches, and vote what becomes canon.",
+          "fictionstreams is collaborative micro-fiction — propose the next drop, stake on the best branches, and vote what becomes canon.",
       },
       { name: "author", content: "fictionstreams" },
       { property: "og:site_name", content: "fictionstreams" },
@@ -94,7 +94,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "Stories grow one beat at a time. Propose the next 280 characters, stake on what should become canon, and read the branches the community chose.",
+          "Stories grow one drop at a time. Propose the next 280 characters, stake on what should become canon, and read the branches the community chose.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -102,7 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "twitter:description",
         content:
-          "Stories grow one beat at a time. Propose the next 280 characters, stake on what should become canon, and read the branches the community chose.",
+          "Stories grow one drop at a time. Propose the next 280 characters, stake on what should become canon, and read the branches the community chose.",
       },
       { name: "description", content: "collaborative micro-fiction: stories written by everyone, 280 characters at a time." },
       { property: "og:description", content: "collaborative micro-fiction: stories written by everyone, 280 characters at a time." },
@@ -131,7 +131,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           name: "fictionstreams",
           url: "https://fictionstreams.com",
           description:
-            "Collaborative micro-fiction. Propose the next beat, stake on the best branches, and vote what becomes canon.",
+            "Collaborative micro-fiction. Propose the next drop, stake on the best branches, and vote what becomes canon.",
           potentialAction: {
             "@type": "SearchAction",
             target: "https://fictionstreams.com/search?q={search_term_string}",

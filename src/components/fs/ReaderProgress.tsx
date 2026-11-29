@@ -27,5 +27,5 @@ export function readerCounterLabel({
 }) {
   const minutes = Math.max(1, Math.round(remainingWords / 230));
   const beat = total === 0 ? 0 : Math.min(total, current + 1);
-  return `beat ${beat} / ${total} · ~${minutes} min left`;
+  return `drop ${beat} / ${total} · ~${minutes} min left`;
 }

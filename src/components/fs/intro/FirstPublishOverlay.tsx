@@ -79,7 +79,7 @@ export function PublishCelebrationOverlay({
 
   const shareToX = () => {
     const text = encodeURIComponent(
-      `I just launched "${story?.title ?? "a new story"}" on fiction streams. write the next beat or vote on where it goes:`,
+      `I just launched "${story?.title ?? "a new story"}" on fiction streams. write the next drop or vote on where it goes:`,
     );
     window.open(`https://twitter.com/intent/tweet?text=${text}&url=${encodeURIComponent(storyUrl)}`, "_blank", "noopener");
   };

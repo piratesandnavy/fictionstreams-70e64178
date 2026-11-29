@@ -69,11 +69,8 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
         <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">pending branches</h2>
         {roundClosed ? (
           <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
-        ) : proposals.length === 0 ? (
-          <span className="text-[10px] text-foreground/35 lowercase">waiting for the first branch</span>
-        ) : closesAt ? <CountdownPill closesAt={closesAt} variant="loud" /> : null}
+        ) : proposals.length === 0 ? null : closesAt ? <CountdownPill closesAt={closesAt} variant="loud" /> : null}
       </div>
-      {!user && proposeButton}
       {pinnedBeat && <p className="text-[11px] text-foreground/45 lowercase italic">next round pinned to {pinnedBeat}.</p>}
       {proposals.length > 0 ? (
         <PendingBranchesCarousel
@@ -86,10 +83,10 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
         />
       ) : (
         <p className="py-6 text-center text-[12px] text-foreground/40 lowercase">
-          {roundClosed ? "this round wrapped quietly. a new beat opens shortly." : "no branches yet — be the first to shape what happens next."}
+          {roundClosed ? "this round wrapped quietly. a new drop opens shortly." : "no branches yet. be the first to continue the story."}
         </p>
       )}
-      <YourPosition storyId={storyId} footer={proposeButton} />
+      {user ? <YourPosition storyId={storyId} footer={proposeButton} /> : proposeButton}
       {parent && (
         <ComposerDialog
           open={composerOpen}
