@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { canonNotification } from "@/lib/canon-notification";
+import { pickQuorumWinner } from "@/lib/quorum";
 
 type Tally = { branchId: string; total: number; stakers: Set<string> };
 
@@ -25,26 +26,17 @@ async function settleStory(storyId: string, authorId: string) {
     tallies.set(s.branch_id, t);
   }
 
-  let winnerBranchId: string | undefined;
-  if (tallies.size > 0) {
-    winnerBranchId = Array.from(tallies.values()).sort((a, b) => b.total - a.total)[0]?.branchId;
-  } else {
-    const { data: anyProp } = await supabaseAdmin
-      .from("branches")
-      .select("id")
-      .eq("story_id", storyId)
-      .eq("is_proposal", true)
-      .order("created_at", { ascending: true })
-      .limit(1);
-    winnerBranchId = anyProp?.[0]?.id;
-  }
+  // Quorum: a branch needs CANON_QUORUM distinct voters to become canon.
+  // Below quorum the round stays open past its timer, waiting for votes.
+  const winnerBranchId = pickQuorumWinner(
+    Array.from(tallies.values()).map((t) => ({
+      branchId: t.branchId,
+      total: t.total,
+      voterCount: t.stakers.size,
+    })),
+  );
   if (!winnerBranchId) {
-    // Nothing to settle; just bump closes_at to avoid re-picking.
-    await supabaseAdmin
-      .from("stories")
-      .update({ closes_at: null })
-      .eq("id", storyId);
-    return { storyId, settled: false };
+    return { storyId, settled: false, waitingForVotes: true };
   }
 
   // Determine canon ord

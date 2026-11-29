@@ -14,3 +14,4 @@
 - Visual cooldown and Pro bypass are decided by the pure cooldownState helper; Pro is off until a subscription exists.
 - Story cast lives in `stories.story_cast` (jsonb, ≤6 {name, anchor}), auto-extracted server-side when the creator leaves WRITE and editable before launch; always pass through `normalizeCast` so AI prompts (cliffhangers, visuals) get bounded, deduped anchors.
 - Round clocks start when a proposal arrives (start_round_clock trigger, using stories.cadence_hours) and restart if expired; new stories begin with closes_at null so idle time never closes a fresh round.
+- Canon requires CANON_QUORUM (3) distinct voters, decided by the pure pickQuorumWinner helper; below quorum an expired round stays open ("waiting for votes") and cron retries, so stars alone or a solo voter never set canon.

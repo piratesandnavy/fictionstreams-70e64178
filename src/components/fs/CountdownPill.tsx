@@ -1,3 +1,4 @@
+import { CANON_QUORUM } from "@/lib/quorum";
 import { useCountdown } from "@/lib/use-countdown";
 import { cn } from "@/lib/utils";
 
@@ -5,8 +6,11 @@ export function CountdownPill({
   closesAt,
   variant = "inline",
   className,
+  quorumVotes,
 }: {
   closesAt: string;
+  /** Best distinct-voter count; when set, an expired round reads "waiting for votes". */
+  quorumVotes?: number;
   variant?: "inline" | "chip" | "loud" | "urgent";
   className?: string;
 }) {
@@ -74,6 +78,16 @@ export function CountdownPill({
     return (
       <span className={cn("text-[10px] text-foreground/25 lowercase tabular-nums", className)}>
         —
+      </span>
+    );
+  }
+
+  if (c.phase === "closed" && quorumVotes !== undefined) {
+    return (
+      <span className={cn("text-[10px] text-foreground/50 lowercase tabular-nums", className)}>
+        {quorumVotes >= CANON_QUORUM
+          ? "settling…"
+          : `waiting for votes (${quorumVotes}/${CANON_QUORUM})`}
       </span>
     );
   }

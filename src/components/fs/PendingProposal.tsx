@@ -1,3 +1,4 @@
+import { CANON_QUORUM } from "@/lib/quorum";
 import { useEffect, useState } from "react";
 import type { Proposal } from "@/lib/mock-story";
 import { AuthorLink } from "./AuthorLink";
@@ -129,7 +130,18 @@ export function PendingProposal({
           <span className="text-[10px] text-foreground/40 truncate">
             <AuthorLink handle={proposal.author} />
           </span>
-          {closesAt && !closed && <CountdownPill closesAt={closesAt} />}
+          {closesAt && !closed && <CountdownPill closesAt={closesAt} quorumVotes={stakerCount} />}
+          <span
+            className={cn(
+              "px-1.5 py-px rounded-full text-[10px] lowercase tabular-nums shrink-0",
+              stakerCount >= CANON_QUORUM ? "bg-accent/15 text-accent" : "bg-foreground/5 text-foreground/50",
+            )}
+            title={`needs ${CANON_QUORUM} voters to become canon`}
+          >
+            {stakerCount >= CANON_QUORUM
+              ? "canon-ready"
+              : `${stakerCount}/${CANON_QUORUM} votes`}
+          </span>
           {closed && <span className="text-[10px] text-foreground/40 lowercase">closed</span>}
           {totalStake > 0 && (
             <span className="text-[10px] text-foreground/45 lowercase tabular-nums">

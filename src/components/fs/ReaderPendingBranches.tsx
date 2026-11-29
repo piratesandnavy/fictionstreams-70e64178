@@ -1,3 +1,4 @@
+import { bestVoterCount } from "@/lib/quorum";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -69,7 +70,7 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
         <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">pending branches</h2>
         {roundClosed ? (
           <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
-        ) : proposals.length === 0 ? null : closesAt ? <CountdownPill closesAt={closesAt} variant="loud" /> : null}
+        ) : proposals.length === 0 ? null : closesAt ? <CountdownPill closesAt={closesAt} variant="loud" quorumVotes={bestVoterCount((tallies ?? []).map((t) => t.stakerCount))} /> : null}
       </div>
       {pinnedBeat && <p className="text-[11px] text-foreground/45 lowercase italic">next round pinned to {pinnedBeat}.</p>}
       {proposals.length > 0 ? (

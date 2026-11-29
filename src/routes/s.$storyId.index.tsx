@@ -1,3 +1,4 @@
+import { bestVoterCount } from "@/lib/quorum";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -452,7 +453,11 @@ function StoryRoute() {
                         pending branches
                       </h2>
                       {story.closesAt && !roundClosed && (story.proposals?.length ?? 0) > 0 && (
-                        <CountdownPill closesAt={story.closesAt} variant="loud" />
+                        <CountdownPill
+                          closesAt={story.closesAt}
+                          variant="loud"
+                          quorumVotes={bestVoterCount(Array.from(talliesByBranch.values()).map((t) => t.stakerCount))}
+                        />
                       )}
                       {roundClosed && (
                         <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
