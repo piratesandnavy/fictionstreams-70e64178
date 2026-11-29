@@ -587,6 +587,7 @@ function ReaderRoute() {
                   proposals={story.proposals ?? []}
                   parent={canonical[canonical.length - 1]}
                   closesAt={story.closesAt}
+                  cast={story.cast ?? []}
                 />
               )}
 

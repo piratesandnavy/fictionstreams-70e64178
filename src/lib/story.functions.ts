@@ -1,3 +1,4 @@
+import { normalizeCast } from "./cast";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -26,6 +27,7 @@ export const createStoryFn = createServerFn({ method: "POST" })
         openingBeat: z.string().trim().min(10).max(280),
         tags: z.array(z.string().min(1).max(32)).min(1).max(3),
         cadenceHours: z.number().min(0.25).max(24 * 14),
+        cast: z.array(z.object({ name: z.string().max(40), anchor: z.string().max(60) })).max(6).optional(),
       })
       .parse(input),
   )
@@ -73,6 +75,7 @@ export const createStoryFn = createServerFn({ method: "POST" })
       closes_at: closesAt,
       contributors_count: 1,
       stakes_display: "0",
+      story_cast: normalizeCast(data.cast ?? []),
     });
     if (storyErr) throw new Error(storyErr.message);
 

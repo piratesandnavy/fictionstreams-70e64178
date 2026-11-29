@@ -14,8 +14,9 @@ import { useWallet } from "@/lib/use-wallet";
 import { getProposalTalliesFn, proposeBranchFn } from "@/lib/story.functions";
 import type { Branch, Proposal } from "@/lib/mock-story";
 
-export function ReaderPendingBranches({ storyId, proposals, parent, closesAt }: {
+export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, cast = [] }: {
   storyId: string;
+  cast?: { name: string; anchor: string }[];
   proposals: Proposal[];
   parent: Branch | undefined;
   closesAt?: string;
@@ -95,6 +96,8 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt }: 
           onOpenChange={setComposerOpen}
           parentText={parent.text}
           lockedBeat={pinnedBeat}
+          storyId={storyId}
+          cast={cast}
           onSubmit={(proposal, amount) => {
             if (user) proposeMut.mutate({ proposal, amount });
           }}

@@ -623,6 +623,7 @@ export type Database = {
           seasons_count: number
           stakes_display: string
           status: Database["public"]["Enums"]["story_status"]
+          story_cast: Json
           synopsis: string | null
           tagline: string
           tags: string[]
@@ -641,6 +642,7 @@ export type Database = {
           seasons_count?: number
           stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
+          story_cast?: Json
           synopsis?: string | null
           tagline: string
           tags?: string[]
@@ -659,6 +661,7 @@ export type Database = {
           seasons_count?: number
           stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
+          story_cast?: Json
           synopsis?: string | null
           tagline?: string
           tags?: string[]

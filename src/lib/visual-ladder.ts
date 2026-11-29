@@ -31,9 +31,11 @@ export function buildVisualPrompt(input: {
   style: VisualStyle;
   framing: VisualFraming;
   mood: VisualMood;
+  cast?: { name: string; anchor: string }[];
 }) {
+  const cast = (input.cast ?? []).filter((c) => c.anchor).map((c) => `${c.name}: ${c.anchor}`).join("; ");
   const medium = input.kind === "panel" ? "a single comic panel illustration, no text, no speech bubbles" : "a short cinematic vertical shot, no text overlays";
-  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${input.style}. Camera framing: ${input.framing}. Lighting mood: ${input.mood}. Keep it tasteful and suitable for a general audience.`;
+  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${input.style}. Camera framing: ${input.framing}. Lighting mood: ${input.mood}.${cast ? ` Character anchors (keep consistent): ${cast}.` : ""} Keep it tasteful and suitable for a general audience.`;
 }
 
 /** Founding cut first, then alternate cuts by votes (newest wins ties). */

@@ -20,6 +20,8 @@ import { toast } from "sonner";
 import { DictateButton } from "@/components/fs/DictateButton";
 import { generateCliffhangersFn } from "@/lib/cliffhangers.functions";
 import { appendCliffhanger, DROP_LIMIT } from "@/lib/cliffhangers";
+import { extractCastFn } from "@/lib/cast.functions";
+import { normalizeCast, titleCaseWords, CAST_MAX, type CastMember } from "@/lib/cast";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { spendCoverRedesignFn } from "@/lib/wallet.functions";
 import { useWallet } from "@/lib/use-wallet";
@@ -104,6 +106,7 @@ function CreateStoryRoute() {
       openingBeat: string;
       tags: StoryTag[];
       cadenceHours: number;
+      cast: CastMember[];
     }) => create({ data: input }),
   });
 
@@ -136,9 +139,29 @@ function CreateStoryRoute() {
   const coverGeneratingRef = useRef(false);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const slideCls = dir === "fwd" ? "slide-in-from-right-4" : "slide-in-from-left-4";
+  const [cast, setCast] = useState<CastMember[]>([]);
+  const [castFor, setCastFor] = useState<string | null>(null);
+  const [castLoading, setCastLoading] = useState(false);
+  const extractCast = useServerFn(extractCastFn);
+  const runCastExtraction = async () => {
+    const text = openingBeat.trim();
+    if (!user || !text || castFor === text || castLoading) return;
+    setCastLoading(true);
+    try {
+      const res = await extractCast({ data: { title: title.trim(), tagline: tagline.trim(), text } });
+      if (!res.error) {
+        setCastFor(text);
+        // keep anything the creator edited/added that the new pass didn't find
+        setCast((prev) => normalizeCast([...res.cast, ...prev.filter((p) => text.toLowerCase().includes(p.name.toLowerCase()))]));
+      }
+    } catch { /* silent: cast is optional */ } finally {
+      setCastLoading(false);
+    }
+  };
   const goStep = (n: number) => {
     setDir(n < step ? "back" : "fwd");
     setStep(n);
+    if (step === 0 && n === 1) void runCastExtraction();
   };
 
   // draft persistence (local device)
@@ -155,6 +178,8 @@ function CreateStoryRoute() {
         if (typeof d.cadenceId === "string") setCadenceId(d.cadenceId);
         if (typeof d.coverUrl === "string") setCoverUrl(d.coverUrl);
         if (Array.isArray(d.coInvites)) setCoInvites(d.coInvites);
+        if (Array.isArray(d.cast)) setCast(normalizeCast(d.cast));
+        if (typeof d.castFor === "string") setCastFor(d.castFor);
         if (typeof d.step === "number") setStep(Math.min(2, Math.max(0, d.step)));
       }
     } catch {
@@ -167,12 +192,12 @@ function CreateStoryRoute() {
     try {
       localStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({ title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step }),
+        JSON.stringify({ title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step, cast, castFor }),
       );
     } catch {
       /* ignore */
     }
-  }, [draftLoaded, title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step]);
+  }, [draftLoaded, title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step, cast, castFor]);
 
   const cadence = CADENCE.find((c) => c.id === cadenceId) ?? DEFAULT_CADENCE;
   const beatLen = openingBeat.length;
@@ -319,6 +344,7 @@ function CreateStoryRoute() {
         openingBeat: openingBeat.trim(),
         tags,
         cadenceHours: cadence.hours,
+        cast,
       },
       {
         onSuccess: async (res) => {
@@ -521,6 +547,7 @@ function CreateStoryRoute() {
             setTagline={setTagline}
             tags={tags}
             toggleTag={toggleTag}
+            cast={cast}
             slideCls={slideCls}
           />
         )}
@@ -528,6 +555,7 @@ function CreateStoryRoute() {
         {step === 1 && (
           <div className={cn("space-y-4 animate-in fade-in duration-300 flex flex-col items-center pt-1", slideCls)}>
             <div className="w-full max-w-[360px] space-y-3">
+              <CastChips cast={cast} setCast={setCast} loading={castLoading} />
               <div className="space-y-1.5">
                 <label className="text-[10px] tracking-widest uppercase text-foreground/45">
                   style
@@ -834,7 +862,7 @@ function CreateStoryRoute() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="font-serif text-lg lowercase truncate">
-                    {title.trim().toLowerCase()}
+                    {title.trim()}
                   </div>
                   <p className="text-[11px] text-foreground/55 lowercase leading-snug mt-1">
                     first round closes in {cadence.label.split("·")[1].trim()}. you're the author —
@@ -978,7 +1006,9 @@ function PitchStep({
   tags,
   toggleTag,
   slideCls,
+  cast,
 }: {
+  cast: CastMember[];
   title: string;
   setTitle: (v: string) => void;
   openingBeat: string;
@@ -1004,7 +1034,7 @@ function PitchStep({
         <textarea
           value={title}
           onChange={(e) =>
-            setTitle(e.target.value.replace(/\s*\n\s*/g, " ").slice(0, 60))
+            setTitle(titleCaseWords(e.target.value.replace(/\s*\n\s*/g, " ")).slice(0, 60))
           }
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -1102,7 +1132,7 @@ function PitchStep({
                     el.style.height = `${el.scrollHeight}px`;
                   }
                 }}
-                className="w-full bg-transparent outline-none font-serif lowercase text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
+                className="w-full bg-transparent outline-none font-serif text-xl leading-relaxed placeholder:text-foreground/25 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
               />
               <DictateButton
                 inactiveClassName="text-foreground/25 group-focus-within:text-foreground/55"
@@ -1120,7 +1150,7 @@ function PitchStep({
             >
               {beatLen} / 280
             </div>
-            <OpeningCliffhangers text={openingBeat} setText={setOpeningBeat} />
+            <OpeningCliffhangers text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} />
           </Field>
         </div>
       </div>
@@ -1128,7 +1158,7 @@ function PitchStep({
   );
 }
 
-function OpeningCliffhangers({ text, setText }: { text: string; setText: (v: string) => void }) {
+function OpeningCliffhangers({ text, setText, context }: { text: string; setText: (v: string) => void; context: { title: string; tagline: string; genres: string[]; cast: CastMember[] } }) {
   const { user, openSignIn } = useFsUi();
   const generate = useServerFn(generateCliffhangersFn);
   const [generating, setGenerating] = useState(false);
@@ -1148,7 +1178,7 @@ function OpeningCliffhangers({ text, setText }: { text: string; setText: (v: str
     setError(null);
     setSuggestions(null);
     try {
-      const result = await generate({ data: { text: draft, parentText: "" } });
+      const result = await generate({ data: { text: draft, parentText: "", context } });
       if (id !== reqId.current) return;
       if (result.error) setError(result.error);
       else setSuggestions({ draft, endings: result.endings });
@@ -1191,6 +1221,59 @@ function OpeningCliffhangers({ text, setText }: { text: string; setText: (v: str
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function CastChips({ cast, setCast, loading }: { cast: CastMember[]; setCast: (v: CastMember[]) => void; loading: boolean }) {
+  const [editing, setEditing] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const [anchor, setAnchor] = useState("");
+  const open = (i: number | null) => {
+    setEditing(i ?? -1);
+    setName(i === null ? "" : cast[i]?.name ?? "");
+    setAnchor(i === null ? "" : cast[i]?.anchor ?? "");
+  };
+  const save = () => {
+    if (editing === null) return;
+    const next = [...cast];
+    const item = { name: name.trim(), anchor: anchor.trim() };
+    if (!item.name) next.splice(editing, 1);
+    else if (editing === -1) next.push(item);
+    else next[editing] = item;
+    setCast(normalizeCast(next));
+    setEditing(null);
+  };
+  return (
+    <div className="space-y-1.5" data-testid="cast-chips">
+      <label className="text-[10px] tracking-widest uppercase text-foreground/45">
+        cast <span className="normal-case tracking-normal text-foreground/35">· {loading ? "detecting…" : "auto-detected"}</span>
+      </label>
+      <div className="flex flex-wrap gap-1.5">
+        {cast.map((c, i) => (
+          <span key={c.name} className="inline-flex items-center rounded-full ring-1 ring-foreground/10 text-[11px] text-foreground/75">
+            <button type="button" onClick={() => open(i)} className="pl-3 pr-1 py-1 hover:text-foreground">
+              {c.name}{c.anchor && <span className="text-foreground/45"> · {c.anchor}</span>}
+            </button>
+            <button type="button" aria-label={`remove ${c.name}`} onClick={() => setCast(cast.filter((_, j) => j !== i))} className="pr-2.5 pl-1 py-1 text-foreground/35 hover:text-foreground">×</button>
+          </span>
+        ))}
+        {!loading && cast.length < CAST_MAX && (
+          <button type="button" onClick={() => open(null)} className="px-3 py-1 rounded-full text-[11px] lowercase ring-1 ring-dashed ring-foreground/10 text-foreground/50 hover:text-foreground">+ add</button>
+        )}
+      </div>
+      {editing !== null ? (
+        <div className="flex items-center gap-2 pt-1 animate-in fade-in duration-200">
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value.slice(0, 40))} placeholder="Name" aria-label="character name"
+            className="w-24 bg-transparent outline-none text-[12px] border-b border-foreground/15 focus:border-foreground/40 py-1" />
+          <input value={anchor} onChange={(e) => setAnchor(e.target.value.slice(0, 60))} placeholder="role or look" aria-label="character description"
+            onKeyDown={(e) => { if (e.key === "Enter") save(); }}
+            className="flex-1 min-w-0 bg-transparent outline-none text-[12px] border-b border-foreground/15 focus:border-foreground/40 py-1" />
+          <button type="button" onClick={save} className="px-2.5 py-1 rounded-full bg-foreground text-background text-[11px] lowercase">save</button>
+        </div>
+      ) : (
+        <p className="text-[10px] text-foreground/40 lowercase">{cast.length ? "tap to edit or remove · keeps characters consistent in art and cliffhangers" : loading ? "" : "no named characters found"}</p>
+      )}
     </div>
   );
 }

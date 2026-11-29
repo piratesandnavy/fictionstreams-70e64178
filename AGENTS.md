@@ -12,3 +12,4 @@
 - Build drop visual prompts only from curated presets plus canon drop text in a pure helper; never accept free-form patron prompts, to keep streams coherent and safe.
 - Charge panel coins only after a successful image; charge video coins at job start and refund on failure; all coin moves run server-side through service-role-only functions.
 - Visual cooldown and Pro bypass are decided by the pure cooldownState helper; Pro is off until a subscription exists.
+- Story cast lives in `stories.story_cast` (jsonb, ≤6 {name, anchor}), auto-extracted server-side when the creator leaves WRITE and editable before launch; always pass through `normalizeCast` so AI prompts (cliffhangers, visuals) get bounded, deduped anchors.

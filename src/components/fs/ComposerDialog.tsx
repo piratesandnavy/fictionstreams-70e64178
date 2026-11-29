@@ -24,7 +24,11 @@ export function ComposerDialog({
   parentText,
   lockedBeat,
   onSubmit,
+  storyId,
+  cast = [],
 }: {
+  storyId?: string;
+  cast?: { name: string; anchor: string }[];
   open: boolean;
   onOpenChange: (v: boolean) => void;
   parentText: string;
@@ -113,7 +117,7 @@ export function ComposerDialog({
     setGenerationError(null);
     setSuggestions(null);
     try {
-      const result = await generateCliffhangers({ data: { text: draftText, parentText } });
+      const result = await generateCliffhangers({ data: { text: draftText, parentText, ...(storyId ? { storyId } : {}) } });
       if (id !== generationId.current) return;
       if (result.error) setGenerationError(result.error);
       else setSuggestions({ draft: draftText, endings: result.endings });
@@ -164,6 +168,18 @@ export function ComposerDialog({
               </button>
             </div>
 
+            {cast.length > 0 && !preview && (
+              <div className="flex flex-wrap items-center gap-1.5 mb-2" data-testid="composer-cast">
+                <span className="text-[10px] tracking-widest uppercase text-foreground/40">cast</span>
+                {cast.map((c) => (
+                  <button key={c.name} type="button" title={c.anchor || undefined}
+                    onClick={() => setText((prev) => (prev && !/\s$/.test(prev) ? `${prev} ${c.name}` : `${prev}${c.name}`).slice(0, MAX))}
+                    className="px-2.5 py-0.5 rounded-full text-[11px] ring-1 ring-foreground/10 text-foreground/70 hover:text-foreground hover:ring-foreground/30 transition-colors">
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="relative">
               {preview ? (
                 <div className="min-h-[8rem] bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 pb-7 text-[15px] font-serif leading-snug text-foreground/85 italic">

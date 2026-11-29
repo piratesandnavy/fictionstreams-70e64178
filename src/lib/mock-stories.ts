@@ -48,6 +48,7 @@ export type Story = {
   seasons?: Season[];
   contributorsList?: Contributor[];
   participants?: StoryParticipant[];
+  cast?: { name: string; anchor: string }[];
 };
 
 export const stories: Story[] = [

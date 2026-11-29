@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import type { Branch, Proposal, Season } from "@/lib/mock-story";
 import type { Story, StoryTag } from "@/lib/mock-stories";
+import { normalizeCast } from "./cast";
 import { assembleParticipants } from "./story-participants";
 
 type StoryRow = {
@@ -18,6 +19,7 @@ type StoryRow = {
   contributors_count: number;
   stakes_display: string;
   archived_at: string | null;
+  story_cast?: unknown;
 };
 
 type BranchRow = {
@@ -122,6 +124,7 @@ function assembleStory(
     closesAt: row.closes_at ?? undefined,
     tags: row.tags as StoryTag[],
     archived: !!row.archived_at,
+    cast: normalizeCast(row.story_cast),
     canonical: canon,
     proposals,
     seasons: storySeasons,

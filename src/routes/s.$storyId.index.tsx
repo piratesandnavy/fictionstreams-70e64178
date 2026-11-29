@@ -561,6 +561,8 @@ function StoryRoute() {
           parentText={parent.text}
           lockedBeat={pinnedBeat}
           onSubmit={onProposalSubmit}
+          storyId={story.id}
+          cast={story.cast ?? []}
         />
       )}
 

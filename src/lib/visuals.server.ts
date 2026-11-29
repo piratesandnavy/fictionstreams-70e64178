@@ -1,5 +1,6 @@
 import { generateImage, generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { normalizeCast } from "./cast";
 import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, orderCuts, type VisualKind, type VisualStyle, type VisualFraming, type VisualMood } from "./visual-ladder";
 
 export type VisualDTO = {
@@ -53,9 +54,9 @@ async function hasFounding(branchId: string, kind: VisualKind) {
 }
 
 export async function createVisual(userId: string, input: { branchId: string; kind: VisualKind; style: VisualStyle; framing: VisualFraming; mood: VisualMood }) {
-  const { data: branch } = await supabaseAdmin.from("branches").select("id, text, story_id, is_canon, stories!inner(title, archived_at)")
+  const { data: branch } = await supabaseAdmin.from("branches").select("id, text, story_id, is_canon, stories!inner(title, archived_at, story_cast)")
     .eq("id", input.branchId).maybeSingle();
-  const story = branch?.stories as { title: string; archived_at: string | null } | undefined;
+  const story = branch?.stories as { title: string; archived_at: string | null; story_cast: unknown } | undefined;
   if (!branch || !branch.is_canon || !story || story.archived_at) throw new Error("visuals can only be made for canon drops");
 
   const cd = await getCooldown(userId);
@@ -64,7 +65,7 @@ export async function createVisual(userId: string, input: { branchId: string; ki
   const { data: w } = await supabaseAdmin.from("wallet_balances").select("available").eq("user_id", userId).maybeSingle();
   if (Number(w?.available ?? 0) < cost) return { ok: false as const, reason: "coins" as const, readyAt: null };
 
-  const prompt = buildVisualPrompt({ kind: input.kind, storyTitle: story.title, dropText: branch.text, style: input.style, framing: input.framing, mood: input.mood });
+  const prompt = buildVisualPrompt({ kind: input.kind, storyTitle: story.title, dropText: branch.text, style: input.style, framing: input.framing, mood: input.mood, cast: normalizeCast(story.story_cast) });
   const founding = !(await hasFounding(branch.id, input.kind));
   const base = { story_id: branch.story_id, branch_id: branch.id, producer_id: userId, kind: input.kind, style: input.style, framing: input.framing, mood: input.mood, cost };
 
