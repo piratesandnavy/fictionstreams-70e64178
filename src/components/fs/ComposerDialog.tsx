@@ -130,14 +130,14 @@ export function ComposerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-background border-foreground/10 sm:max-w-[440px] rounded-2xl max-h-[85dvh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="bg-background border-foreground/10 w-[calc(100%-2rem)] sm:max-w-[440px] rounded-2xl max-h-[85dvh] flex flex-col gap-0 overflow-hidden p-0 [&>button]:size-8 [&>button]:grid [&>button]:place-items-center">
+        <DialogHeader className="shrink-0 px-6 py-6 pr-16">
           <DialogTitle className="font-serif text-xl lowercase font-normal text-foreground/80">
             propose a branch
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4 mt-2">
+        <div className="min-h-0 min-w-0 overflow-y-auto px-6 pb-6 space-y-4">
           {hasDraft && text === "" && (
             <button
               onClick={() => setText(draft)}
@@ -233,17 +233,18 @@ export function ComposerDialog({
 
           <div>
             <div className="text-[10px] text-foreground/35 lowercase mb-1.5">drop</div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto p-1 -mx-1" role="group" aria-label="drop type">
               {BEAT_TAGS.map((t) => {
                 const active = beat === t;
                 const disabled = !!lockedBeat && lockedBeat !== t;
                 return (
-                  <button
+                  <Button
                     key={t}
+                    variant="ghost"
                     onClick={() => !disabled && setBeat(t)}
                     disabled={disabled}
                     className={cn(
-                      "px-2.5 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                      "h-auto shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors",
                       active
                         ? "bg-foreground text-background ring-foreground"
                         : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30",
@@ -251,7 +252,7 @@ export function ComposerDialog({
                     )}
                   >
                     {t}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
@@ -302,7 +303,7 @@ export function ComposerDialog({
                 balance: {walletLoading ? "…" : balance.toLocaleString()} ★
               </span>
             </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="proposal stake">
+            <div className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto p-1 -mx-1" role="group" aria-label="proposal stake">
               {[0, ...PROPOSAL_STAKES].map((amount) => (
                 <Button
                   key={amount}
@@ -312,7 +313,7 @@ export function ComposerDialog({
                   aria-pressed={stake === amount}
                   aria-label={`stake ${amount} stars on your proposal`}
                   className={cn(
-                    "h-auto px-3 py-1 rounded-full text-[11px] tabular-nums ring-1 transition-colors",
+                    "h-auto shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-[11px] tabular-nums ring-1 transition-colors",
                     stake === amount
                       ? "bg-accent/15 ring-accent/40 text-foreground"
                       : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30",
