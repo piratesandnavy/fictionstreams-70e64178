@@ -18,6 +18,7 @@ export function PendingProposal({
   storyId,
   closesAt,
   closed,
+  peeking,
   sharePct,
   totalStake = 0,
   stakerCount = 0,
@@ -27,6 +28,7 @@ export function PendingProposal({
   storyId: string;
   closesAt?: string;
   closed?: boolean;
+  peeking?: boolean;
   sharePct?: number;
   totalStake?: number;
   stakerCount?: number;
@@ -93,8 +95,9 @@ export function PendingProposal({
   return (
     <div
       className={cn(
-        "p-5 rounded-2xl space-y-3 transition-all",
-        trending ? "ring-1 ring-accent/30 bg-accent/5" : "ring-1 ring-foreground/5 bg-card/40",
+        "p-5 rounded-2xl space-y-3 transition-all [&>*]:transition-opacity [&>*]:duration-150 [&>*]:ease-out",
+        peeking && "[&>*]:opacity-0 pointer-events-none",
+        trending ? "border border-accent/40 bg-accent/10 shadow-sm" : "border border-border/80 bg-card shadow-sm",
         closed && "opacity-60",
       )}
     >

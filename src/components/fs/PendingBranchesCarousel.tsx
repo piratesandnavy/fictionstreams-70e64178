@@ -117,6 +117,7 @@ export function PendingBranchesCarousel({
                 storyId={storyId}
                 closesAt={closesAt}
                 closed={closed}
+                peeking={!stacked && proposals.length > 1 && i !== active}
                 sharePct={sharePct}
                 totalStake={totalStake}
                 stakerCount={t?.stakerCount ?? 0}
