@@ -1,4 +1,4 @@
-import { bestVoterCount, pickQuorumWinner } from "@/lib/quorum";
+import { CANON_QUORUM, bestVoterCount, pickQuorumWinner } from "@/lib/quorum";
 import { CollaboratorsButton } from "@/components/fs/CollaboratorsSheet";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -6,8 +6,8 @@ import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery }
 import { useServerFn } from "@tanstack/react-start";
 import { TopBar } from "@/components/fs/TopBar";
 import { ContributorsRail } from "@/components/fs/ContributorsRail";
-import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
-import { CanonicalBranch } from "@/components/fs/CanonicalBranch";
+import { StoryJacketDrops } from "@/components/fs/StoryJacketDrops";
+import { Button } from "@/components/ui/button";
 import { PendingProposal } from "@/components/fs/PendingProposal";
 import { PendingBranchesCarousel } from "@/components/fs/PendingBranchesCarousel";
 import { ComposerDialog } from "@/components/fs/ComposerDialog";
@@ -23,7 +23,7 @@ import { useWallet } from "@/lib/use-wallet";
 import { getStoryFn, archiveStoryFn } from "@/lib/stories.functions";
 import { proposeBranchFn, markCanonFn, getProposalTalliesFn, getCloseVoteTallyFn, castCloseVoteFn } from "@/lib/story.functions";
 import type { Proposal } from "@/lib/mock-story";
-import { X, Plus } from "lucide-react";
+import { X, Plus, ChevronDown, Vote } from "lucide-react";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { toast } from "sonner";
 import { useReaderState } from "@/lib/use-reader-state";
@@ -226,13 +226,19 @@ function StoryRoute() {
     false,
   );
   const pendingRef = useRef<HTMLDivElement | null>(null);
+  const [branchesOpen, setBranchesOpen] = useState(false);
+  const revealBranches = () => {
+    setBranchesOpen(true);
+    pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   // Deep-link from reader's "jump to live round": #pending scrolls to the voting section.
-  // Default landing: also scroll to voting on first mount so users land at the action.
+  // Ordinary visits start at the jacket; explicit voting links reveal the branches.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const hash = window.location.hash;
-    if (hash && hash !== "#pending") return;
+    if (hash !== "#pending") return;
+    setBranchesOpen(true);
     if (beat) return; // beat filter implies user wants to read canonical context
     const smooth = hash === "#pending";
     const tries = [60, 200, 500];
@@ -386,87 +392,15 @@ function StoryRoute() {
         </div>
       )}
 
-      <DesktopShell
-        railTopClassName="top-24"
-        right={
-          !isUpcoming ? (
-            <div>
-              <RailSection label="contributors">
-                <ContributorsRail
-                  participants={story.participants}
-                  action={
-                    isAuthor ? (
-                      <CollaboratorsButton storyId={storyId} storyTitle={story.title} />
-                    ) : undefined
-                  }
-                />
-              </RailSection>
-              {proposals.length > 0 && (
-                <RailSection label="pending branches">
-                  <div className="space-y-1">
-                    {proposals.slice(0, 5).map((p) => {
-                      const t = talliesByBranch.get(p.id);
-                      const totalStake = t?.totalStake ?? 0;
-                      const sharePct =
-                        totalVotes > 0
-                          ? Math.round(((t?.voterCount ?? 0) / totalVotes) * 100)
-                          : 0;
-                      return (
-                        <button
-                          key={p.id}
-                          onClick={() => pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                          className="w-full text-left p-2 rounded-lg hover:bg-foreground/[0.03] transition-colors"
-                        >
-                          <p className="font-serif text-[12px] leading-snug text-foreground/80 line-clamp-2">
-                            {p.text}
-                          </p>
-                          <div className="flex items-center gap-2 mt-1 text-[10px] text-foreground/45 lowercase tabular-nums">
-                            <span>{p.author}</span>
-                            <span>·</span>
-                            <span>{t?.voterCount ?? 0} votes · {totalStake} ★ in bets</span>
-                            <span>·</span>
-                            <span>{sharePct}%</span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <button
-                    onClick={() => pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                    className="mt-3 w-full text-center text-[11px] lowercase text-foreground/55 hover:text-foreground"
-                  >
-                    jump to voting →
-                  </button>
-                </RailSection>
-              )}
-              <RailSection label="your position">
-                <YourPosition
-                  storyId={story.id}
-                  footer={
-                    !roundClosed && parent ? (
-                      <button
-                        onClick={() => setComposerOpen(true)}
-                        className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-foreground/[0.04] ring-1 ring-foreground/10 text-[12px] lowercase text-foreground/70 hover:bg-foreground/[0.07] hover:ring-foreground/20 hover:text-foreground transition-colors"
-                      >
-                        <Plus className="size-3.5" />
-                        propose a branch
-                      </button>
-                    ) : null
-                  }
-                />
-              </RailSection>
-            </div>
-          ) : null
-        }
-        center={
-          <main className="max-w-[480px] mx-auto px-6 pt-6 pb-16 space-y-12">
-            {!isUpcoming && <StoryHeader story={story} onJumpLive={() => pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />}
+      <div>
+          <main className="max-w-[960px] mx-auto px-6 pt-6 pb-24 space-y-10">
+            {!isUpcoming && <div className="mx-auto max-w-[640px]"><StoryHeader story={story} onJumpLive={revealBranches} /></div>}
 
             {isUpcoming ? (
               <SeasonUpcoming seasonId={activeSeasonId} />
             ) : (
               <>
-                <div className="lg:hidden">
+                <div className="mx-auto max-w-[640px]">
                   <ContributorsRail
                     participants={story.participants}
                     action={
@@ -478,36 +412,48 @@ function StoryRoute() {
                 </div>
 
                 <div className="space-y-14" ref={dropsRef}>
-                  {canonical.map((b) => (
-                    <CanonicalBranch
-                      key={b.id}
-                      branch={b}
-                      storyId={story.id}
-                      dimmed={!!beatTag && b.beat !== beatTag}
-                      highlights={highlights.filter((h) => h.branchId === b.id)}
-                      onRemoveHighlight={removeHighlight}
-                      visuals={storyVisuals.filter((v) => v.branchId === b.id)}
-                    />
-                  ))}
+                  <StoryJacketDrops
+                    drops={canonical}
+                    storyId={story.id}
+                    highlights={highlights}
+                    onRemoveHighlight={removeHighlight}
+                    visuals={storyVisuals}
+                  />
 
 
                   <section id="pending" ref={pendingRef} className="space-y-4 pt-8 border-t border-foreground/5 scroll-mt-24">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">
-                        pending branches
+                    <div className="mx-auto max-w-[640px]">
+                      <h2 className="font-serif text-3xl leading-tight mb-5">
+                        {story.status === "ended" ? "The story is complete." : "Your votes will determine the next drop of the story…"}
                       </h2>
-                      {story.closesAt && !roundClosed && (story.proposals?.length ?? 0) > 0 && (
-                        <CountdownPill
-                          closesAt={story.closesAt}
-                          variant="loud"
-                          quorumVotes={bestVoterCount(Array.from(talliesByBranch.values()).map((t) => t.voterCount))}
-                        />
-                      )}
-                      {roundClosed && (
-                        <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
+                      <Button
+                        variant="outline"
+                        aria-expanded={branchesOpen}
+                        aria-controls="story-branches"
+                        onClick={() => setBranchesOpen((open) => !open)}
+                        className="h-auto w-full justify-between gap-3 whitespace-normal p-4 text-left"
+                      >
+                        <Vote className="text-accent shrink-0" />
+                        <span className="min-w-0 flex-1 space-y-1">
+                          <span className="block text-base">{branchesOpen ? "Hide branches" : "Vote on the next drop"}</span>
+                          <span className="block text-xs font-normal text-muted-foreground">
+                            {filteredProposals.length} {filteredProposals.length === 1 ? "branch" : "branches"} · {totalVotes} votes · {totalStakeAll}★ in bets
+                          </span>
+                        </span>
+                        <ChevronDown className={`shrink-0 transition-transform motion-reduce:transition-none ${branchesOpen ? "rotate-180" : ""}`} />
+                      </Button>
+                      {story.status !== "ended" && (
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
+                          <span>Leading branch: {Math.min(CANON_QUORUM, bestVoterCount(Array.from(talliesByBranch.values()).map((t) => t.voterCount)))}/{CANON_QUORUM} votes needed</span>
+                          {story.closesAt && !roundClosed && proposals.length > 0 && (
+                            <CountdownPill closesAt={story.closesAt} variant="chip" quorumVotes={bestVoterCount(Array.from(talliesByBranch.values()).map((t) => t.voterCount))} />
+                          )}
+                          {roundClosed && <span>Closed by author</span>}
+                        </div>
                       )}
                     </div>
 
+                    {branchesOpen && <div id="story-branches" className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300 motion-reduce:animate-none">
                     {!roundClosed && parent && (
                       <div className="hidden lg:block">
                         <button
@@ -575,7 +521,7 @@ function StoryRoute() {
                       </>
                     )}
 
-                    <div className="lg:hidden">
+                    <div className="mx-auto max-w-[640px]">
                       <YourPosition
                         storyId={story.id}
                         footer={
@@ -591,13 +537,13 @@ function StoryRoute() {
                         }
                       />
                     </div>
+                    </div>}
                   </section>
                 </div>
               </>
             )}
           </main>
-        }
-      />
+      </div>
 
       {!isUpcoming && parent && (
         <ComposerDialog

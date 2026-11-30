@@ -5,6 +5,7 @@ import { AuthorLink } from "./AuthorLink";
 import { BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useReaderState } from "@/lib/use-reader-state";
+import { Button } from "@/components/ui/button";
 
 
 export function StoryHeader({
@@ -20,10 +21,10 @@ export function StoryHeader({
 
   return (
     <header className="space-y-4">
-      <div className={cn("aspect-[16/9] w-full rounded-2xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5", story.gradient)}>
+      <div className={cn("aspect-[16/9] w-full rounded-lg bg-muted relative overflow-hidden ring-1 ring-border")}>
         <img
           src={story.cover}
-          alt=""
+          alt={`${story.title} cover`}
           className="absolute inset-0 size-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-foreground/60 via-foreground/10 to-transparent" />
@@ -48,7 +49,7 @@ export function StoryHeader({
         )}
       </div>
 
-      <div className="flex items-center gap-3 pt-1 text-[11px] text-foreground/45 lowercase">
+      <div className="flex items-center gap-3 pt-1 text-[11px] text-foreground/45">
         <span>by <AuthorLink handle={story.author} className="text-foreground/65" /></span>
         {topContributors.length > 0 && (
           <>
@@ -67,23 +68,23 @@ export function StoryHeader({
         )}
       </div>
 
-      <div className="flex items-center gap-2 pt-2">
+      <div className="flex flex-wrap items-center gap-2 pt-2">
+        <Button asChild>
         <Link
           to="/s/$storyId/read"
           params={{ storyId: story.id }}
           search={{ beat: bookmark?.branchId }}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-foreground text-background text-[12px] lowercase font-medium hover:opacity-90 transition-opacity"
         >
           <BookOpen className="size-3.5" />
-          read
+          {bookmark?.branchId ? "Continue reading" : "Read story"}
         </Link>
+        </Button>
         {onJumpLive && story.status !== "ended" && (
-          <button
+          <Button variant="ghost"
             onClick={onJumpLive}
-            className="px-4 py-2 rounded-full ring-1 ring-foreground/15 text-[12px] lowercase hover:ring-foreground/30 transition-colors"
           >
-            jump to live round →
-          </button>
+            Vote on next drop →
+          </Button>
         )}
       </div>
     </header>

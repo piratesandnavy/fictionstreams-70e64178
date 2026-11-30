@@ -22,4 +22,5 @@
 - Profile public content uses a publishable client and visible-parent reads; privileged network projections expose only claimed handles and avatar hues, never raw follow relationships or financial state.
 - Profile owner details take identity only from authenticated middleware; reading shelves, balances and producer receipts remain private, while portfolio media reuses permanent unlock checks and signed URLs.
 - Both story views share reading mechanics: BeatText highlights, useBeatSelection, useRecordStoryRead and ReaderDropVisual are used by reader mode and the regular view, so new reading features go into shared parts, not one view.
+- Story mode is a jacket showing first/latest canon drops and inline expandable voting; full canon stays in reader mode, with shared drop and voting components preserving mechanics.
 - Favoriting a story costs FAVORITE_COST stars charged only through the authenticated favorite_story RPC (no direct follows insert), so a favorite can never be added for free or charged twice.
