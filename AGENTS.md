@@ -19,3 +19,5 @@
 - Visual media is served only through server functions as short-lived signed URLs from a private bucket; viewer access (producer or paid unlock) is decided by the pure canViewVisual helper and prices/split by unlockSplit, so media never leaks through public reads.
 - Visual unlocks move stars atomically in the service-role-only unlock_visual function (debit viewer, credit producer share, record unlock once).
 - Collaborator invites are link-first: @handles get in-app/push invites, everyone else gets an open invite link (no handle/email) the creator shares via native share or clipboard; never promise email delivery until an email sender exists.
+- Profile public content uses a publishable client and visible-parent reads; privileged network projections expose only claimed handles and avatar hues, never raw follow relationships or financial state.
+- Profile owner details take identity only from authenticated middleware; reading shelves, balances and producer receipts remain private, while portfolio media reuses permanent unlock checks and signed URLs.

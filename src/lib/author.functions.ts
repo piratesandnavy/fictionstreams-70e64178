@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 export type AuthorProfile = {
   id: string;
@@ -29,11 +28,13 @@ export const getAuthorProfileFn = createServerFn({ method: "GET" })
     z.object({ handle: z.string().min(1).max(40) }).parse(input),
   )
   .handler(async ({ data }): Promise<AuthorProfile | null> => {
+    const { profilePublicClient } = await import("./profile-public.server");
+    const supabase = profilePublicClient();
     const handle = data.handle.startsWith("@")
       ? data.handle.toLowerCase()
       : `@${data.handle.toLowerCase()}`;
 
-    const { data: prof, error } = await supabaseAdmin
+    const { data: prof, error } = await supabase
       .from("profiles")
       .select("id,handle,hue,bio")
       .eq("handle", handle)
@@ -41,26 +42,22 @@ export const getAuthorProfileFn = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     if (!prof) return null;
 
-    const [branchesRes, storiesRes, stakesRes] = await Promise.all([
-      supabaseAdmin
+    const [branchesRes, storiesRes] = await Promise.all([
+      supabase
         .from("branches")
-        .select("id,text,story_id,is_canon,is_proposal,created_at")
+        .select("id,text,story_id,is_canon,is_proposal,created_at,stories!inner(archived_at)")
+        .is("stories.archived_at", null)
         .eq("author_id", prof.id)
         .order("created_at", { ascending: false })
         .limit(200),
-      supabaseAdmin
+      supabase
         .from("stories")
         .select("id,title,status,contributors_count,archived_at,cover_url,tagline")
         .eq("author_id", prof.id)
         .order("updated_at", { ascending: false }),
-      supabaseAdmin
-        .from("stakes")
-        .select("status,amount,payout,story_id")
-        .eq("user_id", prof.id),
     ]);
     if (branchesRes.error) throw new Error(branchesRes.error.message);
     if (storiesRes.error) throw new Error(storiesRes.error.message);
-    if (stakesRes.error) throw new Error(stakesRes.error.message);
 
     const branches = branchesRes.data ?? [];
     const accepted = branches.filter((b) => b.is_canon).length;
@@ -70,22 +67,13 @@ export const getAuthorProfileFn = createServerFn({ method: "GET" })
     const canonized = branches.filter((b) => b.is_canon);
     const canonizedWords = canonized.reduce((sum, b) => sum + wordCount(b.text), 0);
     const recent = canonized
-      .slice(0, 8)
       .map((b) => ({ id: b.id, text: b.text, storyId: b.story_id }));
 
-    const stakes = stakesRes.data ?? [];
-    const wonStakes = stakes.filter((s) => s.status === "won");
-    const biggestWonStake = wonStakes.reduce(
-      (m, s) => Math.max(m, Number(s.payout ?? s.amount)),
-      0,
-    );
-    const lifetimeWon = wonStakes.reduce(
-      (sum, s) => sum + (Number(s.payout ?? 0) - Number(s.amount)),
-      0,
-    );
-    const activeStakes = stakes.filter((s) => s.status === "pending");
-    const activeStakeCount = activeStakes.length;
-    const activeStakeStoryCount = new Set(activeStakes.map((s) => s.story_id)).size;
+    // Financial state is owner-only, fetched through authenticated wallet calls.
+    const biggestWonStake = 0;
+    const lifetimeWon = 0;
+    const activeStakeCount = 0;
+    const activeStakeStoryCount = 0;
 
     return {
       id: prof.id,
@@ -119,19 +107,22 @@ export const getAuthorRankFn = createServerFn({ method: "GET" })
     z.object({ handle: z.string().min(1).max(40) }).parse(input),
   )
   .handler(async ({ data }): Promise<{ rank: number; total: number; words: number }> => {
+    const { profilePublicClient } = await import("./profile-public.server");
+    const supabase = profilePublicClient();
     const handle = data.handle.startsWith("@")
       ? data.handle.toLowerCase()
       : `@${data.handle.toLowerCase()}`;
-    const { data: prof } = await supabaseAdmin
+    const { data: prof } = await supabase
       .from("profiles")
       .select("id")
       .eq("handle", handle)
       .maybeSingle();
     if (!prof) return { rank: 0, total: 0, words: 0 };
-    const { data: rows } = await supabaseAdmin
+    const { data: rows } = await supabase
       .from("branches")
-      .select("author_id,text")
-      .eq("is_canon", true);
+      .select("author_id,text,stories!inner(archived_at)")
+      .eq("is_canon", true)
+      .is("stories.archived_at", null);
     const totals = new Map<string, number>();
     for (const r of rows ?? []) {
       totals.set(

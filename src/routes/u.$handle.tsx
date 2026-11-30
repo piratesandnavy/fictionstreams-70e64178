@@ -1,595 +1,164 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
+import { BookOpen, Clapperboard, HelpCircle, LogOut, MoreHorizontal, Pencil, Plus, Star, Users, Wallet, UserCheck, UserPlus } from "lucide-react";
 import { getAuthorProfileFn, getAuthorRankFn } from "@/lib/author.functions";
-import { archiveStoryFn, updateStoryCoverFn } from "@/lib/stories.functions";
-import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
-import { useFsUi } from "@/components/fs/FsUiContext";
-import { useWallet } from "@/lib/use-wallet";
-import { Pencil, MoreHorizontal, HelpCircle, LogOut } from "lucide-react";
-import { BackButton } from "@/components/fs/BackButton";
-import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
-import { SoftDissolve } from "@/components/fs/SoftDissolve";
-import { DictateButton } from "@/components/fs/DictateButton";
-import { cn } from "@/lib/utils";
-
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { getMyProfileHubFn, getProfileHubFn, getProfileVisualMediaFn } from "@/lib/profile-hub.functions";
+import { ownsProfile } from "@/lib/profile-access";
+import type { ProfileStory } from "@/lib/profile-hub.server";
 import { upsertMyProfile } from "@/lib/profile.functions";
-import { toast } from "sonner";
+import { archiveStoryFn, updateStoryCoverFn } from "@/lib/stories.functions";
+import { useWallet } from "@/lib/use-wallet";
+import { useFsUi } from "@/components/fs/FsUiContext";
+import { BackButton } from "@/components/fs/BackButton";
+import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
+import { DictateButton } from "@/components/fs/DictateButton";
 import { Sigil } from "@/components/fs/profile/Sigil";
-import { Voice } from "@/components/fs/profile/Voice";
-import { ConvictionOwn, ConvictionPublic } from "@/components/fs/profile/Conviction";
-import { EstateOwn, EstatePublic } from "@/components/fs/profile/Estate";
+import { ProfileShelf } from "@/components/fs/profile/ProfileShelf";
+import { ProfileNetwork } from "@/components/fs/profile/ProfileNetwork";
+import { ProfileWallet } from "@/components/fs/profile/ProfileWallet";
+import { VisualFrame } from "@/components/fs/VisualFrame";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { toast } from "sonner";
+
+const normalizeHandle = (handle: string) => `@${handle.replace(/^@/, "").toLowerCase()}`;
+const authorOptions = (handle: string) => queryOptions({ queryKey: ["author", handle], queryFn: () => getAuthorProfileFn({ data: { handle } }) });
+const hubOptions = (handle: string) => queryOptions({ queryKey: ["profile-hub", handle], queryFn: () => getProfileHubFn({ data: { handle } }), staleTime: 15_000 });
 
 export const Route = createFileRoute("/u/$handle")({
+  loader: async ({ context, params }) => {
+    const handle = normalizeHandle(params.handle);
+    await Promise.all([context.queryClient.ensureQueryData(authorOptions(handle)), context.queryClient.ensureQueryData(hubOptions(handle))]);
+  },
   head: ({ params }) => {
     const handle = params.handle.replace(/^@/, "");
-    const url = `https://fictionstreams.com/u/${handle}`;
-    const title = `@${handle} — author profile · fictionstreams`;
-    const description = `Browse the canonical drops, live stakes, and contributor stats for @${handle} on fictionstreams — a collaborative micro-fiction community.`;
-    return {
-      meta: [
-        { title },
-        { name: "description", content: description },
-        { property: "og:title", content: title },
-        { property: "og:description", content: description },
-        { property: "og:url", content: url },
-        { property: "og:type", content: "profile" },
-        { name: "twitter:card", content: "summary" },
-      ],
-      links: [{ rel: "canonical", href: url }],
-    };
+    const title = `@${handle} · Creative profile — FictionStreams`;
+    const description = `Explore @${handle}'s stories, canon drops, produced visuals, and creative community on FictionStreams.`;
+    return { meta: [{ title }, { name: "description", content: description }, { property: "og:title", content: title }, { property: "og:description", content: description }, { property: "og:type", content: "profile" }, { name: "twitter:card", content: "summary" }], links: [{ rel: "canonical", href: `https://www.fictionstreams.com/u/${handle}` }] };
   },
   component: ProfileRoute,
 });
 
+const tabClass = "min-w-0 flex-1 flex-col sm:flex-row rounded-none px-1 py-3 text-xs gap-1.5 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-foreground";
+
 function ProfileRoute() {
   const { handle } = Route.useParams();
-  const fullHandle = `@${handle.toLowerCase().replace(/^@/, "")}`;
-  const fetchAuthor = useServerFn(getAuthorProfileFn);
-  const fetchRank = useServerFn(getAuthorRankFn);
-  const upsert = useServerFn(upsertMyProfile);
+  const fullHandle = normalizeHandle(handle);
+  const { data: author } = useSuspenseQuery(authorOptions(fullHandle));
+  const { data: hub } = useSuspenseQuery(hubOptions(fullHandle));
+  const { user, following: followedPeople, isFollowing, toggleFollow, openWallet, openIntro, signOut } = useFsUi();
+  const isOwn = !!author && ownsProfile(user?.id ?? null, author.id);
+  const qc = useQueryClient();
+  const wallet = useWallet();
+  const fetchPrivate = useServerFn(getMyProfileHubFn);
+  const fetchMedia = useServerFn(getProfileVisualMediaFn);
+  const rankFn = useServerFn(getAuthorRankFn);
+  const saveProfile = useServerFn(upsertMyProfile);
   const archive = useServerFn(archiveStoryFn);
   const updateCover = useServerFn(updateStoryCoverFn);
-  const queryClient = useQueryClient();
-  const router = useRouter();
-  const [coverEditFor, setCoverEditFor] = useState<string | null>(null);
-
-  const invalidateStoryQueries = () => {
-    queryClient.invalidateQueries({ queryKey: ["author", fullHandle] });
-    queryClient.invalidateQueries({ queryKey: ["stories"] });
-    queryClient.invalidateQueries({ queryKey: ["story"] });
-  };
-
-  const archiveMutation = useMutation({
-    mutationFn: (vars: { storyId: string; archived: boolean }) =>
-      archive({ data: vars }),
-    onSuccess: (res) => {
-      toast.success(res.archived ? "story archived" : "story restored");
-      invalidateStoryQueries();
-    },
-    onError: (e) =>
-      toast.error(e instanceof Error ? e.message : "couldn't update story"),
-  });
-
-  const coverMutation = useMutation({
-    mutationFn: (vars: { storyId: string; coverUrl: string | null }) =>
-      updateCover({ data: vars }),
-    onSuccess: () => {
-      toast.success("cover updated");
-      invalidateStoryQueries();
-    },
-    onError: (e) =>
-      toast.error(e instanceof Error ? e.message : "couldn't update cover"),
-  });
-
-  const { user, isFollowing, toggleFollow, openWallet, openIntro, signOut } = useFsUi();
-  const wallet = useWallet();
-
-  const { data: author, isLoading } = useQuery({
-    queryKey: ["author", fullHandle],
-    queryFn: () => fetchAuthor({ data: { handle: fullHandle } }),
-  });
-  const { data: rank } = useQuery({
-    queryKey: ["author-rank", fullHandle],
-    queryFn: () => fetchRank({ data: { handle: fullHandle } }),
-    enabled: !!author,
-  });
-
-  const isOwn = user?.handle === fullHandle;
-  const following = author ? isFollowing(author.handle) : false;
-  const [bio, setBio] = useState("");
+  const [tab, setTab] = useState("creatives");
+  const [networkTab, setNetworkTab] = useState("followers");
+  const [creativeTab, setCreativeTab] = useState("stories");
   const [editOpen, setEditOpen] = useState(false);
+  const [bio, setBio] = useState("");
+  const [coverEditFor, setCoverEditFor] = useState<string | null>(null);
   const [signOutOpen, setSignOutOpen] = useState(false);
+  const privateQuery = useQuery({ queryKey: ["profile-private", user?.id ?? "anon"], queryFn: () => fetchPrivate(), enabled: isOwn, staleTime: 10_000 });
+  const privateData = isOwn ? privateQuery.data : undefined;
+  const { data: rank } = useQuery({ queryKey: ["author-rank", fullHandle], queryFn: () => rankFn({ data: { handle: fullHandle } }), enabled: !!author });
+  const visualIds = (hub?.visuals ?? []).map((v) => v.id);
+  const { data: media } = useQuery({ queryKey: ["drop-visuals", "profile", fullHandle, user?.id ?? "anon", visualIds], queryFn: () => fetchMedia({ data: { visualIds } }), enabled: !!user && !!visualIds.length, staleTime: 15 * 60_000 });
 
-  const liveConvictions = useMemo(
-    () => wallet.ledger.filter((r) => r.status === "active"),
-    [wallet.ledger],
-  );
+  useEffect(() => { qc.invalidateQueries({ queryKey: ["profile-hub"] }); }, [followedPeople, qc]);
+  useEffect(() => { setTab("creatives"); }, [fullHandle, isOwn]);
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <div className="max-w-[640px] mx-auto px-6 pt-16 flex items-start gap-6">
-          <div className="size-40 rounded-full ring-1 ring-foreground/10 animate-pulse" />
-          <div className="flex-1 space-y-3 mt-4">
-            <div className="h-px bg-foreground/10" />
-            <div className="h-px bg-foreground/5" />
-            <div className="h-px bg-foreground/5" />
-            <div className="h-px bg-foreground/5" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!author) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
-        <p className="font-serif text-2xl lowercase">no such reader.</p>
-        <Link to="/" className="mt-4 text-[12px] text-foreground/50 hover:text-foreground lowercase">
-          back to discovery →
-        </Link>
-      </div>
-    );
-  }
-
-  const displayBio = bio || author.bio || "";
-
-  const saveBio = async () => {
-    try {
-      await upsert({ data: { bio: displayBio } });
-      setEditOpen(false);
-      router.invalidate();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "couldn't save");
-    }
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["author", fullHandle] });
+    qc.invalidateQueries({ queryKey: ["profile-private"] });
+    qc.invalidateQueries({ queryKey: ["stories"] });
+    qc.invalidateQueries({ queryKey: ["story"] });
   };
+  const edit = useMutation({ mutationFn: () => saveProfile({ data: { bio } }), onSuccess: () => { setEditOpen(false); refresh(); toast.success("Profile updated"); }, onError: (e) => toast.error(e.message) });
+  const archiveMutation = useMutation({ mutationFn: (story: ProfileStory) => archive({ data: { storyId: story.id, archived: !story.archived } }), onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const coverMutation = useMutation({ mutationFn: (data: { storyId: string; coverUrl: string | null }) => updateCover({ data }), onSuccess: refresh, onError: (e) => toast.error(e.message) });
 
-  const railLeft = (
-    <div>
-      <RailSection label="profile">
-        <div className="flex flex-col items-start gap-3">
-          <Sigil
-            handle={author.handle}
-            accepted={author.accepted}
-            biggestWonStake={author.biggestWonStake}
-            hueClass={author.hue}
-          />
-          <div>
-            <div className="font-serif text-lg lowercase">{author.handle}</div>
-            {rank && rank.rank > 0 && (
-              <div className="text-[10px] text-foreground/45 lowercase tabular-nums mt-0.5">
-                #{rank.rank} / {rank.total.toLocaleString()}
-              </div>
-            )}
-          </div>
+  if (!author || !hub) return <main className="mx-auto max-w-3xl px-6 py-20"><h1 className="font-serif text-3xl">No such reader.</h1><Button asChild variant="link" className="mt-4"><Link to="/">Back to discovery</Link></Button></main>;
+
+  const ownStories: ProfileStory[] = author.stories.map((s) => ({ id: s.id, title: s.title, cover: s.cover, tagline: s.tagline ?? "", status: s.status, archived: s.archived, role: "creator", lastBranch: null }));
+  const stories = privateData?.stories ?? [...ownStories, ...hub.coStories.filter((s) => !ownStories.some((o) => o.id === s.id))];
+  const visuals = hub.visuals.map((v) => {
+    const access = user ? media?.find((m) => m.id === v.id) : undefined;
+    return { ...v, mediaUrl: access?.mediaUrl ?? null, locked: !access?.mediaUrl, isMine: access?.isMine ?? false };
+  });
+  const activeCoverStory = stories.find((s) => s.id === coverEditFor);
+  const isBacking = isFollowing(author.handle);
+  const memberSince = new Date(hub.joinedAt).toLocaleDateString("en", { month: "short", year: "numeric" });
+
+  return <main className="mx-auto min-h-screen max-w-[1080px] px-5 pb-28 sm:px-8">
+    <header className="flex items-center justify-between border-b border-border py-4">
+      <BackButton fallback={{ to: "/" }} label="Back to discovery" />
+      <span className="text-[11px] text-muted-foreground">FictionStreams / Profile</span>
+      {isOwn ? <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Profile options"><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={openIntro}><HelpCircle />How it works</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => setSignOutOpen(true)}><LogOut />Sign out</DropdownMenuItem>
+      </DropdownMenuContent></DropdownMenu> : <span className="w-9" />}
+    </header>
+
+    <section className="py-7 sm:py-10">
+      <div className="flex items-start gap-4 sm:gap-7">
+        <Sigil handle={author.handle} accepted={author.accepted} biggestWonStake={0} hueClass={author.hue} size={88} />
+        <div className="min-w-0 flex-1">
+          <p className="mb-2 text-[10px] uppercase text-muted-foreground">Writer · Reader · Producer</p>
+          <h1 className="break-words font-serif text-3xl leading-tight sm:text-5xl">{author.handle}</h1>
+          <p className="mt-2 text-[11px] text-muted-foreground">Joined {memberSince}{rank && rank.rank > 0 ? ` · Writer #${rank.rank} of ${rank.total}` : ""}</p>
         </div>
-      </RailSection>
-      <RailSection label="stats">
-        <ul className="space-y-1.5 text-[11px] lowercase">
-          <li className="flex justify-between text-foreground/65">
-            <span>canonized words</span>
-            <span className="tabular-nums">{author.canonizedWords.toLocaleString()}</span>
-          </li>
-          <li className="flex justify-between text-foreground/65">
-            <span>accepted drops</span>
-            <span className="tabular-nums">{author.accepted}</span>
-          </li>
-          {author.winRate > 0 && (
-            <li className="flex justify-between text-foreground/65">
-              <span>win rate</span>
-              <span className="tabular-nums">{author.winRate}%</span>
-            </li>
-          )}
-        </ul>
-      </RailSection>
-    </div>
-  );
+        <div className="hidden sm:block">{isOwn ? <Button variant="outline" size="sm" onClick={() => { setBio(author.bio ?? ""); setEditOpen(true); }}><Pencil />Edit profile</Button> : <Button variant={isBacking ? "secondary" : "default"} onClick={() => toggleFollow(author.handle)}>{isBacking ? <UserCheck /> : <UserPlus />}{isBacking ? "Following" : "Follow"}</Button>}</div>
+      </div>
+      {author.bio && <p className="mt-5 max-w-2xl whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground/75">{author.bio}</p>}
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Button variant="link" className="h-auto p-0 text-sm text-foreground" onClick={() => { setTab("network"); setNetworkTab("followers"); }}><span className="font-semibold tabular-nums">{hub.followers.length}</span><span className="text-muted-foreground">Followers</span></Button>
+        <Button variant="link" className="h-auto p-0 text-sm text-foreground" onClick={() => { setTab("network"); setNetworkTab("following"); }}><span className="font-semibold tabular-nums">{hub.following.length}</span><span className="text-muted-foreground">Following</span></Button>
+        <span className="text-sm text-muted-foreground"><strong className="font-semibold text-foreground">{author.accepted}</strong> canon drops</span>
+      </div>
+      <div className="mt-5 sm:hidden">{isOwn ? <Button variant="outline" size="sm" onClick={() => { setBio(author.bio ?? ""); setEditOpen(true); }}><Pencil />Edit profile</Button> : <Button size="sm" variant={isBacking ? "secondary" : "default"} onClick={() => toggleFollow(author.handle)}>{isBacking ? <UserCheck /> : <UserPlus />}{isBacking ? "Following" : "Follow"}</Button>}</div>
+    </section>
 
-  const railRight = (
-    <div>
-      <RailSection label="conviction">
-        {isOwn ? (
-          <ConvictionOwn rows={liveConvictions} />
-        ) : (
-          <ConvictionPublic
-            stakeCount={author.activeStakeCount}
-            storyCount={author.activeStakeStoryCount}
-          />
-        )}
-      </RailSection>
-      <RailSection label="estate">
-        {isOwn ? (
-          <EstateOwn
-            balance={wallet.balance}
-            pending={wallet.pending}
-            lifetimeEarned={wallet.lifetimeEarned}
-            lifetimeLost={wallet.lifetimeLost}
-            onAddCredits={openWallet}
-          />
-        ) : (
-          <EstatePublic lifetimeWon={author.lifetimeWon} />
-        )}
-      </RailSection>
-    </div>
-  );
+    {isOwn && <section aria-label="Your star balance" className="flex items-center justify-between gap-3 border-y border-accent/30 bg-accent/10 px-4 py-5 sm:px-6">
+      <div><p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Wallet className="size-3" />Your wallet</p><p className="mt-1 flex items-center gap-2 font-serif text-3xl tabular-nums"><Star className="size-5 text-accent" />{wallet.isLoading ? "—" : wallet.balance.toLocaleString()}<span className="font-sans text-xs text-muted-foreground">stars</span></p><p className="mt-1 text-[11px] text-muted-foreground">{wallet.pending.toLocaleString()} in rounds · {privateData?.producerEarned.toLocaleString() ?? "—"} earned producing</p></div>
+      <div className="flex flex-col items-end gap-2"><Button size="sm" onClick={openWallet}><Plus />Add stars</Button><Button size="sm" variant="link" className="h-auto p-0 text-xs" onClick={() => setTab("wallet")}>View activity →</Button></div>
+    </section>}
 
-  return (
-    <SoftDissolve className="min-h-screen bg-background text-foreground">
-      <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm hidden lg:block">
-        <div className="max-w-[640px] mx-auto px-6 py-3 flex items-center gap-2 lg:max-w-[1280px]">
-          <BackButton fallback={{ to: "/" }} label="back to discovery" />
-          <span className="text-[11px] text-foreground/40 lowercase">profile</span>
-        </div>
-      </header>
+    <Tabs value={tab} onValueChange={setTab} className="mt-5">
+      <TabsList className="flex h-auto w-full justify-start rounded-none border-b border-border bg-transparent p-0">
+        <TabsTrigger value="creatives" className={tabClass}><Clapperboard className="size-3.5" />Creatives</TabsTrigger>
+        {isOwn && <TabsTrigger value="following" className={tabClass}><BookOpen className="size-3.5" />Following</TabsTrigger>}
+        <TabsTrigger value="network" className={tabClass}><Users className="size-3.5" />Network</TabsTrigger>
+        {isOwn && <TabsTrigger value="wallet" className={tabClass}><Wallet className="size-3.5" />Wallet</TabsTrigger>}
+      </TabsList>
+      <TabsContent value="creatives" className="mt-7">
+        <Tabs value={creativeTab} onValueChange={setCreativeTab}>
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3"><TabsList className="rounded-md"><TabsTrigger value="stories" className="text-xs">Stories · {stories.length}</TabsTrigger><TabsTrigger value="drops" className="text-xs">Canon · {author.accepted}</TabsTrigger><TabsTrigger value="visuals" className="text-xs">Visuals · {visuals.length}</TabsTrigger></TabsList>{isOwn && <Button variant="ghost" size="sm" asChild><Link to="/create"><Plus />New story</Link></Button>}</div>
+          <TabsContent value="stories"><ProfileShelf stories={stories} {...(isOwn ? { onCover: setCoverEditFor, onArchive: (story: ProfileStory) => archiveMutation.mutate(story), busy: archiveMutation.isPending } : {})} /></TabsContent>
+          <TabsContent value="drops"><h2 className="mb-5 font-serif text-2xl">Canon drops</h2>{!author.recent.length && <p className="py-6 text-sm text-muted-foreground">No canon drops yet.</p>}<div className="divide-y divide-border">{author.recent.map((drop) => <Link key={drop.id} to="/s/$storyId/read" params={{ storyId: drop.storyId }} search={{ beat: drop.id }} className="block py-6"><p className="font-serif text-2xl leading-relaxed">{drop.text}</p><p className="mt-3 text-xs text-muted-foreground">Read in story →</p></Link>)}</div></TabsContent>
+          <TabsContent value="visuals">{!visuals.length && <p className="py-6 text-sm text-muted-foreground">No produced visuals yet.</p>}<div className="grid items-start gap-6 sm:grid-cols-2 lg:grid-cols-3">{visuals.map((visual) => <article key={visual.id} className="min-w-0"><VisualFrame v={visual} /><Link className="mt-2 block font-serif text-xl" to="/s/$storyId/read" params={{ storyId: visual.storyId }} search={{ beat: visual.branchId }}>{visual.storyTitle} →</Link></article>)}</div></TabsContent>
+        </Tabs>
+      </TabsContent>
+      {isOwn && <TabsContent value="following" className="mt-7"><h2 className="font-serif text-2xl">Your reading shelf</h2><div className="mt-5">{privateQuery.isLoading ? <p className="text-sm text-muted-foreground">Loading your stories…</p> : privateQuery.isError ? <ProfileRetry onRetry={() => privateQuery.refetch()} /> : <ProfileShelf stories={privateData?.shelf ?? []} reading />}</div></TabsContent>}
+      <TabsContent value="network" className="mt-7"><Tabs value={networkTab} onValueChange={setNetworkTab}><TabsList><TabsTrigger value="followers">Followers · {hub.followers.length}</TabsTrigger><TabsTrigger value="following">Following · {hub.following.length}</TabsTrigger></TabsList><TabsContent value="followers"><ProfileNetwork people={hub.followers} empty="No followers yet." /></TabsContent><TabsContent value="following"><ProfileNetwork people={hub.following} empty="Not following anyone yet." /></TabsContent></Tabs></TabsContent>
+      {isOwn && <TabsContent value="wallet" className="mt-7">{privateQuery.isLoading ? <p className="text-sm text-muted-foreground">Loading wallet activity…</p> : privateQuery.isError ? <ProfileRetry onRetry={() => privateQuery.refetch()} /> : <ProfileWallet earnings={privateData?.producerEarned ?? 0} unlocks={privateData?.unlockCount ?? 0} activity={privateData?.activity ?? []} onTopUp={openWallet} />}</TabsContent>}
+    </Tabs>
 
-      <DesktopShell
-        railTopClassName="top-14"
-        left={railLeft}
-        right={railRight}
-        center={
-          <main className="max-w-[640px] mx-auto px-6 pt-3 lg:pt-8 pb-24">
-            {/* Identity card — mobile only; desktop uses the left rail */}
-            <section className="lg:hidden">
-              <div className="relative rounded-3xl bg-gradient-to-b from-foreground/[0.03] to-transparent ring-1 ring-foreground/5 px-6 pt-8 pb-6 overflow-hidden">
-                {/* decorative top glow */}
-                <div className="pointer-events-none absolute inset-x-0 -top-24 h-48 bg-[radial-gradient(closest-side,_color-mix(in_oklab,_var(--color-accent)_18%,_transparent),_transparent)]" aria-hidden />
+    <Sheet open={editOpen} onOpenChange={setEditOpen}><SheetContent side="bottom" className="mx-auto max-w-lg rounded-t-lg bg-background"><SheetHeader><SheetTitle className="font-serif text-2xl font-normal">Edit profile</SheetTitle></SheetHeader><label className="mt-5 block text-xs text-muted-foreground" htmlFor="profile-bio">Bio</label><div className="relative mt-2"><textarea id="profile-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={280} rows={4} className="w-full resize-none rounded-md border border-input bg-background p-3 pr-12 text-sm focus:outline-none focus:ring-1 focus:ring-ring" /><DictateButton className="absolute bottom-3 right-3" value={bio} onChange={setBio} maxLength={280} /></div><p className="mt-1 text-right text-[11px] text-muted-foreground">{bio.length}/280</p><div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => setEditOpen(false)}>Cancel</Button><Button disabled={edit.isPending} onClick={() => edit.mutate()}>{edit.isPending ? "Saving…" : "Save profile"}</Button></div></SheetContent></Sheet>
+    {activeCoverStory && <CoverPickerDialog open={!!coverEditFor} onOpenChange={(open) => { if (!open) setCoverEditFor(null); }} current={activeCoverStory.cover} title={activeCoverStory.title} tagline={activeCoverStory.tagline} onPick={(url) => { coverMutation.mutate({ storyId: activeCoverStory.id, coverUrl: url }); setCoverEditFor(null); }} />}
+    <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Sign out?</AlertDialogTitle><AlertDialogDescription>Your stories, stars, and follows stay with your account.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => signOut()}>Sign out</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
+  </main>;
+}
 
-                <BackButton
-                  fallback={{ to: "/" }}
-                  label="back to discovery"
-                  className="absolute top-3 left-3 z-10 p-1.5 ring-1 ring-foreground/10 bg-background/60 backdrop-blur-sm text-foreground/55"
-                />
-
-                {rank && rank.rank > 0 && (
-                  <span
-                    className="absolute top-3 right-3 text-[10px] text-foreground/50 lowercase tabular-nums px-2 py-0.5 rounded-full ring-1 ring-foreground/10 bg-background/60 backdrop-blur-sm"
-                    title={`${rank.words.toLocaleString()} canonized words`}
-                  >
-                    #{rank.rank} / {rank.total.toLocaleString()}
-                  </span>
-                )}
-
-                <div className="relative flex flex-col items-center text-center">
-                  <Sigil
-                    handle={author.handle}
-                    accepted={author.accepted}
-                    biggestWonStake={author.biggestWonStake}
-                    hueClass={author.hue}
-                  />
-                  <h1 className="font-serif text-3xl lowercase mt-5 leading-none">
-                    {author.handle}
-                  </h1>
-                  {displayBio && (
-                    <p className="mt-2.5 text-[13px] text-foreground/60 lowercase leading-snug max-w-[34ch]">
-                      {displayBio}
-                    </p>
-                  )}
-
-                  {/* stats row */}
-                  <dl className="mt-5 flex items-stretch divide-x divide-foreground/10 rounded-full ring-1 ring-foreground/10 bg-background/40 backdrop-blur-sm">
-                    <div className="px-4 py-2 text-center">
-                      <dt className="text-[9px] tracking-widest uppercase text-foreground/40">words</dt>
-                      <dd className="font-serif text-sm tabular-nums text-foreground/85 mt-0.5">
-                        {author.canonizedWords.toLocaleString()}
-                      </dd>
-                    </div>
-                    <div className="px-4 py-2 text-center">
-                      <dt className="text-[9px] tracking-widest uppercase text-foreground/40">drops</dt>
-                      <dd className="font-serif text-sm tabular-nums text-foreground/85 mt-0.5">
-                        {author.accepted}
-                      </dd>
-                    </div>
-                    {author.winRate > 0 && (
-                      <div className="px-4 py-2 text-center">
-                        <dt className="text-[9px] tracking-widest uppercase text-foreground/40">win</dt>
-                        <dd className="font-serif text-sm tabular-nums text-foreground/85 mt-0.5">
-                          {author.winRate}%
-                        </dd>
-                      </div>
-                    )}
-                  </dl>
-
-                  {/* actions */}
-                  <div className="flex flex-wrap items-center justify-center gap-2 mt-5">
-                    {isOwn ? (
-                      <>
-                        <button
-                          onClick={() => {
-                            setBio(author.bio ?? "");
-                            setEditOpen(true);
-                          }}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 bg-background/60 transition-colors"
-                        >
-                          <Pencil className="size-3" />
-                          edit bio
-                        </button>
-                        <button
-                          onClick={openIntro}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 bg-background/60 transition-colors"
-                        >
-                          <HelpCircle className="size-3" />
-                          how it works
-                        </button>
-                        <button
-                          onClick={() => setSignOutOpen(true)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 bg-background/60 transition-colors"
-                        >
-                          <LogOut className="size-3" />
-                          sign out
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        onClick={() => toggleFollow(author.handle)}
-                        className={cn(
-                          "px-4 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
-                          following
-                            ? "ring-accent/40 bg-accent/10 text-foreground"
-                            : "ring-foreground/15 hover:ring-foreground/30 bg-background/60",
-                        )}
-                      >
-                        {following ? "backing" : "back"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* Desktop identity band — name + bio + actions, sigil lives in left rail */}
-            <section className="hidden lg:block">
-              <h1 className="font-serif text-4xl lowercase">{author.handle}</h1>
-              {displayBio && (
-                <p className="mt-3 text-[14px] text-foreground/65 lowercase leading-relaxed max-w-prose">
-                  {displayBio}
-                </p>
-              )}
-              <div className="flex items-center gap-2 mt-6">
-                {isOwn ? (
-                  <>
-                    <button
-                      onClick={() => {
-                        setBio(author.bio ?? "");
-                        setEditOpen(true);
-                      }}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
-                    >
-                      <Pencil className="size-3" />
-                      edit bio
-                    </button>
-                    <button
-                      onClick={openIntro}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 transition-colors"
-                    >
-                      <HelpCircle className="size-3" />
-                      how it works
-                    </button>
-                    <button
-                      onClick={() => setSignOutOpen(true)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 ring-foreground/15 hover:ring-foreground/30 text-foreground/60 transition-colors"
-                    >
-                      <LogOut className="size-3" />
-                      sign out
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    onClick={() => toggleFollow(author.handle)}
-                    className={cn(
-                      "px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
-                      following
-                        ? "ring-accent/40 bg-accent/10 text-foreground"
-                        : "ring-foreground/15 hover:ring-foreground/30",
-                    )}
-                  >
-                    {following ? "backing" : "back"}
-                  </button>
-                )}
-              </div>
-            </section>
-
-
-            {/* Estate — mobile only (rail on desktop) */}
-            <section className="mt-12 pt-8 border-t border-foreground/5 lg:hidden">
-              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">estate</p>
-              {isOwn ? (
-                <EstateOwn
-                  balance={wallet.balance}
-                  pending={wallet.pending}
-                  lifetimeEarned={wallet.lifetimeEarned}
-                  lifetimeLost={wallet.lifetimeLost}
-                  onAddCredits={openWallet}
-                />
-              ) : (
-                <EstatePublic lifetimeWon={author.lifetimeWon} />
-              )}
-            </section>
-
-            {/* Conviction — mobile only (rail on desktop) */}
-            <section className="mt-10 pt-8 border-t border-foreground/5 lg:hidden">
-              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">conviction</p>
-              {isOwn ? (
-                <ConvictionOwn rows={liveConvictions} />
-              ) : (
-                <ConvictionPublic
-                  stakeCount={author.activeStakeCount}
-                  storyCount={author.activeStakeStoryCount}
-                />
-              )}
-            </section>
-
-            {/* Voice — moved lower, just before stories you steward */}
-            <section className="mt-10 pt-8 border-t border-foreground/5">
-              <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase mb-4">voice</p>
-              <Voice beats={author.recent} />
-            </section>
-
-
-            {/* Own-only: stories you steward */}
-            {isOwn && author.stories.length > 0 && (
-              <section className="mt-10 pt-8 border-t border-foreground/5">
-                <div className="flex items-center justify-between mb-4">
-                  <p className="text-[9px] tracking-[0.18em] text-foreground/30 uppercase">
-                    stories you steward
-                  </p>
-                  <Link
-                    to="/create"
-                    className="text-[10px] text-accent hover:opacity-80 lowercase"
-                  >
-                    + new
-                  </Link>
-                </div>
-                <ul className="space-y-1.5">
-                  {author.stories.map((s) => (
-                    <li key={s.id} className="flex items-center gap-2 py-1.5 group">
-                      <Link
-                        to="/s/$storyId"
-                        params={{ storyId: s.id }}
-                        className="flex-1 min-w-0 flex items-center justify-between gap-3"
-                      >
-                        <span
-                          className={cn(
-                            "font-serif text-sm lowercase truncate group-hover:text-foreground",
-                            s.archived ? "text-foreground/40 italic" : "text-foreground/80",
-                          )}
-                        >
-                          {s.title}
-                        </span>
-                        <span className="text-[10px] text-foreground/35 lowercase shrink-0">
-                          {s.archived ? "archived" : `${s.status} · ${s.contributors}`}
-                        </span>
-                      </Link>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          className="p-1 text-foreground/30 hover:text-foreground/70 transition-colors"
-                          aria-label={`actions for ${s.title}`}
-                        >
-                          <MoreHorizontal className="size-3.5" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="min-w-[160px]">
-                          <DropdownMenuItem
-                            onSelect={() => setCoverEditFor(s.id)}
-                            className="text-xs lowercase"
-                          >
-                            change cover
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            disabled={archiveMutation.isPending}
-                            onSelect={() =>
-                              archiveMutation.mutate({ storyId: s.id, archived: !s.archived })
-                            }
-                            className="text-xs lowercase"
-                          >
-                            {s.archived ? "unarchive" : "archive"}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </main>
-        }
-      />
-
-
-      <Sheet open={editOpen} onOpenChange={setEditOpen}>
-        <SheetContent side="bottom" className="bg-background border-foreground/5 rounded-t-2xl sm:max-w-[480px] sm:mx-auto">
-          <SheetHeader>
-            <SheetTitle className="font-serif text-xl lowercase font-normal">
-              edit bio
-            </SheetTitle>
-          </SheetHeader>
-          <div className="relative mt-4">
-            <textarea
-              value={bio}
-              onChange={(e) => setBio(e.target.value.slice(0, 140))}
-              rows={3}
-              className="w-full bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 pr-10 text-sm font-serif resize-none focus:outline-none focus:ring-foreground/30"
-            />
-            <DictateButton
-              className="absolute bottom-2 right-2"
-              value={bio}
-              onChange={setBio}
-              maxLength={140}
-            />
-          </div>
-          <div className="flex justify-end gap-2 mt-3">
-            <button
-              onClick={() => setEditOpen(false)}
-              className="px-3 py-1.5 text-[12px] lowercase text-foreground/60"
-            >
-              cancel
-            </button>
-            <button
-              onClick={saveBio}
-              className="px-4 py-1.5 text-[12px] lowercase bg-foreground text-background rounded-full"
-            >
-              save
-            </button>
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      {(() => {
-        const activeStory = author.stories.find((s) => s.id === coverEditFor);
-        if (!activeStory) return null;
-        return (
-          <CoverPickerDialog
-            open={!!coverEditFor}
-            onOpenChange={(v) => !v && setCoverEditFor(null)}
-            current={activeStory.cover}
-            title={activeStory.title}
-            tagline={activeStory.tagline ?? ""}
-            onPick={(url) => {
-              coverMutation.mutate({ storyId: activeStory.id, coverUrl: url });
-              setCoverEditFor(null);
-            }}
-          />
-        );
-      })()}
-
-      <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="lowercase">sign out?</AlertDialogTitle>
-            <AlertDialogDescription className="lowercase">
-              you can sign back in any time. your stakes and follows stay.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="lowercase">cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="lowercase"
-              onClick={() => {
-                void signOut();
-              }}
-            >
-              sign out
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </SoftDissolve>
-  );
+function ProfileRetry({ onRetry }: { onRetry: () => void }) {
+  return <div className="py-6"><p className="text-sm text-muted-foreground">Couldn't load your details.</p><Button variant="outline" size="sm" className="mt-3" onClick={onRetry}>Try again</Button></div>;
 }

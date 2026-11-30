@@ -12,6 +12,7 @@ import {
 } from "@/lib/social.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { useRouter } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 export type User = { id: string; handle: string; hue: string } | null;
@@ -146,6 +147,7 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
   const [introOpen, setIntroOpen] = useState(false);
   const [claimHandleOpen, setClaimHandleOpen] = useState(false);
   const router = useRouter();
+  const queryClient = useQueryClient();
   const promptedClaim = useRef(false);
 
   const fetchProfile = useServerFn(getMyProfile);
@@ -326,6 +328,7 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
       setFollowing((prev) => (willFollow ? [...prev, handle] : prev.filter((h) => h !== handle)));
       flipFollow({ data: { handle } })
         .then((res) => {
+          queryClient.invalidateQueries({ queryKey: ["profile-hub"] });
           setFollowing((prev) => {
             const exists = prev.includes(res.handle);
             if (res.following && !exists) return [...prev, res.handle];
@@ -338,7 +341,7 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
           toast.error(e instanceof Error ? e.message : "couldn't update follow");
         });
     },
-    [user, following, flipFollow],
+    [user, following, flipFollow, queryClient],
   );
 
   const addNotification = useCallback(
