@@ -265,3 +265,28 @@ export const castCloseVoteFn = createServerFn({ method: "POST" })
     return { votes: tally.votes, contributors: tally.contributors, voted: true, settled: result.settled, ...("winnerBranchId" in result ? { winnerBranchId: result.winnerBranchId } : {}) };
   });
 
+
+export const editFreshBranchFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) =>
+    z.object({ branchId: z.string().min(1).max(120), text: z.string().trim().min(1).max(280) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { canEditBranch } = await import("./branch-grace");
+    const { data: row, error } = await supabaseAdmin
+      .from("branches")
+      .select("id, author_id, is_proposal, is_canon, created_at")
+      .eq("id", data.branchId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row || row.author_id !== context.userId || !row.is_proposal || row.is_canon) throw new Error("this branch can't be edited");
+    const [{ count: votes }, { count: bets }] = await Promise.all([
+      supabaseAdmin.from("story_votes").select("branch_id", { count: "exact", head: true }).eq("branch_id", row.id),
+      supabaseAdmin.from("stakes").select("branch_id", { count: "exact", head: true }).eq("branch_id", row.id),
+    ]);
+    const ok = canEditBranch({ createdAtMs: new Date(row.created_at).getTime(), nowMs: Date.now(), hasVotesOrBets: (votes ?? 0) + (bets ?? 0) > 0 });
+    if (!ok) throw new Error("editing closed — this branch is locked");
+    const { error: upErr } = await supabaseAdmin.from("branches").update({ text: data.text }).eq("id", row.id);
+    if (upErr) throw new Error(upErr.message);
+    return { ok: true };
+  });

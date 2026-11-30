@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
 import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
-import { BranchNotes } from "@/components/fs/BranchNotes";
+import { InlineBranchBox } from "@/components/fs/InlineBranchBox";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -518,7 +518,7 @@ function ReaderRoute() {
                               <Link2 className="size-3" />
                             </button>
                             {revealed === b.id && (
-                              <RevealedBeatPanel branch={b} storyId={story.id} />
+                              <RevealedBeatPanel branch={b} storyId={story.id} poolParentId={!isEnded && story.status !== "upcoming" ? canonical[canonical.length - 1]?.id : undefined} />
                             )}
                             {bIdx < para.length - 1 && " "}
                           </span>
@@ -681,7 +681,7 @@ function ReaderRoute() {
   );
 }
 
-function RevealedBeatPanel({ branch, storyId }: { branch: Branch; storyId: string }) {
+function RevealedBeatPanel({ branch, storyId, poolParentId }: { branch: Branch; storyId: string; poolParentId?: string }) {
   const [notesOpen, setNotesOpen] = useState(false);
   const shareBeat = useCallback(() => {
     if (typeof window === "undefined") return;
@@ -707,23 +707,23 @@ function RevealedBeatPanel({ branch, storyId }: { branch: Branch; storyId: strin
       </span>
       <span className="block mt-2 flex flex-wrap items-center gap-2">
         <BranchReactions initial={branch.reactions} />
-        <button
-          type="button"
-          data-beat-action="note"
-          onClick={() => setNotesOpen((v) => !v)}
-          className={cn(
-            "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 transition-colors",
-            notesOpen
-              ? "ring-foreground/20 bg-foreground/[0.04] text-foreground"
-              : "ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70",
-          )}
-        >
-          <MessageSquare className="size-3" />
-          <span>note</span>
-          {branch.notes && branch.notes.length > 0 && (
-            <span className="tabular-nums opacity-70">{branch.notes.length}</span>
-          )}
-        </button>
+        {poolParentId && (
+          <button
+            type="button"
+            data-beat-action="add-branch"
+            aria-expanded={notesOpen}
+            onClick={() => setNotesOpen((v) => !v)}
+            className={cn(
+              "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 transition-colors",
+              notesOpen
+                ? "ring-foreground/20 bg-foreground/[0.04] text-foreground"
+                : "ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70",
+            )}
+          >
+            <MessageSquare className="size-3" />
+            <span>add branch</span>
+          </button>
+        )}
         <button
           type="button"
           data-beat-action="share"
@@ -736,9 +736,9 @@ function RevealedBeatPanel({ branch, storyId }: { branch: Branch; storyId: strin
           <span>share</span>
         </button>
       </span>
-      {notesOpen && (
-        <span className="block" data-beat-action="notes">
-          <BranchNotes initial={branch.notes} branchId={branch.id} />
+      {notesOpen && poolParentId && (
+        <span className="block" data-beat-action="add-branch-box">
+          <InlineBranchBox storyId={storyId} parentId={poolParentId} onDone={() => setNotesOpen(false)} />
         </span>
       )}
     </span>
