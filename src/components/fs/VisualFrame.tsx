@@ -5,7 +5,8 @@ import { Clapperboard, Crown, ImageIcon, Loader2, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
-import { listMyVisualsFn, listVisualsFn, unlockVisualFn } from "@/lib/visuals.functions";
+import { useEffect } from "react";
+import { listMyVisualsFn, listVisualsFn, refreshVideoFn, unlockVisualFn } from "@/lib/visuals.functions";
 import type { VisualDTO } from "@/lib/visuals.server";
 
 export type Visual = VisualDTO;
@@ -15,10 +16,28 @@ export function useVisuals(target: { branchId: string } | { storyId: string }) {
   const { user } = useFsUi();
   const pub = useServerFn(listVisualsFn);
   const mine = useServerFn(listMyVisualsFn);
-  return useQuery({
+  const refresh = useServerFn(refreshVideoFn);
+  const qc = useQueryClient();
+  const q = useQuery({
     queryKey: ["drop-visuals", "branchId" in target ? target.branchId : `story:${target.storyId}`, user?.id ?? "anon"],
     queryFn: () => (user ? mine({ data: target }) : pub({ data: target })),
+    refetchInterval: (query) => ((query.state.data ?? []).some((v) => v.status === "rendering") ? 10_000 : false),
   });
+  // Producers drive their own rendering jobs to completion from whichever view is open.
+  const renderingIds = (q.data ?? []).filter((v) => v.status === "rendering").map((v) => v.id).join(",");
+  useEffect(() => {
+    if (!renderingIds || !user) return;
+    const t = setInterval(async () => {
+      for (const id of renderingIds.split(",")) {
+        const res = await refresh({ data: { visualId: id } }).catch(() => null);
+        if (res?.status === "ready") toast.success("your video is ready");
+        if (res?.status === "failed") toast.error("the video failed — your coins were returned");
+        if (res && res.status !== "rendering") { qc.invalidateQueries({ queryKey: ["drop-visuals"] }); qc.invalidateQueries({ queryKey: ["wallet"] }); }
+      }
+    }, 10_000);
+    return () => clearInterval(t);
+  }, [renderingIds, user?.id]);
+  return q;
 }
 
 export function useUnlockVisual() {

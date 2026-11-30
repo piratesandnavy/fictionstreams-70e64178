@@ -1,5 +1,5 @@
 import { FilmCrew, ProductionStage } from "./FilmCrew";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Clapperboard, Heart, ImageIcon, Loader2, Sparkles } from "lucide-react";
@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { VisualFrame, useVisuals } from "./VisualFrame";
-import { createVisualFn, refreshVideoFn, visualCooldownFn, voteVisualFn } from "@/lib/visuals.functions";
+import { createVisualFn, visualCooldownFn, voteVisualFn } from "@/lib/visuals.functions";
 import { SCENE_MAX, STYLES, VISUAL_COST, type VisualKind } from "@/lib/visual-ladder";
 
 function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
@@ -39,7 +39,6 @@ export function DropVisuals({ branchId }: { branchId: string }) {
   const qc = useQueryClient();
   const { balance } = useWallet();
   const create = useServerFn(createVisualFn);
-  const refresh = useServerFn(refreshVideoFn);
   const vote = useServerFn(voteVisualFn);
   const getCooldown = useServerFn(visualCooldownFn);
   const { data: cuts = [] } = useVisuals({ branchId });
@@ -52,18 +51,6 @@ export function DropVisuals({ branchId }: { branchId: string }) {
   const { data: cd } = useQuery({ queryKey: ["visual-cooldown", user?.id], queryFn: () => getCooldown(), enabled: open && !!user });
 
   const rendering = cuts.filter((c) => c.status === "rendering");
-  useEffect(() => {
-    if (!rendering.length) return;
-    const t = setInterval(async () => {
-      for (const r of rendering) {
-        const res = await refresh({ data: { visualId: r.id } }).catch(() => null);
-        if (res?.status === "ready") toast.success("your video is ready");
-        if (res?.status === "failed") toast.error("the video failed — your coins were returned");
-        if (res && res.status !== "rendering") { qc.invalidateQueries({ queryKey: ["drop-visuals", branchId] }); qc.invalidateQueries({ queryKey: ["wallet"] }); }
-      }
-    }, 10000);
-    return () => clearInterval(t);
-  }, [rendering.map((r) => r.id).join(","), branchId]);
 
   const make = useMutation({
     mutationFn: () => create({ data: { branchId, kind, style, scene } }),
@@ -74,7 +61,7 @@ export function DropVisuals({ branchId }: { branchId: string }) {
       }
       toast.success(kind === "panel" ? "your panel is live" : "rendering your video — we'll show it here when it's done");
       setOpen(false); setIdx(0); setScene("");
-      qc.invalidateQueries({ queryKey: ["drop-visuals", branchId] });
+      qc.invalidateQueries({ queryKey: ["drop-visuals"] });
       qc.invalidateQueries({ queryKey: ["wallet"] });
       qc.invalidateQueries({ queryKey: ["visual-cooldown"] });
     },
@@ -83,7 +70,7 @@ export function DropVisuals({ branchId }: { branchId: string }) {
 
   const toggleVote = useMutation({
     mutationFn: (c: { id: string; votedByMe: boolean }) => vote({ data: { visualId: c.id, vote: !c.votedByMe } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["drop-visuals", branchId] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["drop-visuals"] }),
   });
 
   const ready = cuts.filter((c) => c.status === "ready");
