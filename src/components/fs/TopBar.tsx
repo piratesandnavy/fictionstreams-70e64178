@@ -6,6 +6,7 @@ import { useWallet } from "@/lib/use-wallet";
 import { useReaderState } from "@/lib/use-reader-state";
 import { FastForward, BookOpen, Search, Trophy } from "lucide-react";
 import { BackButton } from "./BackButton";
+import { FavoriteStoryButton } from "./FavoriteStoryButton";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
@@ -62,6 +63,7 @@ export function TopBar({
             </Link>
           )}
 
+          <FavoriteStoryButton storyId={storyId} />
           <Link
             to="/search"
             className="p-1.5 rounded-full hover:bg-foreground/5 text-foreground/60 hover:text-foreground transition-colors"

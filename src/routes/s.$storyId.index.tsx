@@ -553,7 +553,7 @@ function StoryRoute() {
                             totalStakeAll={totalStakeAll}
                           />
                         </div>
-                        <div className="hidden lg:block space-y-4">
+                        <div className="hidden lg:grid gap-4 grid-cols-[repeat(auto-fit,minmax(260px,1fr))] items-start">
                           {filteredProposals.map((p) => {
                             const t = talliesByBranch.get(p.id);
                             const totalStake = t?.totalStake ?? 0;

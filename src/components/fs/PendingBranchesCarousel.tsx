@@ -57,7 +57,11 @@ export function PendingBranchesCarousel({
   return (
     <div role="region" aria-roledescription="carousel" aria-label="pending branches">
       {proposals.length > 1 && !stacked && (
-        <div className="flex items-center justify-center gap-1.5 pb-3">
+        <div className="flex items-center justify-between gap-3 pb-3">
+          <span className="text-[11px] text-muted-foreground tabular-nums">
+            Branch {active + 1} of {proposals.length} · swipe to compare →
+          </span>
+          <div className="flex items-center gap-1.5">
           {proposals.map((p, i) => (
             <button
               key={p.id}
@@ -69,6 +73,7 @@ export function PendingBranchesCarousel({
               }`}
             />
           ))}
+          </div>
         </div>
       )}
 
@@ -77,7 +82,9 @@ export function PendingBranchesCarousel({
         className={cn(
           stacked
             ? "flex flex-col gap-4"
-            : "flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-4 no-scrollbar",
+            : cn(
+                "flex overflow-x-auto snap-x snap-mandatory scroll-smooth gap-3 no-scrollbar",
+              ),
         )}
       >
         {proposals.map((p, i) => {
@@ -97,7 +104,11 @@ export function PendingBranchesCarousel({
               aria-roledescription="slide"
               aria-label={`branch ${i + 1} of ${proposals.length}`}
               className={cn(
-                stacked ? "w-full" : "snap-center shrink-0 basis-full w-full",
+                stacked
+                  ? "w-full"
+                  : proposals.length > 1
+                    ? "snap-center shrink-0 basis-[88%] min-w-0"
+                    : "w-full",
               )}
             >
               <PendingProposal
