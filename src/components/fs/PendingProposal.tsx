@@ -156,11 +156,19 @@ export function PendingProposal({
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {!closed && <Button size="sm" variant={voted ? "secondary" : "default"}
-            disabled={voted || voteState.pending || switchLocked}
+          {!closed && switchLocked && (
+            <span
+              role="status"
+              className="inline-flex items-center h-8 px-3 rounded-full text-[11px] lowercase text-foreground/55 bg-foreground/5 ring-1 ring-foreground/10"
+            >
+              voting locked · clock ended
+            </span>
+          )}
+          {!closed && !switchLocked && <Button size="sm" variant={voted ? "secondary" : "default"}
+            disabled={voted || voteState.pending}
             onClick={() => voteState.vote(proposal.id)}
             aria-label={voted ? "Voted for this branch" : "Vote for this branch"}
-            title={switchLocked ? "Vote switching ended when the clock expired" : "One free vote per round"}
+            title="One free vote per round"
             className="h-8 px-3 text-[11px]">
             {voted ? "✓ voted" : voteState.branchId ? "switch vote" : "vote"}
           </Button>}
