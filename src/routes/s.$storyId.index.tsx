@@ -330,12 +330,6 @@ function StoryRoute() {
         }
       />
 
-      {isAuthor && (
-        <div className="max-w-[480px] mx-auto px-6 pt-3 flex justify-end">
-          <CollaboratorsButton storyId={storyId} storyTitle={story.title} />
-        </div>
-      )}
-
       {story.archived && isAuthor && (
         <div className="max-w-[480px] mx-auto px-6 pt-3">
           <div className="flex items-center justify-between gap-3 rounded-xl bg-foreground/[0.04] ring-1 ring-foreground/10 px-3 py-2">
@@ -372,7 +366,14 @@ function StoryRoute() {
           !isUpcoming ? (
             <div>
               <RailSection label="contributors">
-                <ContributorsRail participants={story.participants} />
+                <ContributorsRail
+                  participants={story.participants}
+                  action={
+                    isAuthor ? (
+                      <CollaboratorsButton storyId={storyId} storyTitle={story.title} />
+                    ) : undefined
+                  }
+                />
               </RailSection>
               {proposals.length > 0 && (
                 <RailSection label="pending branches">
@@ -440,7 +441,14 @@ function StoryRoute() {
             ) : (
               <>
                 <div className="lg:hidden">
-                  <ContributorsRail participants={story.participants} />
+                  <ContributorsRail
+                    participants={story.participants}
+                    action={
+                      isAuthor ? (
+                        <CollaboratorsButton storyId={storyId} storyTitle={story.title} />
+                      ) : undefined
+                    }
+                  />
                 </div>
 
                 <div className="space-y-14">

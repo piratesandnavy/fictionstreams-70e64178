@@ -1,10 +1,17 @@
+import type { ReactNode } from "react";
 import type { StoryParticipant } from "@/lib/story-participants";
 import { Button } from "@/components/ui/button";
 import { useFsUi } from "./FsUiContext";
 
-export function ContributorsRail({ participants = [] }: { participants?: StoryParticipant[] }) {
+export function ContributorsRail({
+  participants = [],
+  action,
+}: {
+  participants?: StoryParticipant[];
+  action?: ReactNode;
+}) {
   const { openAuthor } = useFsUi();
-  if (participants.length === 0) return null;
+  if (participants.length === 0 && !action) return null;
   return (
     <section aria-label="story participants" className="flex items-center gap-4 overflow-x-auto no-scrollbar pb-2 -mx-1 px-1">
       {participants.map((c) => (
@@ -21,6 +28,7 @@ export function ContributorsRail({ participants = [] }: { participants?: StoryPa
           <span className="text-[11px] text-foreground/50 lowercase">{c.handle}</span>
         </Button>
       ))}
+      {action && <div className="ml-auto shrink-0 pl-1">{action}</div>}
     </section>
   );
 }
