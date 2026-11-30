@@ -60,7 +60,6 @@ export function PublishCelebrationOverlay({
   const storyUrl =
     typeof window !== "undefined" ? `${window.location.origin}/s/${newStoryId}` : `/s/${newStoryId}`;
 
-  const close = () => onDismiss();
   const goToStory = () => {
     onDismiss();
     navigate({ to: "/s/$storyId", params: { storyId: newStoryId } });
@@ -113,14 +112,14 @@ export function PublishCelebrationOverlay({
   return (
     <div className="fixed inset-0 z-[70] h-dvh animate-in fade-in duration-300 flex flex-col overflow-hidden bg-background text-foreground">
       <button
-        onClick={close}
+        onClick={goToStory}
         className="absolute top-[max(env(safe-area-inset-top),12px)] right-3 size-8 rounded-full hover:bg-foreground/5 flex items-center justify-center text-foreground/40 hover:text-foreground/80 transition-colors z-10"
         aria-label="close"
       >
         <X className="size-4" />
       </button>
 
-      <div className="flex-1 min-h-0 flex items-center justify-center px-5 pt-3 pb-[max(env(safe-area-inset-bottom),76px)] sm:px-6 sm:py-10 overflow-hidden">
+      <div className="flex-1 min-h-0 flex items-center justify-center px-5 py-6 pb-[max(env(safe-area-inset-bottom),24px)] sm:px-6 sm:py-10 overflow-y-auto">
         <div className="w-full max-w-md text-center space-y-4 sm:space-y-6 animate-in fade-in duration-500">
           {/* animated star cluster */}
           <div className="relative h-12 sm:h-20 flex items-center justify-center gap-2 sm:gap-3">

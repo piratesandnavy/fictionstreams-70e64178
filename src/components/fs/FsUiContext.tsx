@@ -247,6 +247,11 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return;
       if (session?.user) {
+        // Strip auth tokens left in the address bar by magic-link / OAuth returns.
+        const h = window.location.hash;
+        if (h && /(access_token|refresh_token|token_type|error_description)=/.test(h)) {
+          window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
+        }
         const uid = session.user.id;
         if (lastLoadedUserId !== uid) {
           lastLoadedUserId = uid;

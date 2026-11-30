@@ -540,6 +540,33 @@ export type Database = {
           },
         ]
       }
+      platform_treasury_ledger: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          payer_id: string | null
+          source: string
+          source_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          payer_id?: string | null
+          source: string
+          source_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          payer_id?: string | null
+          source?: string
+          source_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           bio: string | null
