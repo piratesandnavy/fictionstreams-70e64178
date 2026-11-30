@@ -11,10 +11,14 @@ export function InlineBranchBox({ storyId, parentId, onDone }: { storyId: string
   const qc = useQueryClient();
   const propose = useServerFn(proposeBranchFn);
   const edit = useServerFn(editFreshBranchFn);
-  const [text, setText] = useState("");
+  const draftKey = `fs:quick-branch:${parentId}`;
+  const [text, setText] = useState(() => (typeof window === "undefined" ? "" : window.localStorage.getItem(draftKey) ?? ""));
   const [posted, setPosted] = useState<{ id: string; at: number } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    try { if (posted) return; text ? window.localStorage.setItem(draftKey, text) : window.localStorage.removeItem(draftKey); } catch { /* storage blocked */ }
+  }, [draftKey, text, posted]);
 
   useEffect(() => {
     if (!posted) return;
@@ -27,6 +31,7 @@ export function InlineBranchBox({ storyId, parentId, onDone }: { storyId: string
     mutationFn: () => propose({ data: { storyId, text: text.trim(), parentBranchId: parentId } }),
     onSuccess: (res) => {
       setPosted({ id: res.id, at: Date.now() });
+      try { window.localStorage.removeItem(draftKey); } catch { /* storage blocked */ }
       setNow(Date.now());
       void refresh();
       toast.success("your branch is live in the pool");
@@ -39,14 +44,6 @@ export function InlineBranchBox({ storyId, parentId, onDone }: { storyId: string
     onSuccess: () => { setEditing(false); void refresh(); toast.success("branch updated"); },
     onError: (e: Error) => { setEditing(false); setPosted((p) => p && { ...p, at: 0 }); toast.error(e.message); },
   });
-
-  if (!user) {
-    return (
-      <button type="button" onClick={openSignIn} className="mt-3 block w-full rounded-xl bg-foreground/[0.04] py-3 text-[12px] lowercase text-foreground/60 ring-1 ring-foreground/10">
-        sign in to add a branch
-      </button>
-    );
-  }
 
   const left = posted ? branchEditMsLeft(posted.at, now) : 0;
   const locked = !!posted && left <= 0;
@@ -77,6 +74,10 @@ export function InlineBranchBox({ storyId, parentId, onDone }: { storyId: string
     );
   }
 
+  const submit = () => {
+    if (!user) { openSignIn(); return; }
+    (editing ? editMut : postMut).mutate();
+  };
   const busy = postMut.isPending || editMut.isPending;
   const invalid = !trimmed || text.length > QUICK_BRANCH_MAX;
   return (
@@ -87,7 +88,7 @@ export function InlineBranchBox({ storyId, parentId, onDone }: { storyId: string
         value={text}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !invalid && !busy) (editing ? editMut : postMut).mutate();
+          if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !invalid && !busy) submit();
         }}
         rows={3}
         placeholder={`write the next drop… (up to ${QUICK_BRANCH_MAX} characters)`}
@@ -100,10 +101,10 @@ export function InlineBranchBox({ storyId, parentId, onDone }: { storyId: string
           <button
             type="button"
             disabled={invalid || busy}
-            onClick={() => (editing ? editMut : postMut).mutate()}
+            onClick={() => submit()}
             className="rounded-full bg-foreground px-4 py-1.5 text-[11px] lowercase text-background disabled:opacity-40"
           >
-            {busy ? "posting…" : editing ? "save edit" : "post branch"}
+            {busy ? "posting…" : editing ? "save edit" : user ? "post branch" : "sign in & post"}
           </button>
         </span>
       </span>
