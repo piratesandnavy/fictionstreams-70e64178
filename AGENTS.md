@@ -1,4 +1,5 @@
 # Architecture rules
+- Resolve visual character selections against saved cast server-side; clients send names, not anchors. Share cadence presets in story-cadence.ts so creation choices remain testable.
 - Story entry redirects to `/s/$storyId/read` unless `view=jacket` is explicit; preserve beat/hash and replace history so shared links land in reading without redirect loops.
 - Count readers through the authenticated record_story_read RPC and a unique story/account row; observe visible canon drops in the reader and maintain the public count atomically by trigger so revisits cannot inflate it.
 

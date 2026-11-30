@@ -1,8 +1,16 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { COOLDOWN_WINDOW_MS, VISUAL_COST, buildVisualPrompt, cleanScene, cooldownState, orderCuts } from "./visual-ladder.ts";
+import { COOLDOWN_WINDOW_MS, VISUAL_COST, buildVisualPrompt, cleanScene, cooldownState, orderCuts, selectVisualCast } from "./visual-ladder.ts";
 
 const H = 60 * 60 * 1000;
+it("selected characters reuse saved appearances and ignore unknown names", () => {
+  assert.deepEqual(selectVisualCast([{ name: "Lena", anchor: "black bob, amber eyes" }, { name: "Max", anchor: "silver hair" }], ["Lena", "Intruder"]), [{ name: "Lena", anchor: "black bob, amber eyes" }]);
+});
+it("empty selection excludes cast and omitted selection preserves existing prompts", () => {
+  const cast = [{ name: "Lena", anchor: "black bob" }];
+  assert.deepEqual(selectVisualCast(cast, []), []);
+  assert.deepEqual(selectVisualCast(cast), cast);
+});
 it("prices: panel 50, video 250", () => assert.deepEqual(VISUAL_COST, { panel: 50, video: 250 }));
 it("three unlocks in 4h then cooldown until oldest expires", () => {
   const now = 10 * H;

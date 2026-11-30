@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
 import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { VisualFrame, useVisuals } from "./VisualFrame";
-import { createVisualFn, visualCooldownFn, voteVisualFn } from "@/lib/visuals.functions";
+import { createVisualFn, visualCooldownFn, visualCastFn, voteVisualFn } from "@/lib/visuals.functions";
+import { Button } from "@/components/ui/button";
+import { selectVisualCast } from "@/lib/visual-ladder";
 import { SCENE_MAX, STYLES, VISUAL_COST, type VisualKind } from "@/lib/visual-ladder";
 
 function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
@@ -41,26 +43,31 @@ export function DropVisuals({ branchId }: { branchId: string }) {
   const create = useServerFn(createVisualFn);
   const vote = useServerFn(voteVisualFn);
   const getCooldown = useServerFn(visualCooldownFn);
+  const getCast = useServerFn(visualCastFn);
   const { data: cuts = [] } = useVisuals({ branchId });
   const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(0);
   const [kind, setKind] = useState<VisualKind>("panel");
   const [style, setStyle] = useState<(typeof STYLES)[number]>(STYLES[0]);
   const [scene, setScene] = useState("");
+  const [selectedCharacters, setSelectedCharacters] = useState<string[] | null>(null);
+  const castQuery = useQuery({ queryKey: ["visual-cast", branchId, user?.id], queryFn: () => getCast({ data: { branchId } }), enabled: open && !!user });
+  const cast = castQuery.data ?? [];
+  const selectedCast = selectVisualCast(cast, selectedCharacters ?? undefined);
 
   const { data: cd } = useQuery({ queryKey: ["visual-cooldown", user?.id], queryFn: () => getCooldown(), enabled: open && !!user });
 
   const rendering = cuts.filter((c) => c.status === "rendering");
 
   const make = useMutation({
-    mutationFn: () => create({ data: { branchId, kind, style, scene } }),
+    mutationFn: () => create({ data: { branchId, kind, style, scene, ...(selectedCharacters === null ? {} : { characters: selectedCharacters }) } }),
     onSuccess: (r) => {
       if (!r.ok) {
         toast.error(r.reason === "cooldown" ? `cooldown — next unlock in ${fmtWait((r.readyAt ?? 0) - Date.now())}` : "not enough coins");
         return;
       }
       toast.success(kind === "panel" ? "your panel is live" : "rendering your video — we'll show it here when it's done");
-      setOpen(false); setIdx(0); setScene("");
+      setOpen(false); setIdx(0); setScene(""); setSelectedCharacters(null);
       qc.invalidateQueries({ queryKey: ["drop-visuals"] });
       qc.invalidateQueries({ queryKey: ["wallet"] });
       qc.invalidateQueries({ queryKey: ["visual-cooldown"] });
@@ -121,6 +128,27 @@ export function DropVisuals({ branchId }: { branchId: string }) {
           </div>
           {make.isPending ? <FilmCrew /> : (<>
           <Pills label="style" options={STYLES} value={style} onChange={setStyle} />
+          {castQuery.isLoading && <p role="status" className="text-xs text-muted-foreground">Loading cast…</p>}
+          {castQuery.isError && <Button variant="ghost" size="sm" onClick={() => void castQuery.refetch()}>Retry loading cast</Button>}
+          {cast.length > 0 && <div className="space-y-2">
+            <p className="text-[10px] uppercase tracking-widest text-foreground/40">scene cast</p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Scene cast">
+              {cast.map((member) => {
+                const selected = selectedCast.some((c) => c.name === member.name);
+                return <Button key={member.name} variant="ghost" size="sm" aria-pressed={selected}
+                  onClick={() => setSelectedCharacters(selected ? selectedCast.filter((c) => c.name !== member.name).map((c) => c.name) : [...selectedCast.map((c) => c.name), member.name])}
+                  className={cn("ring-1", selected ? "ring-accent bg-accent/10" : "ring-foreground/10 text-muted-foreground")}>
+                  {member.name}
+                </Button>;
+              })}
+            </div>
+            <dl className="space-y-1.5">
+              {selectedCast.map((member) => <div key={member.name} className="text-xs leading-relaxed">
+                <dt className="inline font-medium">{member.name} </dt>
+                <dd className="inline text-muted-foreground">{member.anchor || "Appearance not yet defined"}</dd>
+              </div>)}
+            </dl>
+          </div>}
           <div className="space-y-1.5">
             <label htmlFor="scene-detail" className="text-[10px] uppercase tracking-widest text-foreground/40">describe the scene · optional</label>
             <textarea id="scene-detail" value={scene} rows={3} maxLength={SCENE_MAX}

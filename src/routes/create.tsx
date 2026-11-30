@@ -25,6 +25,8 @@ import { normalizeCast, titleCaseWords, CAST_MAX, type CastMember } from "@/lib/
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { spendCoverRedesignFn } from "@/lib/wallet.functions";
 import { useWallet } from "@/lib/use-wallet";
+import { Button } from "@/components/ui/button";
+import { STORY_CADENCES as CADENCE, DEFAULT_CADENCE } from "@/lib/story-cadence";
 import {
   COVER_REDESIGN_COST,
   coverGenerationKind,
@@ -66,16 +68,6 @@ const ALL_TAGS: { id: StoryTag; label: string }[] = [
   { id: "poetry", label: "poetry" },
 ];
 
-const CADENCE: { id: string; label: string; hours: number; desc: string }[] = [
-  { id: "flash", label: "flash · 15m", hours: 0.25, desc: "a live sprint. readers vote in real time." },
-  { id: "sprint", label: "sprint · 30m", hours: 0.5, desc: "fast rounds for a watch party or stream." },
-  { id: "rapid", label: "rapid · 1h", hours: 1, desc: "for a live event. burns hot, ends fast." },
-  { id: "daily", label: "daily · 24h", hours: 24, desc: "a drop a day. casual readers stay caught up." },
-  { id: "weekly", label: "weekly · 7d", hours: 168, desc: "long arcs. seasonal cadence." },
-];
-
-const DEFAULT_CADENCE = CADENCE.find((c) => c.id === "daily")!;
-
 const STYLE_PILLS: { id: string; label: string }[] = [
   { id: "manga", label: "manga" },
   { id: "marvel", label: "marvel" },
@@ -115,7 +107,7 @@ function CreateStoryRoute() {
   const [tags, setTags] = useState<StoryTag[]>([]);
   const [coverUrl, setCoverUrl] = useState<string | null>(null);
   const [openingBeat, setOpeningBeat] = useState("");
-  const [cadenceId, setCadenceId] = useState(DEFAULT_CADENCE.id);
+  const [cadenceId, setCadenceId] = useState<string>(DEFAULT_CADENCE.id);
   const [firstPublishStoryId, setFirstPublishStoryId] = useState<string | null>(null);
 
   // co-authors — invites sent at publish time via inviteCollaboratorsFn
@@ -704,15 +696,15 @@ function CreateStoryRoute() {
         {step === 2 && (
           <div className={cn("space-y-5 animate-in fade-in duration-300", slideCls)}>
             <Field label="round cadence" hint="how often does a new drop become canon?">
-              <div className="space-y-2">
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Round cadence">
                 {CADENCE.map((c) => {
                   const on = c.id === cadenceId;
                   return (
-                    <button
+                    <Button variant="ghost" aria-pressed={on}
                       key={c.id}
                       onClick={() => setCadenceId(c.id)}
                       className={cn(
-                        "w-full text-left p-3 rounded-xl ring-1 transition-all",
+                        "h-auto w-full flex-col items-start whitespace-normal text-left p-3 rounded-lg ring-1 transition-all",
                         on
                           ? "ring-foreground/40 bg-foreground/[0.04]"
                           : "ring-foreground/10 hover:ring-foreground/30",
@@ -720,16 +712,9 @@ function CreateStoryRoute() {
                     >
                       <div className="font-serif text-base lowercase flex items-center gap-2">
                         {c.label}
-                        {c.id === "daily" && (
-                          <span className="font-sans text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-foreground/[0.06] text-foreground/60">
-                            recommended
-                          </span>
-                        )}
                       </div>
-                      <div className="text-[11px] text-foreground/55 lowercase mt-0.5">
-                        {c.desc}
-                      </div>
-                    </button>
+                      <span className="text-[10px] uppercase text-muted-foreground">{c.express ? "express drama" : c.id === "daily" ? "recommended" : "long-form"}</span>
+                    </Button>
                   );
                 })}
               </div>

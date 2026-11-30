@@ -2,6 +2,20 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { STYLES, SCENE_MAX } from "./visual-ladder";
+import { normalizeCast, CAST_MAX, CAST_NAME_MAX } from "./cast";
+
+export const visualCastFn = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .validator((d) => z.object({ branchId: z.string().min(1).max(200) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: branch, error } = await context.supabase.from("branches")
+      .select("story_id, is_canon").eq("id", data.branchId).maybeSingle();
+    if (error || !branch?.is_canon) throw new Error("this drop isn't available");
+    const { data: story, error: storyError } = await context.supabase.from("stories")
+      .select("story_cast").eq("id", branch.story_id).is("archived_at", null).maybeSingle();
+    if (storyError || !story) throw new Error("this story isn't available");
+    return normalizeCast(story.story_cast);
+  });
 
 const target = z.object({ branchId: z.string().min(1).max(200).optional(), storyId: z.string().min(1).max(200).optional() })
   .refine((t) => !!t.branchId !== !!t.storyId);
@@ -45,6 +59,7 @@ export const createVisualFn = createServerFn({ method: "POST" })
     branchId: z.string().min(1).max(200),
     kind: z.enum(["panel", "video"]),
     style: z.enum(STYLES), scene: z.string().max(SCENE_MAX * 2).default(""),
+    characters: z.array(z.string().max(CAST_NAME_MAX)).max(CAST_MAX).optional(),
   }).parse(d))
   .handler(async ({ data, context }) => {
     const { createVisual } = await import("./visuals.server");

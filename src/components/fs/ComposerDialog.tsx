@@ -289,7 +289,7 @@ export function ComposerDialog({
                   }}
                   className="h-auto w-full justify-between whitespace-normal text-left px-3 py-2 font-serif text-[14px] font-normal text-foreground/75"
                 >
-                  <span>{ending}</span><Plus className="shrink-0" />
+                  <span><span className="block mb-1 font-sans text-[10px] uppercase text-muted-foreground">{["Reveal", "Danger", "Mystery"][i]}</span>{ending}</span><Plus className="shrink-0" />
                 </Button>
               ))}
             </div>

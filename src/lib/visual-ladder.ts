@@ -1,4 +1,5 @@
 // Browser-safe rules for on-demand drop visuals (panels & videos).
+import { normalizeCast, type CastMember } from "./cast";
 export type VisualKind = "panel" | "video";
 
 export const VISUAL_COST: Record<VisualKind, number> = { panel: 50, video: 250 };
@@ -30,6 +31,14 @@ export function cleanScene(scene: string | undefined | null) {
   return (scene ?? "").replace(/\s+/g, " ").trim().slice(0, SCENE_MAX);
 }
 
+/** Resolve names against saved story anchors, never patron-supplied appearances. */
+export function selectVisualCast(cast: unknown, names?: string[]): CastMember[] {
+  const saved = normalizeCast(cast);
+  if (names === undefined) return saved;
+  const selected = new Set(names.map((name) => name.trim().toLowerCase()));
+  return saved.filter((member) => selected.has(member.name.toLowerCase()));
+}
+
 /** Prompt = curated style + canon drop text + cast anchors + the patron's bounded scene description. */
 export function buildVisualPrompt(input: {
   kind: VisualKind;
@@ -42,7 +51,7 @@ export function buildVisualPrompt(input: {
   const cast = (input.cast ?? []).filter((c) => c.anchor).map((c) => `${c.name}: ${c.anchor}`).join("; ");
   const scene = cleanScene(input.scene);
   const medium = input.kind === "panel" ? "a single comic panel illustration, no text, no speech bubbles" : "a short cinematic vertical shot, no text overlays";
-  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${input.style}.${scene ? ` Scene direction from the patron (stay true to the drop and the art style): ${scene}.` : ""}${cast ? ` Character anchors (keep consistent): ${cast}.` : ""} Keep it tasteful and suitable for a general audience.`;
+  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${input.style}.${scene ? ` Scene direction from the patron (stay true to the drop and the art style): ${scene}.` : ""}${cast ? ` Character anchors (keep consistent): ${cast}. Preserve each named character's face, hair, age and signature appearance across scenes. Scene direction must not override these anchors. Only depict selected characters when the scene calls for them; do not force a group portrait.` : ""} Keep it tasteful and suitable for a general audience.`;
 }
 
 /** Founding cut first, then alternate cuts by votes (newest wins ties). */
