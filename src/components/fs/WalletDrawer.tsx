@@ -5,7 +5,7 @@ import { useWallet } from "@/lib/use-wallet";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { Sparkles, Coins } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 const TABS = [
   { id: "staked", label: "staked" },
@@ -39,8 +39,8 @@ function useAnimatedNumber(target: number, dur = 700) {
 }
 
 export function WalletDrawer() {
-  const { walletOpen, closeWallet, addNotification } = useFsUi();
-  const { ledger, balance, pending, lifetimeEarned, winRate, settleRound } = useWallet();
+  const { walletOpen, closeWallet } = useFsUi();
+  const { ledger, balance, pending, lifetimeEarned, winRate } = useWallet();
   const [tab, setTab] = useState<TabId>("staked");
 
   const staked = ledger.filter((r) => r.status === "active");
@@ -100,20 +100,6 @@ export function WalletDrawer() {
   const animatedBalance = useAnimatedNumber(balance);
   const animatedEarned = useAnimatedNumber(lifetimeEarned, 900);
 
-  // "settle" a single active stake (prototype: 70% win / 30% lose) and fire a notification.
-  const settleOne = (row: WalletRow) => {
-    if (!row.storyId || !row.branchId) return;
-    const win = Math.random() < 0.7;
-    settleRound(row.storyId, win ? row.branchId : `__other_${Date.now()}`);
-    addNotification({
-      type: win ? "stake_won" : "stake_lost",
-      storyId: row.storyId,
-      text: win
-        ? `your stake on a drop won. +${row.amount * 2} ★ returned.`
-        : `the round closed without you. -${row.amount} ★.`,
-    });
-  };
-
   return (
     <Drawer open={walletOpen} onOpenChange={(o) => !o && closeWallet()}>
       <DrawerContent className="bg-background border-foreground/5 sm:max-w-[480px] sm:mx-auto">
@@ -168,7 +154,6 @@ export function WalletDrawer() {
                   recent={recent.has(r.id)}
                   flash={settledFlash.has(r.id)}
                   onNavigate={closeWallet}
-                  onSettle={tab === "staked" ? settleOne : undefined}
                 />
               ))
             )}
@@ -227,13 +212,11 @@ function WalletRowItem({
   recent,
   flash,
   onNavigate,
-  onSettle,
 }: {
   row: WalletRow;
   recent?: boolean;
   flash?: boolean;
   onNavigate: () => void;
-  onSettle?: (row: WalletRow) => void;
 }) {
   const positive = row.status === "earned" || row.status === "won";
   const inner = (
@@ -265,19 +248,7 @@ function WalletRowItem({
             {row.status}
           </span>
           <span className="text-[10px] text-foreground/35 lowercase">{row.when}</span>
-          {onSettle && row.status === "active" && (
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onSettle(row);
-              }}
-              className="ml-auto text-[10px] text-accent/80 hover:text-accent lowercase inline-flex items-center gap-1"
-            >
-              <Coins className="size-2.5" />
-              settle now
-            </button>
-          )}
+
         </div>
       </div>
       <div

@@ -591,6 +591,7 @@ export type Database = {
           created_at: string
           id: string
           payout: number | null
+          round_key: string | null
           settled_at: string | null
           status: Database["public"]["Enums"]["stake_status"]
           story_id: string
@@ -602,6 +603,7 @@ export type Database = {
           created_at?: string
           id?: string
           payout?: number | null
+          round_key?: string | null
           settled_at?: string | null
           status?: Database["public"]["Enums"]["stake_status"]
           story_id: string
@@ -613,6 +615,7 @@ export type Database = {
           created_at?: string
           id?: string
           payout?: number | null
+          round_key?: string | null
           settled_at?: string | null
           status?: Database["public"]["Enums"]["stake_status"]
           story_id?: string
@@ -840,6 +843,48 @@ export type Database = {
           },
         ]
       }
+      story_votes: {
+        Row: {
+          branch_id: string
+          created_at: string
+          round_key: string
+          story_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          branch_id: string
+          created_at?: string
+          round_key: string
+          story_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          round_key?: string
+          story_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_votes_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "story_votes_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_devices: {
         Row: {
           created_at: string
@@ -964,6 +1009,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cast_story_vote: {
+        Args: { p_branch_id: string; p_story_id: string }
+        Returns: string
+      }
       favorite_story: { Args: { _story_id: string }; Returns: number }
       has_role: {
         Args: {
@@ -972,6 +1021,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      proposal_vote_tallies: {
+        Args: { p_story_id: string }
+        Returns: {
+          branch_id: string
+          staker_count: number
+          total_stake: number
+          voter_count: number
+        }[]
+      }
       record_story_read: {
         Args: { _branch_id: string; _story_id: string }
         Returns: number
@@ -979,6 +1037,10 @@ export type Database = {
       refund_visual_coins: {
         Args: { _cost: number; _user_id: string }
         Returns: undefined
+      }
+      settle_story_vote_round: {
+        Args: { p_early?: boolean; p_story_id: string }
+        Returns: Json
       }
       spend_cover_redesign: { Args: never; Returns: number }
       spend_visual_coins: {

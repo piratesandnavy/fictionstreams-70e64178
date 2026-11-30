@@ -544,7 +544,7 @@ function ReaderRoute() {
                       Your votes will determine the next drop of the story…
                     </h2>
                     <p className="mx-auto mt-3 max-w-[34ch] text-[0.62em] leading-snug text-balance text-foreground/50">
-                      Pick a branch, stake your stars — the winning branch becomes canon.
+                      Choose the next drop. Cast your vote.
                     </p>
                     <span className="mx-auto mt-7 block h-px w-16 bg-foreground/12" />
                   </div>

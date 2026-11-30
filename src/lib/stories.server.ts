@@ -163,9 +163,9 @@ export async function fetchStoryById(id: string): Promise<Story | null> {
     supabaseAdmin.from("branches").select("*").eq("story_id", id),
     supabaseAdmin.from("seasons").select("*").eq("story_id", id),
     supabaseAdmin.from("profiles").select("id, handle, hue"),
-    // This privileged projection is necessary because stake rows are private.
-    // Only public participant profiles are returned, never stakes or user IDs.
-    supabaseAdmin.from("stakes").select("user_id").eq("story_id", id),
+    // This privileged projection is necessary because vote rows are private.
+    // Only public participant profiles are returned, never votes or user IDs.
+    supabaseAdmin.from("story_votes").select("user_id").eq("story_id", id),
   ]);
   if (storyRes.error) throw new Error(storyRes.error.message);
   if (!storyRes.data) return null;

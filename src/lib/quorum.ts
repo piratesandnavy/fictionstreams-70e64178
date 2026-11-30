@@ -4,14 +4,16 @@ export const CANON_QUORUM = 3;
 export type QuorumTally = { branchId: string; total: number; voterCount: number };
 
 /**
- * Winner among branches that reached the voter quorum: most stars, then most
- * voters. Returns undefined when no branch has reached quorum, meaning the
- * round must keep waiting for votes.
+ * Canon is elected by unique votes only. Tied leaders and below-quorum
+ * rounds wait for more votes; stars never break a tie.
  */
 export function pickQuorumWinner(tallies: QuorumTally[], quorum = CANON_QUORUM) {
-  return tallies
+  const ranked = tallies
     .filter((t) => t.voterCount >= quorum)
-    .sort((a, b) => b.total - a.total || b.voterCount - a.voterCount)[0]?.branchId;
+    .sort((a, b) => b.voterCount - a.voterCount);
+  const first = ranked[0];
+  if (!first || first.voterCount === ranked[1]?.voterCount) return undefined;
+  return first.branchId;
 }
 
 /** Highest distinct-voter count across branches, for "x/3" progress. */

@@ -3,7 +3,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { emitNotification } from "@/lib/notifications.server";
 
 function slugify(s: string): string {
   return s
@@ -153,26 +152,10 @@ export const getProposalTalliesFn = createServerFn({ method: "GET" })
     z.object({ storyId: z.string().min(1).max(120) }).parse(input),
   )
   .handler(async ({ data }) => {
-    // Public: sum pending stakes per branch for this story.
-    const { data: stakes, error } = await supabaseAdmin
-      .from("stakes")
-      .select("branch_id, user_id, amount")
-      .eq("story_id", data.storyId)
-      .eq("status", "pending");
+    const { profilePublicClient } = await import("./profile-public.server");
+    const { data: rows, error } = await profilePublicClient().rpc("proposal_vote_tallies", { p_story_id: data.storyId });
     if (error) throw new Error(error.message);
-
-    const tallies = new Map<string, { totalStake: number; stakers: Set<string> }>();
-    for (const s of stakes ?? []) {
-      const entry = tallies.get(s.branch_id) ?? { totalStake: 0, stakers: new Set<string>() };
-      entry.totalStake += Number(s.amount);
-      entry.stakers.add(s.user_id);
-      tallies.set(s.branch_id, entry);
-    }
-    return Array.from(tallies.entries()).map(([branchId, v]) => ({
-      branchId,
-      totalStake: v.totalStake,
-      stakerCount: v.stakers.size,
-    }));
+    return (rows ?? []).map((row) => ({ branchId: row.branch_id, totalStake: Number(row.total_stake), stakerCount: Number(row.staker_count), voterCount: Number(row.voter_count) }));
   });
 
 export const markCanonFn = createServerFn({ method: "POST" })
@@ -188,82 +171,13 @@ export const markCanonFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { userId } = context;
-    // Verify caller owns the story.
-    const { data: story, error: storyErr } = await supabaseAdmin
-      .from("stories")
-      .select("id,author_id")
-      .eq("id", data.storyId)
-      .maybeSingle();
-    if (storyErr) throw new Error(storyErr.message);
-    if (!story || story.author_id !== userId) throw new Error("not authorized");
-
-    // Determine winner.
-    let winnerBranchId = data.winnerBranchId;
-    if (data.autoPick || !winnerBranchId) {
-      const { data: stakes } = await supabaseAdmin
-        .from("stakes")
-        .select("branch_id, amount")
-        .eq("story_id", data.storyId)
-        .eq("status", "pending");
-      const totals = new Map<string, number>();
-      for (const s of stakes ?? []) {
-        totals.set(s.branch_id, (totals.get(s.branch_id) ?? 0) + Number(s.amount));
-      }
-      // Fall back to any pending proposal if no stakes yet.
-      if (totals.size === 0) {
-        const { data: anyProp } = await supabaseAdmin
-          .from("branches")
-          .select("id")
-          .eq("story_id", data.storyId)
-          .eq("is_proposal", true)
-          .order("created_at", { ascending: true })
-          .limit(1);
-        winnerBranchId = anyProp?.[0]?.id;
-      } else {
-        winnerBranchId = Array.from(totals.entries()).sort((a, b) => b[1] - a[1])[0][0];
-      }
-    }
-    if (!winnerBranchId) throw new Error("no proposals to settle");
-
-    // Compute next ord among canon branches for this story.
-    const { data: existingCanon } = await supabaseAdmin
-      .from("branches")
-      .select("ord")
-      .eq("story_id", data.storyId)
-      .eq("is_canon", true)
-      .order("ord", { ascending: false })
-      .limit(1);
-    const nextOrd = (existingCanon?.[0]?.ord ?? 0) + 1;
-
-    // Flip winner to canon.
-    const { error: winErr } = await supabaseAdmin
-      .from("branches")
-      .update({ is_canon: true, is_proposal: false, ord: nextOrd })
-      .eq("id", winnerBranchId)
-      .eq("story_id", data.storyId);
-    if (winErr) throw new Error(winErr.message);
-
-    // Settle pending stakes for this story.
-    const { data: pending } = await supabaseAdmin
-      .from("stakes")
-      .select("id,branch_id,amount")
-      .eq("story_id", data.storyId)
-      .eq("status", "pending");
-    const now = new Date().toISOString();
-    for (const s of pending ?? []) {
-      if (s.branch_id === winnerBranchId) {
-        await supabaseAdmin
-          .from("stakes")
-          .update({ status: "won", payout: Number(s.amount) * 2, settled_at: now })
-          .eq("id", s.id);
-      } else {
-        await supabaseAdmin
-          .from("stakes")
-          .update({ status: "lost", settled_at: now })
-          .eq("id", s.id);
-      }
-    }
-    return { ok: true, winnerBranchId };
+    const { data: story, error } = await context.supabase.from("stories").select("author_id").eq("id", data.storyId).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (story?.author_id !== userId) throw new Error("not authorized");
+    const { settleVoteRound } = await import("./round-settlement.server");
+    const result = await settleVoteRound(data.storyId, true);
+    if (!result.settled) throw new Error("Waiting for at least 3 votes and an untied leading branch");
+    return { ok: true, winnerBranchId: result.winnerBranchId };
   });
 
 // ---------- group "close round" vote ----------
@@ -346,125 +260,8 @@ export const castCloseVoteFn = createServerFn({ method: "POST" })
       };
     }
 
-    // Threshold crossed → settle this round.
-    // Pick winner by top pending stake; fall back to oldest pending proposal in this round.
-    const { data: stakes } = await supabaseAdmin
-      .from("stakes")
-      .select("branch_id, amount")
-      .eq("story_id", data.storyId)
-      .eq("status", "pending");
-
-    const { data: roundProposals } = await supabaseAdmin
-      .from("branches")
-      .select("id, parent_branch_id, created_at, author_id, text")
-      .eq("story_id", data.storyId)
-      .eq("is_proposal", true)
-      .order("created_at", { ascending: true });
-    const inRound = (roundProposals ?? []).filter((p) =>
-      roundKey === GENESIS_ROUND_KEY ? p.parent_branch_id == null : p.parent_branch_id === roundKey,
-    );
-    const roundIds = new Set(inRound.map((p) => p.id));
-
-    const totals = new Map<string, number>();
-    for (const s of stakes ?? []) {
-      if (!roundIds.has(s.branch_id)) continue;
-      totals.set(s.branch_id, (totals.get(s.branch_id) ?? 0) + Number(s.amount));
-    }
-
-    let winnerBranchId: string | undefined;
-    if (totals.size > 0) {
-      winnerBranchId = Array.from(totals.entries()).sort((a, b) => b[1] - a[1])[0][0];
-    } else {
-      winnerBranchId = inRound[0]?.id;
-    }
-    if (!winnerBranchId) {
-      return {
-        votes: tally.votes,
-        contributors: tally.contributors,
-        voted: true,
-        settled: false as const,
-      };
-    }
-
-    // Story title for notifications.
-    const { data: story } = await supabaseAdmin
-      .from("stories")
-      .select("title, author_id")
-      .eq("id", data.storyId)
-      .maybeSingle();
-
-    // Next ord among canon.
-    const { data: existingCanon } = await supabaseAdmin
-      .from("branches")
-      .select("ord")
-      .eq("story_id", data.storyId)
-      .eq("is_canon", true)
-      .order("ord", { ascending: false })
-      .limit(1);
-    const nextOrd = (existingCanon?.[0]?.ord ?? 0) + 1;
-
-    const { error: winErr } = await supabaseAdmin
-      .from("branches")
-      .update({ is_canon: true, is_proposal: false, ord: nextOrd })
-      .eq("id", winnerBranchId)
-      .eq("story_id", data.storyId);
-    if (winErr) throw new Error(winErr.message);
-
-    // Settle pending stakes for this story (winner doubles, others lose).
-    const { data: pending } = await supabaseAdmin
-      .from("stakes")
-      .select("id,branch_id,amount")
-      .eq("story_id", data.storyId)
-      .eq("status", "pending");
-    const now = new Date().toISOString();
-    for (const s of pending ?? []) {
-      if (s.branch_id === winnerBranchId) {
-        await supabaseAdmin
-          .from("stakes")
-          .update({ status: "won", payout: Number(s.amount) * 2, settled_at: now })
-          .eq("id", s.id);
-      } else {
-        await supabaseAdmin
-          .from("stakes")
-          .update({ status: "lost", settled_at: now })
-          .eq("id", s.id);
-      }
-    }
-
-    // Notify contributors + voters + story author.
-    const winner = inRound.find((p) => p.id === winnerBranchId);
-    const { data: winnerProfile } = winner?.author_id
-      ? await supabaseAdmin
-          .from("profiles")
-          .select("handle")
-          .eq("id", winner.author_id)
-          .maybeSingle()
-      : { data: null as { handle: string | null } | null };
-    const winnerHandle = winnerProfile?.handle ?? "a contributor";
-    const storyTitle = story?.title ?? "a story";
-
-    const recipients = new Set<string>([...tally.contributorIds, ...tally.voterIds]);
-    if (story?.author_id) recipients.add(story.author_id);
-
-    await Promise.all(
-      Array.from(recipients).map((uid) =>
-        emitNotification({
-          userId: uid,
-          kind: "round_settled",
-          title: "round closed early",
-          body: `group voted to close *${storyTitle}* early — ${winnerHandle}'s drop is canon.`,
-          deeplink: `/s/${data.storyId}`,
-          storyId: data.storyId,
-        }).catch(() => undefined),
-      ),
-    );
-
-    return {
-      votes: tally.votes,
-      contributors: tally.contributors,
-      voted: true,
-      settled: true as const,
-      winnerBranchId,
-    };
+    const { settleVoteRound } = await import("./round-settlement.server");
+    const result = await settleVoteRound(data.storyId, true);
+    return { votes: tally.votes, contributors: tally.contributors, voted: true, settled: result.settled, ...("winnerBranchId" in result ? { winnerBranchId: result.winnerBranchId } : {}) };
   });
 

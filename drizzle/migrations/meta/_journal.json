@@ -64,6 +64,20 @@
       "when": 1795998096254,
       "tag": "0008_paid_story_favorites",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795998943098,
+      "tag": "0009_democratic_votes_and_pooled_bets",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795999260759,
+      "tag": "0010_protect_elected_canon",
+      "breakpoints": true
     }
   ]
 }

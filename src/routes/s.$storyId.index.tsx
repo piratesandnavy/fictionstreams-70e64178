@@ -1,4 +1,4 @@
-import { bestVoterCount } from "@/lib/quorum";
+import { bestVoterCount, pickQuorumWinner } from "@/lib/quorum";
 import { CollaboratorsButton } from "@/components/fs/CollaboratorsSheet";
 import { createFileRoute, notFound, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -259,7 +259,7 @@ function StoryRoute() {
 
   const { data: tallies } = useQuery(talliesQuery(storyId));
   const talliesByBranch = useMemo(() => {
-    const m = new Map<string, { totalStake: number; stakerCount: number }>();
+    const m = new Map<string, { totalStake: number; stakerCount: number; voterCount: number }>();
     for (const t of tallies ?? []) m.set(t.branchId, t);
     return m;
   }, [tallies]);
@@ -268,28 +268,24 @@ function StoryRoute() {
     [tallies],
   );
 
+  const totalVotes = (tallies ?? []).reduce((sum, t) => sum + t.voterCount, 0);
+
   const filteredProposals = useMemo(
     () => (beatTag ? proposals.filter((p) => p.beat === beatTag) : proposals),
     [proposals, beatTag],
   );
 
-  const advanceRound = (forceWinnerId?: string) => {
+  const advanceRound = (_forceWinnerId?: string) => {
     if (proposals.length === 0) return;
-    // Pick winner by server-computed total stake when available, fall back to provided id, then first.
-    let winner = forceWinnerId ? proposals.find((p) => p.id === forceWinnerId) : undefined;
-    if (!winner) {
-      const ranked = [...proposals].sort(
-        (a, b) => (talliesByBranch.get(b.id)?.totalStake ?? 0) - (talliesByBranch.get(a.id)?.totalStake ?? 0),
-      );
-      winner = ranked[0];
-    }
-    if (!winner) return;
+    const electedId = pickQuorumWinner([...talliesByBranch].map(([branchId, t]) => ({ branchId, total: t.totalStake, voterCount: t.voterCount })));
+    const winner = proposals.find((p) => p.id === electedId);
+    if (!winner) { toast("Waiting for at least 3 votes and an untied leader"); return; }
     canonMut.mutate(winner.id, {
       onSuccess: () => {
         addNotification({
           type: "round_settled",
           storyId: story.id,
-          text: `round settled on *${story.title}*. *${winner!.author}*'s drop is canon.`,
+          text: `round settled on *${story.title}*. *${winner.author}*'s drop is canon.`,
         });
         setRoundClosed(false);
         qc.invalidateQueries({ queryKey: ["proposalTallies", storyId] });
@@ -412,9 +408,9 @@ function StoryRoute() {
                       const t = talliesByBranch.get(p.id);
                       const totalStake = t?.totalStake ?? 0;
                       const sharePct =
-                        totalStakeAll > 0
-                          ? Math.round((totalStake / totalStakeAll) * 100)
-                          : Math.round(100 / Math.max(proposals.length, 1));
+                        totalVotes > 0
+                          ? Math.round(((t?.voterCount ?? 0) / totalVotes) * 100)
+                          : 0;
                       return (
                         <button
                           key={p.id}
@@ -427,7 +423,7 @@ function StoryRoute() {
                           <div className="flex items-center gap-2 mt-1 text-[10px] text-foreground/45 lowercase tabular-nums">
                             <span>{p.author}</span>
                             <span>·</span>
-                            <span>{totalStake} ★</span>
+                            <span>{t?.voterCount ?? 0} votes · {totalStake} ★ in bets</span>
                             <span>·</span>
                             <span>{sharePct}%</span>
                           </div>
@@ -504,7 +500,7 @@ function StoryRoute() {
                         <CountdownPill
                           closesAt={story.closesAt}
                           variant="loud"
-                          quorumVotes={bestVoterCount(Array.from(talliesByBranch.values()).map((t) => t.stakerCount))}
+                          quorumVotes={bestVoterCount(Array.from(talliesByBranch.values()).map((t) => t.voterCount))}
                         />
                       )}
                       {roundClosed && (
@@ -558,9 +554,9 @@ function StoryRoute() {
                             const t = talliesByBranch.get(p.id);
                             const totalStake = t?.totalStake ?? 0;
                             const sharePct =
-                              totalStakeAll > 0
-                                ? Math.round((totalStake / totalStakeAll) * 100)
-                                : Math.round(100 / Math.max(filteredProposals.length, 1));
+                              totalVotes > 0
+                                ? Math.round(((t?.voterCount ?? 0) / totalVotes) * 100)
+                                : 0;
                             return (
                               <PendingProposal
                                 key={p.id}
@@ -571,6 +567,7 @@ function StoryRoute() {
                                 sharePct={sharePct}
                                 totalStake={totalStake}
                                 stakerCount={t?.stakerCount ?? 0}
+                                voterCount={t?.voterCount ?? 0}
                               />
                             );
                           })}

@@ -8,6 +8,9 @@ import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { useStoryVote } from "@/lib/use-story-vote";
+import { canSwitchVote } from "@/lib/betting";
 import { renderInline } from "@/lib/inline-md";
 
 export function PendingProposal({
@@ -18,6 +21,7 @@ export function PendingProposal({
   sharePct,
   totalStake = 0,
   stakerCount = 0,
+  voterCount = 0,
 }: {
   proposal: Proposal;
   storyId: string;
@@ -26,9 +30,14 @@ export function PendingProposal({
   sharePct?: number;
   totalStake?: number;
   stakerCount?: number;
+  voterCount?: number;
 }) {
   const serverPct = sharePct ?? proposal.votePct;
-  const [optimisticBump, setOptimisticBump] = useState(0);
+  const voteState = useStoryVote(storyId);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
+  const voted = voteState.branchId === proposal.id;
+  const switchLocked = !!voteState.branchId && !voted && !canSwitchVote(closesAt ?? null, now);
   const [myStake, setMyStake] = useState(0);
   const [lastLedgerId, setLastLedgerId] = useState<string | null>(null);
   const [pulse, setPulse] = useState(false);
@@ -36,12 +45,6 @@ export function PendingProposal({
   const [remainingMs, setRemainingMs] = useState(0);
   const { user, openSignIn } = useFsUi();
   const { stake: stakeLedger, unstake } = useWallet();
-
-  // When server tallies refresh, clear optimistic bump.
-  useEffect(() => {
-    if (optimisticBump !== 0) setOptimisticBump(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sharePct]);
 
   useEffect(() => {
     if (!undoUntil) return;
@@ -69,7 +72,6 @@ export function PendingProposal({
     });
     setLastLedgerId(id);
     setMyStake((s) => s + amount);
-    setOptimisticBump((b) => b + Math.max(1, Math.round(amount / 8)));
     setPulse(true);
     setTimeout(() => setPulse(false), 400);
     setUndoUntil(Date.now() + 8000);
@@ -80,14 +82,13 @@ export function PendingProposal({
     if (lastLedgerId) unstake(lastLedgerId);
     setMyStake(0);
     setLastLedgerId(null);
-    setOptimisticBump(0);
     setUndoUntil(null);
     toast("stake undone.");
   };
 
-  const pct = Math.min(99, serverPct + optimisticBump);
-  const trending = proposal.trending || myStake > 0 || pct >= 40;
-  const quorum = Math.min(100, Math.round((pct / 50) * 100));
+  const pct = serverPct;
+  const trending = voterCount > 0 && pct >= 40;
+  const quorum = Math.min(100, Math.round(voterCount / CANON_QUORUM * 100));
 
   return (
     <div
@@ -117,7 +118,7 @@ export function PendingProposal({
         />
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0 flex-wrap">
           <span
             className={cn(
@@ -130,22 +131,22 @@ export function PendingProposal({
           <span className="text-[10px] text-foreground/40 truncate">
             <AuthorLink handle={proposal.author} />
           </span>
-          {closesAt && !closed && <CountdownPill closesAt={closesAt} quorumVotes={stakerCount} />}
+          {closesAt && !closed && <CountdownPill closesAt={closesAt} quorumVotes={voterCount} />}
           <span
             className={cn(
               "px-1.5 py-px rounded-full text-[10px] lowercase tabular-nums shrink-0",
-              stakerCount >= CANON_QUORUM ? "bg-accent/15 text-accent" : "bg-foreground/5 text-foreground/50",
+              voterCount >= CANON_QUORUM ? "bg-accent/15 text-accent" : "bg-foreground/5 text-foreground/50",
             )}
             title={`needs ${CANON_QUORUM} voters to become canon`}
           >
-            {stakerCount >= CANON_QUORUM
-              ? "canon-ready"
-              : `${stakerCount}/${CANON_QUORUM} votes`}
+            {voterCount >= CANON_QUORUM
+              ? `${voterCount} votes`
+              : `${voterCount}/${CANON_QUORUM} votes`}
           </span>
           {closed && <span className="text-[10px] text-foreground/40 lowercase">closed</span>}
           {totalStake > 0 && (
             <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
-              {totalStake}★ · {stakerCount} {stakerCount === 1 ? "backer" : "backers"}
+              {totalStake}★ in bets · {stakerCount} {stakerCount === 1 ? "backer" : "backers"}
             </span>
           )}
           {myStake > 0 && (
@@ -155,15 +156,23 @@ export function PendingProposal({
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          {!closed && <Button size="sm" variant={voted ? "secondary" : "default"}
+            disabled={voted || voteState.pending || switchLocked}
+            onClick={() => voteState.vote(proposal.id)}
+            aria-label={voted ? "Voted for this branch" : "Vote for this branch"}
+            title={switchLocked ? "Vote switching ended when the clock expired" : "One free vote per round"}
+            className="h-8 px-3 text-[11px]">
+            {voted ? "✓ voted" : voteState.branchId ? "switch vote" : "vote"}
+          </Button>}
           {undoUntil ? (
-            <button
+            <Button variant="ghost"
               onClick={undo}
               className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/20 hover:ring-foreground/40 tabular-nums"
             >
               undo · {Math.ceil(remainingMs / 1000)}s
-            </button>
+            </Button>
           ) : (
-            !closed && <StakePopover onStake={stake} />
+            !closed && <StakePopover onStake={stake} label="bet" />
           )}
           <span
             className={cn(

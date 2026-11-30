@@ -3,7 +3,7 @@ import { PendingProposal } from "@/components/fs/PendingProposal";
 import { cn } from "@/lib/utils";
 import type { Proposal } from "@/lib/mock-story";
 
-type Tally = { totalStake: number; stakerCount: number };
+type Tally = { totalStake: number; stakerCount: number; voterCount: number };
 
 interface Props {
   proposals: Proposal[];
@@ -20,7 +20,6 @@ export function PendingBranchesCarousel({
   closesAt,
   closed,
   talliesByBranch,
-  totalStakeAll,
 }: Props) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
@@ -53,6 +52,8 @@ export function PendingBranchesCarousel({
       block: "nearest",
     });
   };
+
+  const totalVotes = [...talliesByBranch.values()].reduce((sum, t) => sum + t.voterCount, 0);
 
   return (
     <div role="region" aria-roledescription="carousel" aria-label="pending branches">
@@ -91,9 +92,9 @@ export function PendingBranchesCarousel({
           const t = talliesByBranch.get(p.id);
           const totalStake = t?.totalStake ?? 0;
           const sharePct =
-            totalStakeAll > 0
-              ? Math.round((totalStake / totalStakeAll) * 100)
-              : Math.round(100 / Math.max(proposals.length, 1));
+            totalVotes > 0
+              ? Math.round(((t?.voterCount ?? 0) / totalVotes) * 100)
+              : 0;
           return (
             <div
               key={p.id}
@@ -119,6 +120,7 @@ export function PendingBranchesCarousel({
                 sharePct={sharePct}
                 totalStake={totalStake}
                 stakerCount={t?.stakerCount ?? 0}
+                voterCount={t?.voterCount ?? 0}
               />
             </div>
           );

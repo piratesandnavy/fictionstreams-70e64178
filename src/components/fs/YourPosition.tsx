@@ -1,3 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
+import { getProposalTalliesFn } from "@/lib/story.functions";
+import { projectedPoolPayout } from "@/lib/betting";
 import type { ReactNode } from "react";
 import { useWallet } from "@/lib/use-wallet";
 import { useFsUi } from "./FsUiContext";
@@ -12,6 +15,7 @@ type Grouped = {
 export function YourPosition({ storyId, footer }: { storyId: string; footer?: ReactNode }) {
   const { user, openWallet } = useFsUi();
   const { positionFor } = useWallet();
+  const { data: tallies = [] } = useQuery({ queryKey: ["proposalTallies", storyId], queryFn: () => getProposalTalliesFn({ data: { storyId } }), refetchInterval: 10_000 });
   if (!user) return null;
 
   const positions = positionFor(storyId);
@@ -49,7 +53,8 @@ export function YourPosition({ storyId, footer }: { storyId: string; footer?: Re
       <div className="space-y-2.5">
         {grouped.map((g) => {
           const share = total > 0 ? g.amount / total : 0;
-          const projected = Math.round(g.amount * (1.8 + share));
+          const branchPool = tallies.find((t) => t.branchId === g.branchId)?.totalStake ?? 0;
+          const projected = projectedPoolPayout(g.amount, branchPool, tallies.reduce((n, t) => n + t.totalStake, 0));
           return (
             <div key={g.branchId} className="space-y-1">
               <p className="font-serif text-[13px] text-foreground/85 leading-snug line-clamp-2">
@@ -68,7 +73,7 @@ export function YourPosition({ storyId, footer }: { storyId: string; footer?: Re
                     <span className="ml-1.5 text-foreground/40">· ×{g.count} stakes</span>
                   )}
                 </span>
-                <span className="text-accent lowercase">est. payout {projected} ★</span>
+                <span className="text-accent lowercase">if elected: {projected} ★</span>
               </div>
             </div>
           );

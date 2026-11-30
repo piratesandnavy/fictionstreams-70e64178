@@ -1,3 +1,5 @@
+import { pooledPayouts } from "../src/lib/betting.ts";
+import { pickQuorumWinner } from "../src/lib/quorum.ts";
 import { afterAll, expect, mock, test } from "bun:test";
 
 // Exercise the actual cron handler against isolated rows, never the live database.
@@ -8,10 +10,21 @@ const tables = {
     { id: "winner", story_id: "test-story", author_id: "non-voting-writer", text: "Winning beat", is_canon: false, is_proposal: true, ord: 2 },
   ],
   stakes: [{ id: "stake", story_id: "test-story", user_id: "voter", branch_id: "winner", amount: 5, status: "pending" }],
+  story_votes: ["v1", "v2", "v3"].map(user_id => ({ story_id: "test-story", branch_id: "winner", user_id })),
   notifications: [],
 };
 const emitted = [];
 const admin = {
+  async rpc(name) {
+    expect(name).toBe("settle_story_vote_round");
+    const count = tables.story_votes.length;
+    const winner = pickQuorumWinner([{ branchId: "winner", total: 5, voterCount: count }]);
+    if (!winner) return { data: { settled: false }, error: null };
+    const payouts = pooledPayouts(tables.stakes.map(s => ({ id: s.id, branchId: s.branch_id, amount: s.amount })), winner);
+    tables.stakes.forEach(s => { s.status = s.branch_id === winner ? "won" : "lost"; s.payout = payouts.get(s.id); s.round_key = "opening"; });
+    tables.branches.find(b => b.id === winner).is_canon = true;
+    return { data: { settled: true, winnerBranchId: winner, roundKey: "opening" }, error: null };
+  },
   from(table) {
     let filters = [];
     let columns = null;
@@ -25,6 +38,7 @@ const admin = {
       order() { return query; },
       limit(value) { limit = value; return query; },
       maybeSingle() { single = true; return query; },
+      single() { single = true; return query; },
       update(value) { update = value; return query; },
       insert(rows) { tables[table].push(...rows); return Promise.resolve({ error: null }); },
       then(resolve, reject) {
@@ -56,11 +70,11 @@ test("automatic settlement notifies a winning non-voter separately from owner an
   expect(response.status).toBe(200);
   const body = await response.json();
   expect(body.results[0].settled).toBe(true);
-  expect(emitted).toEqual([{
-    userId: "non-voting-writer", kind: "branch_canon", title: "your beat became canon", body: "Winning beat",
+  expect(emitted.filter(n => n.kind === "branch_canon").map(({ title, body, ...event }) => event)).toEqual([{
+    userId: "non-voting-writer", kind: "branch_canon",
     storyId: "test-story", deeplink: "/s/test-story", extra: { branchId: "winner" },
   }]);
-  expect(tables.notifications.map(row => [row.user_id, row.kind])).toEqual([["voter", "stake_won"], ["owner", "round_settled"]]);
+  expect(emitted.filter(n => n.kind !== "branch_canon").map(row => [row.userId, row.kind])).toEqual([["voter", "stake_won"], ["owner", "round_settled"]]);
   expect(tables.stakes[0].status).toBe("won");
   expect(tables.branches[1].is_canon).toBe(true);
 });

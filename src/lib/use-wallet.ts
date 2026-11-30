@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { supabase } from "@/integrations/supabase/client";
 import { getWalletFn, placeStakeFn, cancelStakeFn } from "./wallet.functions";
+import { toast } from "sonner";
 import type { LedgerRow, WalletState } from "./wallet.server";
 
 export type WalletRow = LedgerRow;
@@ -66,6 +67,7 @@ export function useWallet() {
       qc.invalidateQueries({ queryKey: ["wallet"] });
       qc.invalidateQueries({ queryKey: ["proposalTallies", vars.storyId] });
     },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   const cancelMut = useMutation({
@@ -74,6 +76,7 @@ export function useWallet() {
       qc.invalidateQueries({ queryKey: ["wallet"] });
       qc.invalidateQueries({ queryKey: ["proposalTallies"] });
     },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   const stake = useCallback(
