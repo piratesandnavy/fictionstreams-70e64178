@@ -36,7 +36,7 @@ function InviteRoute() {
     mutationFn: () => accept({ data: { token } }),
     onSuccess: (res) => {
       toast.success("you're now a co-author.");
-      navigate({ to: "/s/$storyId", params: { storyId: res.storyId } });
+      navigate({ to: "/s/$storyId/read", params: { storyId: res.storyId } });
     },
     onError: (e: Error) => toast.error(e.message.toLowerCase()),
   });

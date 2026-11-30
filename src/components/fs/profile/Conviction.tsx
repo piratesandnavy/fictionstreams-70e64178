@@ -17,7 +17,7 @@ export function ConvictionOwn({ rows }: { rows: LedgerRow[] }) {
         return (
           <li key={r.id}>
             <Link
-              to="/s/$storyId"
+              to="/s/$storyId/read"
               params={{ storyId }}
               className="flex items-center gap-3 group"
             >

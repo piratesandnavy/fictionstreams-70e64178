@@ -58,11 +58,11 @@ export function PublishCelebrationOverlay({
   }, [grant, qc]);
 
   const storyUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/s/${newStoryId}` : `/s/${newStoryId}`;
+    typeof window !== "undefined" ? `${window.location.origin}/s/${newStoryId}/read` : `/s/${newStoryId}/read`;
 
   const goToStory = () => {
     onDismiss();
-    navigate({ to: "/s/$storyId", params: { storyId: newStoryId } });
+    navigate({ to: "/s/$storyId/read", params: { storyId: newStoryId } });
   };
   const explore = () => {
     onDismiss();

@@ -434,16 +434,12 @@ function RailList({
       {stories.map((s) => {
         const bookmarkBranch = bookmarkBranchById?.[s.id];
         const canonical = s.canonical ?? [];
-        const hasCanonical = canonical.length > 0;
         const bookmarkIdx = bookmarkBranch
           ? canonical.findIndex((b) => b.id === bookmarkBranch)
           : -1;
-        const readerTarget = !voteTarget && hasCanonical && s.status !== "upcoming";
         const linkProps = voteTarget
-          ? { to: "/s/$storyId" as const, params: { storyId: s.id }, hash: "pending" as const }
-          : readerTarget
-            ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
-            : { to: "/s/$storyId" as const, params: { storyId: s.id } };
+          ? { to: "/s/$storyId/read" as const, params: { storyId: s.id }, hash: "pending" as const }
+          : { to: "/s/$storyId/read" as const, params: { storyId: s.id } };
         return (
           <Link
             key={s.id}
@@ -486,17 +482,11 @@ function RailList({
 
 function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
   const canonical = s.canonical ?? [];
-  const hasCanonical = canonical.length > 0;
-  const isUpcoming = s.status === "upcoming";
   const { bookmark } = useBookmark(s.id);
   const bookmarkIdx = bookmark
     ? canonical.findIndex((b) => b.id === bookmark.branchId)
     : -1;
-  const readerTarget = hasCanonical && !isUpcoming;
-
-  const linkProps = readerTarget
-    ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
-    : { to: "/s/$storyId" as const, params: { storyId: s.id } };
+  const linkProps = { to: "/s/$storyId/read" as const, params: { storyId: s.id } };
 
   const beatNum = canonical.length;
   const beatNumPadded = String(beatNum).padStart(2, "0");
@@ -615,7 +605,7 @@ function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
 function VoteLink({ storyId, className }: { storyId: string; className?: string }) {
   return (
     <Link
-      to="/s/$storyId"
+      to="/s/$storyId/read"
       params={{ storyId }}
       hash="pending"
       className={cn(
@@ -670,12 +660,9 @@ function Rail({
       </div>
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1">
         {items.map((s) => {
-          const readerTarget = !voteTarget && (s.canonical?.length ?? 0) > 0 && s.status !== "upcoming";
           const linkProps = voteTarget
-            ? { to: "/s/$storyId" as const, params: { storyId: s.id }, hash: "pending" }
-            : readerTarget
-              ? { to: "/s/$storyId/read" as const, params: { storyId: s.id } }
-              : { to: "/s/$storyId" as const, params: { storyId: s.id } };
+            ? { to: "/s/$storyId/read" as const, params: { storyId: s.id }, hash: "pending" }
+            : { to: "/s/$storyId/read" as const, params: { storyId: s.id } };
           const urgent = s.status !== "ended" && isUrgent(s.closesAt);
           return (
             <Link key={s.id} {...linkProps} className="shrink-0 w-[180px] group">

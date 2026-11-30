@@ -107,7 +107,7 @@ export function NotificationsBell() {
                 return (
                   <Link
                     key={n.id}
-                    to="/s/$storyId"
+                    to="/s/$storyId/read"
                     params={{ storyId: n.storyId }}
                     onClick={() => setOpen(false)}
                     className="block"

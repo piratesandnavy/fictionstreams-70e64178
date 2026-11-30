@@ -274,7 +274,7 @@ function WalletRowItem({
 
   if (!row.storyId) return inner;
   return (
-    <Link to="/s/$storyId" params={{ storyId: row.storyId }} onClick={onNavigate} className="block">
+    <Link to="/s/$storyId/read" params={{ storyId: row.storyId }} onClick={onNavigate} className="block">
       {inner}
     </Link>
   );

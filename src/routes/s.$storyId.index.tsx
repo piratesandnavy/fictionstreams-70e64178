@@ -1,6 +1,7 @@
 import { CANON_QUORUM, bestVoterCount, pickQuorumWinner } from "@/lib/quorum";
 import { CollaboratorsButton } from "@/components/fs/CollaboratorsSheet";
-import { createFileRoute, notFound, Link } from "@tanstack/react-router";
+import { createFileRoute, notFound, Link, redirect } from "@tanstack/react-router";
+import { parseStoryEntrySearch, readerEntryRedirect } from "@/lib/story-entry";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -55,28 +56,28 @@ const closeVoteQuery = (id: string) =>
     staleTime: 5_000,
   });
 
-type StorySearch = { beat?: string };
-
 export const Route = createFileRoute("/s/$storyId/")({
-  validateSearch: (search: Record<string, unknown>): StorySearch => ({
-    beat: typeof search.beat === "string" ? search.beat : undefined,
-  }),
+  validateSearch: parseStoryEntrySearch,
+  beforeLoad: ({ params, search, location }) => {
+    const target = readerEntryRedirect(params.storyId, search, location.hash);
+    if (target) throw redirect(target);
+  },
   loader: async ({ params, context }) => {
     const story = await context.queryClient.ensureQueryData(storyQuery(params.storyId));
     if (!story) throw notFound();
     return { story };
   },
   head: ({ params, loaderData }) => {
-    const url = `https://fictionstreams.com/s/${params.storyId}`;
+    const url = `https://fictionstreams.com/s/${params.storyId}?view=jacket`;
     const story = loaderData?.story;
-    const title = story ? `${story.title} — fictionstreams` : "story — fictionstreams";
+    const title = story ? `${story.title} — story details · fictionstreams` : "story details — fictionstreams";
     const description = story
       ? `${story.synopsis ?? story.tagline} · A collaborative story on fictionstreams by ${story.author}. Vote on what becomes canon and join the next round.`
       : "A collaborative story on fictionstreams. Vote on what becomes canon and join the next round.";
     const meta: Array<Record<string, string>> = [
       { title },
       { name: "description", content: description.slice(0, 300) },
-      { property: "og:title", content: story?.title ?? "fictionstreams story" },
+      { property: "og:title", content: title },
       { property: "og:description", content: description.slice(0, 300) },
       { property: "og:type", content: "article" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -383,7 +384,7 @@ function StoryRoute() {
       {beatTag && (
         <div className="max-w-[480px] mx-auto px-6">
           <button
-            onClick={() => navigate({ search: {} })}
+            onClick={() => navigate({ search: { view: "jacket" } })}
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] lowercase bg-accent/10 ring-1 ring-accent/30 text-foreground"
           >
             filtering: {beatTag}

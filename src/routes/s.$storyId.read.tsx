@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useLocation } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
@@ -95,6 +95,7 @@ export const Route = createFileRoute("/s/$storyId/read")({
 
 function ReaderRoute() {
   const { storyId } = Route.useParams();
+  const location = useLocation();
   useRealtimeStory(storyId);
   const { data: storyMaybe } = useSuspenseQuery(storyQueryOptions(storyId));
   const { data: stories } = useSuspenseQuery(storiesListQueryOptions);
@@ -149,6 +150,15 @@ function ReaderRoute() {
     const t = setTimeout(() => setReady(true), 200);
     return () => clearTimeout(t);
   }, []);
+
+  // Voting deep links land on the shared carousel after the article mounts.
+  useEffect(() => {
+    if (!ready || location.hash !== "pending") return;
+    const timer = setTimeout(() => {
+      document.getElementById("pending")?.scrollIntoView({ behavior: "auto", block: "start" });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [ready, location.hash, story.id]);
 
 
   // If a deep-link beat is provided, set the bookmark to it and scroll once ready.
@@ -370,7 +380,7 @@ function ReaderRoute() {
           className="mx-auto px-6 py-3 flex items-center gap-3"
           style={{ maxWidth: `${measurePx}px` }}
         >
-          <BackButton fallback={{ to: "/s/$storyId", params: { storyId: story.id } }} label="back to story" />
+          <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <h1 className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.18em] text-foreground/60 truncate font-medium m-0">
             <BookOpen className="size-3.5" aria-hidden />
             read mode
@@ -423,9 +433,16 @@ function ReaderRoute() {
               {/* ====== INLINE STORY HEADER ====== */}
               <header className="not-prose space-y-4 pb-6 mb-4 border-b border-foreground/5 font-sans">
                 {story.cover && (
-                  <div className="aspect-[16/9] w-full rounded-2xl overflow-hidden ring-1 ring-foreground/5 bg-foreground/[0.02]">
+                  <Link
+                    to="/s/$storyId"
+                    params={{ storyId: story.id }}
+                    search={{ view: "jacket" }}
+                    aria-label={`Story details and credits for ${story.title}`}
+                    title="Story details & credits"
+                    className="block aspect-[16/9] w-full rounded-2xl overflow-hidden ring-1 ring-foreground/5 bg-foreground/[0.02] transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-4"
+                  >
                     <img src={story.cover} alt="" className="size-full object-cover" />
-                  </div>
+                  </Link>
                 )}
                 <div className="space-y-1.5">
                   <h1 className="font-serif text-3xl leading-tight text-foreground">{story.title}</h1>
@@ -606,11 +623,10 @@ function ReaderRoute() {
 
               <div className="pt-8 text-center">
                 <Link
-                  to="/s/$storyId"
-                  params={{ storyId: story.id }}
+                  to="/"
                   className="inline-block text-[12px] text-foreground/50 hover:text-foreground lowercase font-sans"
                 >
-                  ← back to live
+                  ← back to discovery
                 </Link>
               </div>
             </article>

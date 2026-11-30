@@ -19,7 +19,7 @@ export function ProfileWallet({ earnings, unlocks, activity, onTopUp }: {
     <Button className="my-6" onClick={onTopUp}><Plus />Add stars</Button>
     <h3 className="font-serif text-2xl">Active positions</h3>
     {!active.length ? <p className="mt-3 text-sm text-muted-foreground">No stars in open rounds.</p> : <ul className="mt-3 divide-y divide-border">{active.map((row) => <li key={row.id} className="flex items-start justify-between gap-4 py-3 text-sm">
-      {row.storyId ? <Link className="line-clamp-2 font-serif text-lg" to="/s/$storyId" params={{ storyId: row.storyId }}>{row.text}</Link> : <p className="line-clamp-2">{row.text}</p>}
+      {row.storyId ? <Link className="line-clamp-2 font-serif text-lg" to="/s/$storyId/read" params={{ storyId: row.storyId }}>{row.text}</Link> : <p className="line-clamp-2">{row.text}</p>}
       <span className="shrink-0 tabular-nums">{row.amount} ★</span>
     </li>)}</ul>}
     <h3 className="mt-8 font-serif text-2xl">Activity</h3>
