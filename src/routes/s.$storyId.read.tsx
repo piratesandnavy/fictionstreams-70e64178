@@ -533,7 +533,7 @@ function ReaderRoute() {
               })}
 
               {/* decision-point divider */}
-              <div ref={dividerRef} className="scroll-mt-24 pt-10">
+              <div id="pending" ref={dividerRef} className="scroll-mt-28 pt-10">
                 {isEnded ? (
                   <>
                     <div className="flex items-center gap-3 text-[10px] tracking-[0.3em] uppercase text-foreground/35">
