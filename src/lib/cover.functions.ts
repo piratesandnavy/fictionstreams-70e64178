@@ -10,7 +10,7 @@ const EXT: Record<string, string> = {
 };
 
 export const uploadGeneratedCover = createServerFn({ method: "POST" })
-  .inputValidator((data: Input) => {
+  .validator((data: Input) => {
     if (!data || typeof data.b64 !== "string" || data.b64.length < 100) {
       throw new Error("Invalid image payload");
     }

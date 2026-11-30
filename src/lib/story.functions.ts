@@ -15,7 +15,7 @@ function slugify(s: string): string {
 
 export const createStoryFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         title: z.string().trim().min(3).max(80),
@@ -116,7 +116,7 @@ export const createStoryFn = createServerFn({ method: "POST" })
 
 export const proposeBranchFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         storyId: z.string().min(1).max(120),
@@ -148,7 +148,7 @@ export const proposeBranchFn = createServerFn({ method: "POST" })
   });
 
 export const getProposalTalliesFn = createServerFn({ method: "GET" })
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ storyId: z.string().min(1).max(120) }).parse(input),
   )
   .handler(async ({ data }) => {
@@ -160,7 +160,7 @@ export const getProposalTalliesFn = createServerFn({ method: "GET" })
 
 export const markCanonFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         storyId: z.string().min(1).max(120),
@@ -227,7 +227,7 @@ async function computeTally(storyId: string, roundKey: string) {
 }
 
 export const getCloseVoteTallyFn = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ storyId: z.string().min(1).max(120) }).parse(input))
+  .validator((input) => z.object({ storyId: z.string().min(1).max(120) }).parse(input))
   .handler(async ({ data }) => {
     const roundKey = await getRoundKey(data.storyId);
     const t = await computeTally(data.storyId, roundKey);
@@ -236,7 +236,7 @@ export const getCloseVoteTallyFn = createServerFn({ method: "GET" })
 
 export const castCloseVoteFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ storyId: z.string().min(1).max(120) }).parse(input))
+  .validator((input) => z.object({ storyId: z.string().min(1).max(120) }).parse(input))
   .handler(async ({ data, context }) => {
     const { userId } = context;
     const roundKey = await getRoundKey(data.storyId);

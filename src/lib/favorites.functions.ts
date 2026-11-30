@@ -6,7 +6,7 @@ const input = (d: unknown) => z.object({ storyId: z.string().min(1).max(120) }).
 
 export const isFavoriteFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input)
+  .validator(input)
   .handler(async ({ data, context }) => {
     const { data: row } = await context.supabase
       .from("follows").select("story_id")
@@ -16,7 +16,7 @@ export const isFavoriteFn = createServerFn({ method: "GET" })
 
 export const favoriteStoryFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input)
+  .validator(input)
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.rpc("favorite_story", { _story_id: data.storyId });
     if (error) throw new Error(error.message.includes("100") ? "You need 100★ to favorite" : "Could not favorite this story");
@@ -25,7 +25,7 @@ export const favoriteStoryFn = createServerFn({ method: "POST" })
 
 export const unfavoriteStoryFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(input)
+  .validator(input)
   .handler(async ({ data, context }) => {
     const { error } = await context.supabase.from("follows").delete()
       .eq("follower_id", context.userId).eq("story_id", data.storyId);

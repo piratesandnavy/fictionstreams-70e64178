@@ -6,7 +6,7 @@ import { DROP_LIMIT, EXTRA_CLIFFHANGERS_COST, validateCliffhangers } from "./cli
 
 export const generateCliffhangersFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({
+  .validator((input: unknown) => z.object({
     text: z.string().trim().min(1).max(DROP_LIMIT - 20),
     parentText: z.string().max(DROP_LIMIT),
     storyId: z.string().max(120).optional(),

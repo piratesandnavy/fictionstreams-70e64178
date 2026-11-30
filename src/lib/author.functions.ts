@@ -24,7 +24,7 @@ function wordCount(s: string): number {
 }
 
 export const getAuthorProfileFn = createServerFn({ method: "GET" })
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ handle: z.string().min(1).max(40) }).parse(input),
   )
   .handler(async ({ data }): Promise<AuthorProfile | null> => {
@@ -103,7 +103,7 @@ export const getAuthorProfileFn = createServerFn({ method: "GET" })
   });
 
 export const getAuthorRankFn = createServerFn({ method: "GET" })
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ handle: z.string().min(1).max(40) }).parse(input),
   )
   .handler(async ({ data }): Promise<{ rank: number; total: number; words: number }> => {

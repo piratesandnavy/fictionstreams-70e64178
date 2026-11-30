@@ -12,7 +12,7 @@ export const getWalletFn = createServerFn({ method: "GET" })
 
 export const placeStakeFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         storyId: z.string().min(1).max(120),
@@ -39,7 +39,7 @@ export const placeStakeFn = createServerFn({ method: "POST" })
 
 export const cancelStakeFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ stakeId: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data, context }) => {

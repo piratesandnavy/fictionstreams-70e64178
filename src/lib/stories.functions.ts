@@ -8,14 +8,14 @@ export const listStoriesFn = createServerFn({ method: "GET" }).handler(async () 
 });
 
 export const getStoryFn = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ id: z.string().min(1).max(120) }).parse(input))
+  .validator((input) => z.object({ id: z.string().min(1).max(120) }).parse(input))
   .handler(async ({ data }) => {
     return fetchStoryById(data.id);
   });
 
 export const archiveStoryFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         storyId: z.string().min(1).max(120),
@@ -59,7 +59,7 @@ export const archiveStoryFn = createServerFn({ method: "POST" })
 
 export const updateStoryCoverFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         storyId: z.string().min(1).max(120),

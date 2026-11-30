@@ -24,7 +24,7 @@ const KINDS = [
 /** Register or refresh a device for push delivery. */
 export const registerDeviceFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         platform: z.enum(["ios", "android", "web"]),
@@ -56,7 +56,7 @@ export const registerDeviceFn = createServerFn({ method: "POST" })
 
 export const unregisterDeviceFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ deviceId: z.string().min(1).max(200) }).parse(input))
+  .validator((input) => z.object({ deviceId: z.string().min(1).max(200) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await supabase
@@ -90,7 +90,7 @@ export const getNotificationPreferencesFn = createServerFn({ method: "GET" })
 
 export const updateNotificationPreferencesFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         push_enabled: z.boolean().optional(),

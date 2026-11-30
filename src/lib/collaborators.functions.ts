@@ -35,7 +35,7 @@ async function assertOwner(supabaseAdmin: any, storyId: string, userId: string) 
 
 export const inviteCollaboratorsFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         storyId: z.string().min(1).max(120),
@@ -120,7 +120,7 @@ export const inviteCollaboratorsFn = createServerFn({ method: "POST" })
 
 export const listCollaboratorsFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ storyId: z.string().min(1).max(120) }).parse(input))
+  .validator((input) => z.object({ storyId: z.string().min(1).max(120) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     await assertOwner(supabaseAdmin, data.storyId, context.userId);
@@ -176,7 +176,7 @@ export const listCollaboratorsFn = createServerFn({ method: "GET" })
 
 export const updateCollaboratorRoleFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         storyId: z.string().min(1).max(120),
@@ -199,7 +199,7 @@ export const updateCollaboratorRoleFn = createServerFn({ method: "POST" })
 
 export const removeCollaboratorFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ storyId: z.string().min(1).max(120), userId: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -216,7 +216,7 @@ export const removeCollaboratorFn = createServerFn({ method: "POST" })
 
 export const revokeInvitationFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ invitationId: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ invitationId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: inv, error } = await supabaseAdmin
@@ -236,7 +236,7 @@ export const revokeInvitationFn = createServerFn({ method: "POST" })
   });
 
 export const getInvitationByTokenFn = createServerFn({ method: "GET" })
-  .inputValidator((input) => z.object({ token: z.string().min(8).max(64) }).parse(input))
+  .validator((input) => z.object({ token: z.string().min(8).max(64) }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: inv, error } = await supabaseAdmin
@@ -281,7 +281,7 @@ export const getInvitationByTokenFn = createServerFn({ method: "GET" })
 
 export const acceptInvitationFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ token: z.string().min(8).max(64) }).parse(input))
+  .validator((input) => z.object({ token: z.string().min(8).max(64) }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { userId } = context;

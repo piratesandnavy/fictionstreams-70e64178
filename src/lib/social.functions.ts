@@ -83,7 +83,7 @@ export const getSocialFn = createServerFn({ method: "GET" })
 
 export const toggleFollowFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ handle: z.string().min(2).max(40) }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -127,7 +127,7 @@ export const toggleFollowFn = createServerFn({ method: "POST" })
 
 export const addNotificationFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         kind: z.enum([

@@ -27,7 +27,7 @@ export const getMyProfile = createServerFn({ method: "GET" })
 
 export const upsertMyProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { handle?: string; hue?: string; bio?: string }) =>
+  .validator((input: { handle?: string; hue?: string; bio?: string }) =>
     z
       .object({
         handle: handleSchema.optional(),

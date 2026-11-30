@@ -6,7 +6,7 @@ import { CAST_MAX, normalizeCast } from "./cast";
 /** Reads the opening drop (plus jacket) and returns the named characters with a short visual/role anchor. */
 export const extractCastFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({
+  .validator((input: unknown) => z.object({
     title: z.string().trim().max(80),
     tagline: z.string().trim().max(160),
     text: z.string().trim().min(1).max(280),

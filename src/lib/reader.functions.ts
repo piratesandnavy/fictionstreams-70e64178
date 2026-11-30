@@ -23,7 +23,7 @@ const BranchIdSchema = z.string().min(1).max(120);
 
 export const getReaderStateFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ storyId: StoryIdSchema }).parse(input))
+  .validator((input) => z.object({ storyId: StoryIdSchema }).parse(input))
   .handler(async ({ data, context }): Promise<ReaderState> => {
     const { supabase, userId } = context;
     const [bookmarkRes, hlRes] = await Promise.all([
@@ -63,7 +63,7 @@ export const getReaderStateFn = createServerFn({ method: "GET" })
 
 export const setBookmarkFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ storyId: StoryIdSchema, branchId: BranchIdSchema }).parse(input),
   )
   .handler(async ({ data, context }) => {
@@ -85,7 +85,7 @@ export const setBookmarkFn = createServerFn({ method: "POST" })
 
 export const clearBookmarkFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ storyId: StoryIdSchema }).parse(input))
+  .validator((input) => z.object({ storyId: StoryIdSchema }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { error } = await supabase
@@ -99,7 +99,7 @@ export const clearBookmarkFn = createServerFn({ method: "POST" })
 
 export const addHighlightFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z
       .object({
         storyId: StoryIdSchema,
@@ -141,7 +141,7 @@ export const addHighlightFn = createServerFn({ method: "POST" })
 
 export const removeHighlightFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) => z.object({ id: z.string().uuid() }).parse(input))
+  .validator((input) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { error } = await supabase
@@ -155,7 +155,7 @@ export const removeHighlightFn = createServerFn({ method: "POST" })
 
 export const updateHighlightNoteFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input) =>
+  .validator((input) =>
     z.object({ id: z.string().uuid(), note: z.string().max(2000).nullable() }).parse(input),
   )
   .handler(async ({ data, context }) => {

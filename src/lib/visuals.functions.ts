@@ -8,7 +8,7 @@ const target = z.object({ branchId: z.string().min(1).max(200).optional(), story
 
 /** Guests: every visual comes back locked, without media. */
 export const listVisualsFn = createServerFn({ method: "GET" })
-  .inputValidator((d) => target.parse(d))
+  .validator((d) => target.parse(d))
   .handler(async ({ data }) => {
     const { listVisuals, listStoryVisuals } = await import("./visuals.server");
     return data.branchId ? listVisuals(data.branchId, null) : listStoryVisuals(data.storyId!, null);
@@ -17,7 +17,7 @@ export const listVisualsFn = createServerFn({ method: "GET" })
 /** Signed-in: media only for visuals the caller produced or unlocked. */
 export const listMyVisualsFn = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => target.parse(d))
+  .validator((d) => target.parse(d))
   .handler(async ({ data, context }) => {
     const { listVisuals, listStoryVisuals } = await import("./visuals.server");
     return data.branchId ? listVisuals(data.branchId, context.userId) : listStoryVisuals(data.storyId!, context.userId);
@@ -25,7 +25,7 @@ export const listMyVisualsFn = createServerFn({ method: "GET" })
 
 export const unlockVisualFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ visualId: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ visualId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { unlockVisual } = await import("./visuals.server");
     return unlockVisual(context.userId, data.visualId);
@@ -41,7 +41,7 @@ export const visualCooldownFn = createServerFn({ method: "GET" })
 
 export const createVisualFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({
+  .validator((d) => z.object({
     branchId: z.string().min(1).max(200),
     kind: z.enum(["panel", "video"]),
     style: z.enum(STYLES), scene: z.string().max(SCENE_MAX * 2).default(""),
@@ -58,7 +58,7 @@ export const createVisualFn = createServerFn({ method: "POST" })
 
 export const refreshVideoFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ visualId: z.string().uuid() }).parse(d))
+  .validator((d) => z.object({ visualId: z.string().uuid() }).parse(d))
   .handler(async ({ data, context }) => {
     const { refreshVideo } = await import("./visuals.server");
     return refreshVideo(context.userId, data.visualId);
@@ -66,7 +66,7 @@ export const refreshVideoFn = createServerFn({ method: "POST" })
 
 export const voteVisualFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ visualId: z.string().uuid(), vote: z.boolean() }).parse(d))
+  .validator((d) => z.object({ visualId: z.string().uuid(), vote: z.boolean() }).parse(d))
   .handler(async ({ data, context }) => {
     const { voteVisual } = await import("./visuals.server");
     await voteVisual(context.userId, data.visualId, data.vote);
