@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const DRAFT_KEY = "fs:create-draft:v1";
+import { CREATE_DRAFT_KEY as DRAFT_KEY, clearPublishedDraft } from "@/lib/create-draft";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
@@ -109,6 +109,13 @@ function CreateStoryRoute() {
   const [openingBeat, setOpeningBeat] = useState("");
   const [cadenceId, setCadenceId] = useState<string>(DEFAULT_CADENCE.id);
   const [firstPublishStoryId, setFirstPublishStoryId] = useState<string | null>(null);
+  const [publishedStory, setPublishedStory] = useState<{
+    title: string;
+    coverUrl: string | null;
+    openingBeat: string;
+    cadenceLabel: string;
+    handle: string | undefined;
+  } | null>(null);
 
   // co-authors — invites sent at publish time via inviteCollaboratorsFn
   type PendingInvite = { id: string; kind: "handle" | "link"; value: string; role: CollabRole };
@@ -188,6 +195,35 @@ function CreateStoryRoute() {
       /* ignore */
     }
   }, [draftLoaded, title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step, cast, castFor]);
+
+  const resetCreateState = () => {
+    // Suspend persistence until this creation session unmounts. The celebration
+    // can briefly dismiss before navigation, but must never recreate the draft.
+    setDraftLoaded(false);
+    setTitle("");
+    setTagline("");
+    setTags([]);
+    setOpeningBeat("");
+    setCadenceId(DEFAULT_CADENCE.id);
+    setCoverUrl(null);
+    setCoverPreview(null);
+    setCoverPrompt("");
+    setCoverStyle(null);
+    setCoverError(null);
+    setCoverGenerating(false);
+    setCoverSaving(false);
+    setHasGeneratedCover(false);
+    coverGeneratingRef.current = false;
+    setCoInvites([]);
+    setCoDraft("");
+    setCoRole("co_author");
+    setPublishedLinks([]);
+    setCast([]);
+    setCastFor(null);
+    setCastLoading(false);
+    setStep(0);
+    setDir("fwd");
+  };
 
   const cadence = CADENCE.find((c) => c.id === cadenceId) ?? DEFAULT_CADENCE;
   const beatLen = openingBeat.length;
@@ -324,6 +360,16 @@ function CreateStoryRoute() {
       },
       {
         onSuccess: async (res) => {
+          // Keep celebration data separate from the now-empty creation form.
+          setPublishedStory({
+            title: title.trim(),
+            coverUrl,
+            openingBeat: openingBeat.trim(),
+            cadenceLabel: cadence.label,
+            handle: user?.handle,
+          });
+          clearPublishedDraft({ removeItem: (key) => localStorage.removeItem(key) }, resetCreateState);
+          setFirstPublishStoryId(res.id);
           qc.invalidateQueries({ queryKey: ["stories"] });
           addNotification({
             type: "round_settled",
@@ -352,12 +398,6 @@ function CreateStoryRoute() {
               toast.error(e instanceof Error ? e.message : "could not send invitations");
             }
           }
-          try {
-            localStorage.removeItem(DRAFT_KEY);
-          } catch {
-            /* ignore */
-          }
-          setFirstPublishStoryId(res.id);
         },
         onError: (e: Error) => toast.error(e.message),
       },
@@ -452,18 +492,12 @@ function CreateStoryRoute() {
     </div>
   );
 
-  if (firstPublishStoryId) {
+  if (firstPublishStoryId && publishedStory) {
     return (
         <PublishCelebrationOverlay
           newStoryId={firstPublishStoryId}
           inviteLinks={publishedLinks}
-          story={{
-            title: title.trim(),
-            coverUrl,
-            openingBeat: openingBeat.trim(),
-            cadenceLabel: cadence.label,
-            handle: user?.handle,
-          }}
+          story={publishedStory}
           onDismiss={() => setFirstPublishStoryId(null)}
         />
     );
