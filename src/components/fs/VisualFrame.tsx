@@ -1,3 +1,4 @@
+import { ProductionStage } from "./FilmCrew";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Clapperboard, Crown, ImageIcon, Loader2, Lock } from "lucide-react";
@@ -73,6 +74,6 @@ export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode
 /** Reader mode: the drop's top cut, inline under its text. */
 export function ReaderDropVisual({ visuals }: { visuals: Visual[] }) {
   const top = visuals.find((v) => v.status === "ready");
-  if (!top) return null;
+  if (!top) return visuals.some((v) => v.status === "rendering") ? <div className="my-6 not-prose"><ProductionStage /></div> : null;
   return <div className="my-6 not-prose"><VisualFrame v={top} /></div>;
 }
