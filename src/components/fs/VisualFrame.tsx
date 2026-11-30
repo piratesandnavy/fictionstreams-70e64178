@@ -78,11 +78,11 @@ export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode
       ) : v.kind === "panel" ? (
         <img src={v.mediaUrl} alt={`${v.style} panel for this drop`} className="w-full max-h-[480px] object-cover" loading="lazy" />
       ) : (
-        <video src={v.mediaUrl} controls playsInline loop preload="none" className="w-full max-h-[480px] bg-black" />
+        <video src={v.mediaUrl} controls playsInline preload="metadata" className="w-full max-h-[480px] bg-black" />
       )}
       <figcaption className="flex items-center gap-2 px-3 py-2 text-[10px] lowercase text-foreground/50">
         {v.isFounding && <Crown className="size-3 text-accent" aria-label="founding producer" />}
-        <span>produced by @{v.producer ?? "reader"}</span>
+        <span>produced by @{(v.producer ?? "reader").replace(/^@+/, "")}</span>
         <span className="text-foreground/30">· {v.style}{!v.isFounding && " · alt cut"}</span>
         {footer}
       </figcaption>
