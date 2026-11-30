@@ -23,6 +23,7 @@ import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { ReaderPendingBranches } from "@/components/fs/ReaderPendingBranches";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
 import { ReaderDropVisual, useVisuals } from "@/components/fs/VisualFrame";
+import { AuthorTools } from "@/components/fs/AuthorTools";
 
 
 const storyQueryOptions = (id: string) =>
@@ -716,16 +717,34 @@ function ReaderRoute() {
 
 
       {/* ====== Floating "jump back to bookmark" ====== */}
-      {showArticle && bookmark && bookmarkIndex >= 0 && bookmarkOffscreen && (
+      <div className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-2">
+        {!!user?.id && user.id === story.authorId && (
+          <AuthorTools
+            inline
+            storyOnly
+            visible
+            closed={false}
+            onCloseRound={() => {}}
+            onPinBeat={() => {}}
+            onMarkCanon={() => {}}
+            storyId={story.id}
+            storyTitle={story.title}
+            storyTagline={story.tagline}
+            currentCover={story.cover}
+            archived={!!story.archived}
+          />
+        )}
+        {showArticle && bookmark && bookmarkIndex >= 0 && bookmarkOffscreen && (
         <button
           onClick={scrollToBookmark}
-          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-foreground text-background text-[12px] lowercase font-medium shadow-lg shadow-foreground/20 hover:opacity-90 transition-opacity animate-in fade-in slide-in-from-bottom-2 duration-300"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-foreground text-background text-[12px] lowercase font-medium shadow-lg shadow-foreground/20 hover:opacity-90 transition-opacity animate-in fade-in slide-in-from-bottom-2 duration-300"
           aria-label="jump to bookmark"
         >
           <BookmarkCheck className="size-3.5 text-accent" />
           jump to drop {bookmarkIndex + 1}
         </button>
       )}
+      </div>
 
       <BeatSelectionBar
         selection={selection}

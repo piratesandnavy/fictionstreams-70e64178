@@ -21,6 +21,8 @@ export function AuthorTools({
   storyTagline,
   currentCover,
   archived,
+  inline,
+  storyOnly,
 }: {
   visible: boolean;
   closed: boolean;
@@ -33,6 +35,10 @@ export function AuthorTools({
   storyTagline?: string;
   currentCover?: string | null;
   archived?: boolean;
+  /** Render without fixed positioning, for a parent floating stack. */
+  inline?: boolean;
+  /** Hide round controls (reader mode has no local round state). */
+  storyOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [coverOpen, setCoverOpen] = useState(false);
@@ -74,7 +80,7 @@ export function AuthorTools({
   const hasStoryActions = !!storyId;
 
   return (
-    <div className="fixed bottom-4 right-4 z-30 sm:right-[calc(50%-240px+12px)]">
+    <div className={inline ? "relative" : "fixed bottom-4 right-4 z-30 sm:right-[calc(50%-240px+12px)]"}>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button
@@ -93,6 +99,7 @@ export function AuthorTools({
           sideOffset={6}
           className="w-[260px] p-2 bg-background border-foreground/10 rounded-xl"
         >
+          {!storyOnly && (<>
           <div className="px-2 pt-1 pb-2 text-[10px] text-foreground/40 lowercase">
             round
           </div>
@@ -146,8 +153,10 @@ export function AuthorTools({
             </div>
           </div>
 
+          </>)}
+
           {hasStoryActions && (
-            <div className="mt-2 pt-2 border-t border-foreground/5">
+            <div className={storyOnly ? "" : "mt-2 pt-2 border-t border-foreground/5"}>
               <div className="px-2 pb-1.5 text-[10px] text-foreground/40 lowercase">
                 story
               </div>
