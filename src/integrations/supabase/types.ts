@@ -14,6 +14,87 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_coauthor_actions: {
+        Row: {
+          branch_id: string | null
+          created_at: string
+          kind: string
+          persona: string
+          round_key: string
+          story_id: string
+        }
+        Insert: {
+          branch_id?: string | null
+          created_at?: string
+          kind: string
+          persona: string
+          round_key: string
+          story_id: string
+        }
+        Update: {
+          branch_id?: string | null
+          created_at?: string
+          kind?: string
+          persona?: string
+          round_key?: string
+          story_id?: string
+        }
+        Relationships: []
+      }
+      ai_coauthor_rounds: {
+        Row: {
+          first_seen_at: string
+          round_key: string
+          story_id: string
+        }
+        Insert: {
+          first_seen_at?: string
+          round_key: string
+          story_id: string
+        }
+        Update: {
+          first_seen_at?: string
+          round_key?: string
+          story_id?: string
+        }
+        Relationships: []
+      }
+      ai_coauthor_state: {
+        Row: {
+          id: string
+          lease_until: string | null
+          paused_at: string | null
+          paused_reason: string | null
+        }
+        Insert: {
+          id: string
+          lease_until?: string | null
+          paused_at?: string | null
+          paused_reason?: string | null
+        }
+        Update: {
+          id?: string
+          lease_until?: string | null
+          paused_at?: string | null
+          paused_reason?: string | null
+        }
+        Relationships: []
+      }
+      ai_residents: {
+        Row: {
+          persona: string
+          user_id: string
+        }
+        Insert: {
+          persona: string
+          user_id: string
+        }
+        Update: {
+          persona?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       author_follows: {
         Row: {
           author_id: string
@@ -1009,6 +1090,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      acquire_ai_coauthor_lease: {
+        Args: { p_seconds: number }
+        Returns: boolean
+      }
+      ai_resident_vote: {
+        Args: { p_branch_id: string; p_story_id: string; p_user_id: string }
+        Returns: boolean
+      }
       cast_story_vote: {
         Args: { p_branch_id: string; p_story_id: string }
         Returns: string

@@ -1,3 +1,5 @@
+import { isAiResidentHandle } from "@/lib/ai-coauthors";
+import { AiResidentBadge } from "./AiResidentBadge";
 import { useFsUi } from "./FsUiContext";
 import { useNavigate } from "@tanstack/react-router";
 
@@ -27,6 +29,7 @@ export function AuthorLink({
       className={`lowercase hover:text-foreground transition-colors underline-offset-2 hover:underline ${className}`}
     >
       {handle}
+      {isAiResidentHandle(handle) && <AiResidentBadge className="ml-1" />}
     </button>
   );
 }

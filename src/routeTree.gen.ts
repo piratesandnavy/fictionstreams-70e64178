@@ -20,6 +20,7 @@ import { Route as SStoryIdRouteImport } from './routes/s.$storyId'
 import { Route as UHandleRouteImport } from './routes/u.$handle'
 import { Route as SStoryIdIndexRouteImport } from './routes/s.$storyId.index'
 import { Route as SStoryIdReadRouteImport } from './routes/s.$storyId.read'
+import { Route as ApiPublicCronAiCoauthorsRouteImport } from './routes/api/public/cron/ai-coauthors'
 import { Route as ApiPublicCronSettleRoundsRouteImport } from './routes/api/public/cron/settle-rounds'
 
 const IndexRoute = IndexRouteImport.update({
@@ -77,6 +78,12 @@ const SStoryIdReadRoute = SStoryIdReadRouteImport.update({
   path: '/read',
   getParentRoute: () => SStoryIdRoute,
 } as any)
+const ApiPublicCronAiCoauthorsRoute =
+  ApiPublicCronAiCoauthorsRouteImport.update({
+    id: '/api/public/cron/ai-coauthors',
+    path: '/api/public/cron/ai-coauthors',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicCronSettleRoundsRoute =
   ApiPublicCronSettleRoundsRouteImport.update({
     id: '/api/public/cron/settle-rounds',
@@ -96,6 +103,7 @@ export interface FileRoutesByFullPath {
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
   '/s/$storyId/': typeof SStoryIdIndexRoute
+  '/api/public/cron/ai-coauthors': typeof ApiPublicCronAiCoauthorsRoute
   '/api/public/cron/settle-rounds': typeof ApiPublicCronSettleRoundsRoute
 }
 export interface FileRoutesByTo {
@@ -109,6 +117,7 @@ export interface FileRoutesByTo {
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
   '/s/$storyId': typeof SStoryIdIndexRoute
+  '/api/public/cron/ai-coauthors': typeof ApiPublicCronAiCoauthorsRoute
   '/api/public/cron/settle-rounds': typeof ApiPublicCronSettleRoundsRoute
 }
 export interface FileRoutesById {
@@ -124,6 +133,7 @@ export interface FileRoutesById {
   '/u/$handle': typeof UHandleRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
   '/s/$storyId/': typeof SStoryIdIndexRoute
+  '/api/public/cron/ai-coauthors': typeof ApiPublicCronAiCoauthorsRoute
   '/api/public/cron/settle-rounds': typeof ApiPublicCronSettleRoundsRoute
 }
 export interface FileRouteTypes {
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/u/$handle'
     | '/s/$storyId/read'
     | '/s/$storyId/'
+    | '/api/public/cron/ai-coauthors'
     | '/api/public/cron/settle-rounds'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/u/$handle'
     | '/s/$storyId/read'
     | '/s/$storyId'
+    | '/api/public/cron/ai-coauthors'
     | '/api/public/cron/settle-rounds'
   id:
     | '__root__'
@@ -167,6 +179,7 @@ export interface FileRouteTypes {
     | '/u/$handle'
     | '/s/$storyId/read'
     | '/s/$storyId/'
+    | '/api/public/cron/ai-coauthors'
     | '/api/public/cron/settle-rounds'
   fileRoutesById: FileRoutesById
 }
@@ -180,6 +193,7 @@ export interface RootRouteChildren {
   InviteTokenRoute: typeof InviteTokenRoute
   SStoryIdRoute: typeof SStoryIdRouteWithChildren
   UHandleRoute: typeof UHandleRoute
+  ApiPublicCronAiCoauthorsRoute: typeof ApiPublicCronAiCoauthorsRoute
   ApiPublicCronSettleRoundsRoute: typeof ApiPublicCronSettleRoundsRoute
 }
 
@@ -262,6 +276,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SStoryIdReadRouteImport
       parentRoute: typeof SStoryIdRoute
     }
+    '/api/public/cron/ai-coauthors': {
+      id: '/api/public/cron/ai-coauthors'
+      path: '/api/public/cron/ai-coauthors'
+      fullPath: '/api/public/cron/ai-coauthors'
+      preLoaderRoute: typeof ApiPublicCronAiCoauthorsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/settle-rounds': {
       id: '/api/public/cron/settle-rounds'
       path: '/api/public/cron/settle-rounds'
@@ -296,6 +317,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteTokenRoute: InviteTokenRoute,
   SStoryIdRoute: SStoryIdRouteWithChildren,
   UHandleRoute: UHandleRoute,
+  ApiPublicCronAiCoauthorsRoute: ApiPublicCronAiCoauthorsRoute,
   ApiPublicCronSettleRoundsRoute: ApiPublicCronSettleRoundsRoute,
 }
 export const routeTree = rootRouteImport

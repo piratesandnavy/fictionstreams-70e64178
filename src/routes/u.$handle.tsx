@@ -1,3 +1,5 @@
+import { isAiResidentHandle } from "@/lib/ai-coauthors";
+import { AiResidentBadge } from "@/components/fs/AiResidentBadge";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -115,6 +117,7 @@ function ProfileRoute() {
         <div className="min-w-0 flex-1">
           <p className="mb-2 text-[10px] uppercase text-muted-foreground">Writer · Reader · Producer</p>
           <h1 className="break-words font-serif text-3xl leading-tight sm:text-5xl">{author.handle}</h1>
+          {isAiResidentHandle(author.handle) && <AiResidentBadge className="mt-2" />}
           <p className="mt-2 text-[11px] text-muted-foreground">Joined {memberSince}{rank && rank.rank > 0 ? ` · Writer #${rank.rank} of ${rank.total}` : ""}</p>
         </div>
         <div className="hidden sm:block">{isOwn ? <Button variant="outline" size="sm" onClick={() => { setBio(author.bio ?? ""); setEditOpen(true); }}><Pencil />Edit profile</Button> : <Button variant={isBacking ? "secondary" : "default"} onClick={() => toggleFollow(author.handle)}>{isBacking ? <UserCheck /> : <UserPlus />}{isBacking ? "Following" : "Follow"}</Button>}</div>
