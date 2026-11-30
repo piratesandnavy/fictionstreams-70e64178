@@ -611,28 +611,39 @@ function ReaderRoute() {
               })}
 
               {/* decision-point divider */}
-              <div ref={dividerRef} className="scroll-mt-24 pt-8">
-                <div className="flex items-center gap-3 text-[10px] tracking-[0.3em] uppercase text-foreground/35">
-                  <span className="flex-1 h-px bg-foreground/10" />
-                  {isEnded ? "end of story" : "you're caught up"}
-                  <span className="flex-1 h-px bg-foreground/10" />
-                </div>
-                {!isEnded && (
-                  <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2">
-                    <button
-                      onClick={scrollToTop}
-                      className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full ring-1 ring-foreground/15 text-[12px] lowercase text-foreground/70 hover:text-foreground hover:ring-foreground/40 transition-colors"
-                    >
-                      <ArrowUp className="size-3.5" />
-                      read from start
-                    </button>
+              <div ref={dividerRef} className="scroll-mt-24 pt-10">
+                {isEnded ? (
+                  <>
+                    <div className="flex items-center gap-3 text-[10px] tracking-[0.3em] uppercase text-foreground/35">
+                      <span className="flex-1 h-px bg-foreground/10" />
+                      end of story
+                      <span className="flex-1 h-px bg-foreground/10" />
+                    </div>
+                    <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2">
+                      <button
+                        onClick={scrollToTop}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-full ring-1 ring-foreground/15 text-[12px] lowercase text-foreground/70 hover:text-foreground hover:ring-foreground/40 transition-colors"
+                      >
+                        <ArrowUp className="size-3.5" />
+                        read from start
+                      </button>
+                    </div>
+                    <p className="text-center text-[11px] text-foreground/35 lowercase mt-4">
+                      scroll up to revisit any drop.
+                    </p>
+                  </>
+                ) : (
+                  <div className="text-center">
+                    <span className="mx-auto mb-6 block h-px w-16 bg-foreground/12" />
+                    <h2 className="font-serif text-[1.5em] leading-[1.2] text-balance text-foreground">
+                      Your votes will determine the next drop of the story…
+                    </h2>
+                    <p className="mx-auto mt-3 max-w-[34ch] text-[0.62em] leading-snug text-balance text-foreground/50">
+                      Pick a branch, stake your stars — the winning branch becomes canon.
+                    </p>
+                    <span className="mx-auto mt-7 block h-px w-16 bg-foreground/12" />
                   </div>
                 )}
-                <p className="text-center text-[11px] text-foreground/35 lowercase mt-4">
-                  {isEnded
-                    ? "scroll up to revisit any drop."
-                    : "scroll up to read backwards through the story."}
-                </p>
               </div>
 
               {!isEnded && story.status !== "upcoming" && (
