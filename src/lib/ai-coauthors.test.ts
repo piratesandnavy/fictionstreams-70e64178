@@ -6,21 +6,32 @@ const ai = { maya: "m", julian: "j" };
 const H = 3600_000;
 
 describe("proportional AI proposals", () => {
-  it("waits 20% of a 1h cadence (12 min) before the first branch", () => {
-    const base = { cadenceHours: 1, firstSeenAt: 0, proposals: [], aiUserIds: ai, aiProposed: [] };
-    assert.equal(proposalDue({ ...base, now: 11 * 60_000 }), null);
-    assert.notEqual(proposalDue({ ...base, now: 12 * 60_000 }), null);
+  it("waits exactly 1 hour on a 24-hour cadence before the first branch", () => {
+    const base = { cadenceHours: 24, firstSeenAt: 0, proposals: [], aiUserIds: ai, aiProposed: [] };
+    assert.equal(proposalDue({ ...base, now: H - 1 }), null);
+    assert.notEqual(proposalDue({ ...base, now: H }), null);
+  });
+  it("scales proposal waits proportionally on a 12-hour cadence", () => {
+    const base = { cadenceHours: 12, firstSeenAt: 0, proposals: [], aiUserIds: ai, aiProposed: [] };
+    assert.equal(proposalDue({ ...base, now: H / 2 - 1 }), null);
+    assert.notEqual(proposalDue({ ...base, now: H / 2 }), null);
+    const one = { ...base, proposals: [{ id: "b", authorId: "m" }], aiProposed: ["maya" as const] };
+    assert.equal(proposalDue({ ...one, now: H - 1 }), null);
+    assert.equal(proposalDue({ ...one, now: H }), "julian");
   });
   it("uses a 3 minute minimum for very fast cadences", () => {
     const base = { cadenceHours: 0.1, firstSeenAt: 0, proposals: [], aiUserIds: ai, aiProposed: [] };
     assert.equal(proposalDue({ ...base, now: 2 * 60_000 }), null);
     assert.notEqual(proposalDue({ ...base, now: 3 * 60_000 }), null);
+    const one = { ...base, proposals: [{ id: "b", authorId: "m" }], aiProposed: ["maya" as const] };
+    assert.equal(proposalDue({ ...one, now: 3 * 60_000 - 1 }), null);
+    assert.equal(proposalDue({ ...one, now: 3 * 60_000 }), "julian");
   });
-  it("counters a lone branch at 35% with the other persona and never adds a third", () => {
-    const one = { cadenceHours: 1, firstSeenAt: 0, aiUserIds: ai, proposals: [{ id: "b", authorId: "m" }], aiProposed: ["maya" as const] };
-    assert.equal(proposalDue({ ...one, now: 0.3 * H }), null);
-    assert.equal(proposalDue({ ...one, now: 0.35 * H }), "julian");
-    assert.equal(proposalDue({ ...one, now: H, proposals: [{ id: "a", authorId: "h" }, { id: "b", authorId: "m" }] }), null);
+  it("counters a lone branch at 2 hours on a 24-hour cadence and never adds a third", () => {
+    const one = { cadenceHours: 24, firstSeenAt: 0, aiUserIds: ai, proposals: [{ id: "b", authorId: "m" }], aiProposed: ["maya" as const] };
+    assert.equal(proposalDue({ ...one, now: 2 * H - 1 }), null);
+    assert.equal(proposalDue({ ...one, now: 2 * H }), "julian");
+    assert.equal(proposalDue({ ...one, now: 24 * H, proposals: [{ id: "a", authorId: "h" }, { id: "b", authorId: "m" }] }), null);
   });
 });
 

@@ -33,8 +33,8 @@ export const AI_HANDLES = new Set(Object.values(PERSONAS).map((p) => p.handle));
 export const isAiResidentHandle = (handle: string | null | undefined) =>
   !!handle && AI_HANDLES.has(handle.replace(/^@/, "").toLowerCase());
 
-export const FIRST_PROPOSAL_SHARE = 0.2;
-export const COUNTER_PROPOSAL_SHARE = 0.35;
+export const FIRST_PROPOSAL_SHARE = 1 / 24; // 1 hour on a 24-hour cadence
+export const COUNTER_PROPOSAL_SHARE = 1 / 12; // 2 hours on a 24-hour cadence
 export const VOTE_WINDOW_SHARE = 0.25;
 export const MIN_IDLE_MS = 3 * 60_000;
 export const MAX_PROPOSALS_FOR_AI = 2; // AI never adds a branch once two exist
