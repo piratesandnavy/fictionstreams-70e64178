@@ -431,14 +431,12 @@ function StoryRoute() {
                         aria-expanded={branchesOpen}
                         aria-controls="story-branches"
                         onClick={() => setBranchesOpen((open) => !open)}
-                        className="h-auto w-full justify-between gap-3 whitespace-normal p-4 text-left"
+                        className="h-auto w-full justify-between gap-3 whitespace-normal px-4 py-2.5 text-left"
+                        aria-label={branchesOpen ? "Hide branches" : "Show branches"}
                       >
                         <Vote className="text-accent shrink-0" />
-                        <span className="min-w-0 flex-1 space-y-1">
-                          <span className="block text-base">{branchesOpen ? "Hide branches" : "Vote on the next drop"}</span>
-                          <span className="block text-xs font-normal text-muted-foreground">
-                            {filteredProposals.length} {filteredProposals.length === 1 ? "branch" : "branches"} · {totalVotes} votes · {totalStakeAll}★ in bets
-                          </span>
+                        <span className="min-w-0 flex-1 text-sm">
+                          {filteredProposals.length} {filteredProposals.length === 1 ? "branch" : "branches"} · {totalVotes} votes · {totalStakeAll}★ in bets
                         </span>
                         <ChevronDown className={`shrink-0 transition-transform motion-reduce:transition-none ${branchesOpen ? "rotate-180" : ""}`} />
                       </Button>
