@@ -1,7 +1,6 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { recordStoryReadFn } from "@/lib/story-reads.functions";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
 import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
@@ -24,6 +23,9 @@ import { ReaderPendingBranches } from "@/components/fs/ReaderPendingBranches";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
 import { ReaderDropVisual, useVisuals } from "@/components/fs/VisualFrame";
 import { AuthorTools } from "@/components/fs/AuthorTools";
+import { BeatText } from "@/components/fs/BeatText";
+import { useRecordStoryRead } from "@/lib/use-record-story-read";
+import { useBeatSelection } from "@/lib/use-beat-selection";
 
 
 const storyQueryOptions = (id: string) =>
@@ -141,53 +143,7 @@ function ReaderRoute() {
   const dividerRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
   const initialScrollDoneRef = useRef(false);
-  const recordRead = useServerFn(recordStoryReadFn);
-  const queryClient = useQueryClient();
-  const recordedReads = useRef(new Set<string>());
-
-  // A visit alone is not reading: a canon drop must actually be visible.
-  useEffect(() => {
-    if (!ready || !user || canonical.length === 0) return;
-    const key = `${user.id}:${storyId}`;
-    if (recordedReads.current.has(key)) return;
-    const visible = new Set<string>();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let pending = false;
-    let disposed = false;
-    const schedule = () => {
-      if (timer) clearTimeout(timer);
-      if (document.visibilityState !== "visible" || visible.size === 0 || pending || recordedReads.current.has(key)) return;
-      timer = setTimeout(() => {
-        const branchId = visible.values().next().value;
-        if (!branchId || document.visibilityState !== "visible") return;
-        pending = true;
-        void recordRead({ data: { storyId, branchId } }).then(() => {
-          recordedReads.current.add(key);
-          void queryClient.invalidateQueries({ queryKey: ["stories"] });
-          void queryClient.invalidateQueries({ queryKey: ["story", storyId] });
-        }).catch(() => {
-          // Reading stays uninterrupted; retry on the next visible drop.
-        }).finally(() => { if (!disposed) pending = false; });
-      }, 1000);
-    };
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const id = (entry.target as HTMLElement).dataset.bid;
-        if (!id) continue;
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.5) visible.add(id);
-        else visible.delete(id);
-      }
-      schedule();
-    }, { threshold: [0, 0.5] });
-    Object.values(branchRefs.current).forEach((element) => { if (element) observer.observe(element); });
-    document.addEventListener("visibilitychange", schedule);
-    return () => {
-      disposed = true;
-      if (timer) clearTimeout(timer);
-      observer.disconnect();
-      document.removeEventListener("visibilitychange", schedule);
-    };
-  }, [ready, user?.id, storyId, canonical.length, recordRead, queryClient]);
+  useRecordStoryRead(storyId, ready && !!user && canonical.length > 0, () => Object.values(branchRefs.current), canonical.length);
 
   useEffect(() => {
     const t = setTimeout(() => setReady(true), 200);
@@ -357,59 +313,7 @@ function ReaderRoute() {
     return m;
   }, [highlights]);
 
-  // Detect a selection that is fully inside one drop span and surface the toolbar.
-  useEffect(() => {
-    if (!showArticle) return;
-    const onSelect = () => {
-      const sel = window.getSelection();
-      if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
-        setSelection(null);
-        return;
-      }
-      const range = sel.getRangeAt(0);
-      const startEl =
-        range.startContainer.nodeType === Node.ELEMENT_NODE
-          ? (range.startContainer as Element)
-          : range.startContainer.parentElement;
-      const endEl =
-        range.endContainer.nodeType === Node.ELEMENT_NODE
-          ? (range.endContainer as Element)
-          : range.endContainer.parentElement;
-      const startBeat = startEl?.closest("[data-bid]") as HTMLElement | null;
-      const endBeat = endEl?.closest("[data-bid]") as HTMLElement | null;
-      if (!startBeat || startBeat !== endBeat) {
-        setSelection(null);
-        return;
-      }
-      const branchId = startBeat.dataset.bid;
-      if (!branchId) return;
-      const branch = canonical.find((b: Branch) => b.id === branchId);
-      if (!branch) {
-        setSelection(null);
-        return;
-      }
-      const selected = sel.toString();
-      if (!selected || selected.length < 2) {
-        setSelection(null);
-        return;
-      }
-      const start = branch.text.indexOf(selected);
-      if (start < 0) {
-        setSelection(null);
-        return;
-      }
-      const rect = range.getBoundingClientRect();
-      setSelection({
-        branchId,
-        text: selected,
-        startOffset: start,
-        endOffset: start + selected.length,
-        rect: { top: rect.top, left: rect.left + rect.width / 2 },
-      });
-    };
-    document.addEventListener("selectionchange", onSelect);
-    return () => document.removeEventListener("selectionchange", onSelect);
-  }, [showArticle, canonical]);
+  useBeatSelection(showArticle, canonical, setSelection);
 
   const copyBeatLink = useCallback(
     (branchId: string) => {
@@ -760,61 +664,6 @@ function ReaderRoute() {
     </SoftDissolve>
   );
 }
-
-function BeatText({
-  text,
-  highlights,
-  onHighlightClick,
-}: {
-  text: string;
-  highlights: Highlight[];
-  onHighlightClick: (id: string) => void;
-}) {
-  // Merge non-overlapping, in-bounds highlights into segmented render.
-  const segments = useMemo(() => {
-    const valid = highlights
-      .filter((h) => h.startOffset >= 0 && h.endOffset <= text.length && h.endOffset > h.startOffset)
-      // Only keep highlights whose stored text still matches (tolerate beat-text edits).
-      .filter((h) => text.slice(h.startOffset, h.endOffset) === h.selectedText)
-      .sort((a, b) => a.startOffset - b.startOffset);
-    const out: Array<{ type: "text" | "hl"; text: string; id?: string; note?: string | null }> = [];
-    let cursor = 0;
-    for (const h of valid) {
-      if (h.startOffset < cursor) continue; // skip overlap
-      if (h.startOffset > cursor) out.push({ type: "text", text: text.slice(cursor, h.startOffset) });
-      out.push({ type: "hl", text: text.slice(h.startOffset, h.endOffset), id: h.id, note: h.note });
-      cursor = h.endOffset;
-    }
-    if (cursor < text.length) out.push({ type: "text", text: text.slice(cursor) });
-    return out;
-  }, [text, highlights]);
-
-  if (segments.length === 0) return <>{text}</>;
-
-  return (
-    <>
-      {segments.map((s, i) =>
-        s.type === "text" ? (
-          <Fragment key={i}>{s.text}</Fragment>
-        ) : (
-          <mark
-            key={i}
-            data-beat-action="highlight"
-            title={s.note ? `note: ${s.note} — click to remove` : "click to remove highlight"}
-            onClick={(e) => {
-              e.stopPropagation();
-              if (s.id) onHighlightClick(s.id);
-            }}
-            className="bg-accent/30 text-inherit rounded-sm px-0.5 cursor-pointer hover:bg-accent/50 transition-colors"
-          >
-            {s.text}
-          </mark>
-        ),
-      )}
-    </>
-  );
-}
-
 
 function RevealedBeatPanel({ branch, storyId }: { branch: Branch; storyId: string }) {
   const [notesOpen, setNotesOpen] = useState(false);

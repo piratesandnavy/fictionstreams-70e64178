@@ -21,3 +21,4 @@
 - Collaborator invites are link-first: @handles get in-app/push invites, everyone else gets an open invite link (no handle/email) the creator shares via native share or clipboard; never promise email delivery until an email sender exists.
 - Profile public content uses a publishable client and visible-parent reads; privileged network projections expose only claimed handles and avatar hues, never raw follow relationships or financial state.
 - Profile owner details take identity only from authenticated middleware; reading shelves, balances and producer receipts remain private, while portfolio media reuses permanent unlock checks and signed URLs.
+- Both story views share reading mechanics: BeatText highlights, useBeatSelection, useRecordStoryRead and ReaderDropVisual are used by reader mode and the regular view, so new reading features go into shared parts, not one view.

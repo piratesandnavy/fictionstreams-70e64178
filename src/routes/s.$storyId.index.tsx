@@ -26,6 +26,11 @@ import type { Proposal } from "@/lib/mock-story";
 import { X, Plus } from "lucide-react";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { toast } from "sonner";
+import { useReaderState } from "@/lib/use-reader-state";
+import { useRecordStoryRead } from "@/lib/use-record-story-read";
+import { useBeatSelection } from "@/lib/use-beat-selection";
+import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionBar";
+import { useVisuals } from "@/components/fs/VisualFrame";
 
 const storyQuery = (id: string) =>
   queryOptions({
@@ -132,6 +137,31 @@ function StoryRoute() {
   if (!story) throw notFound();
   const isAuthor = !!user?.id && user.id === story.authorId;
   if (story.archived && !isAuthor) throw notFound();
+
+  const { highlights, addHighlight, removeHighlight } = useReaderState(story.id);
+  const { data: storyVisuals = [] } = useVisuals({ storyId: story.id });
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const dropsRef = useRef<HTMLDivElement | null>(null);
+  const canonDrops = story.canonical ?? [];
+  useBeatSelection(canonDrops.length > 0, canonDrops, setSelection);
+  useRecordStoryRead(
+    storyId,
+    !!user && canonDrops.length > 0,
+    () => Array.from(dropsRef.current?.querySelectorAll("[data-bid]") ?? []),
+    canonDrops.length,
+  );
+  const saveSelection = (note?: string) => {
+    if (!selection) return;
+    addHighlight({
+      branchId: selection.branchId,
+      selectedText: selection.text,
+      startOffset: selection.startOffset,
+      endOffset: selection.endOffset,
+      ...(note ? { note } : {}),
+    });
+    window.getSelection()?.removeAllRanges();
+    setSelection(null);
+  };
 
   const propose = useServerFn(proposeBranchFn);
   const markCanon = useServerFn(markCanonFn);
@@ -451,13 +481,16 @@ function StoryRoute() {
                   />
                 </div>
 
-                <div className="space-y-14">
+                <div className="space-y-14" ref={dropsRef}>
                   {canonical.map((b) => (
                     <CanonicalBranch
                       key={b.id}
                       branch={b}
                       storyId={story.id}
                       dimmed={!!beatTag && b.beat !== beatTag}
+                      highlights={highlights.filter((h) => h.branchId === b.id)}
+                      onRemoveHighlight={removeHighlight}
+                      visuals={storyVisuals.filter((v) => v.branchId === b.id)}
                     />
                   ))}
 
@@ -593,6 +626,22 @@ function StoryRoute() {
         storyTagline={story.tagline}
         currentCover={story.cover}
         archived={!!story.archived}
+      />
+
+      <BeatSelectionBar
+        selection={selection}
+        onHighlight={() => saveSelection()}
+        onCopyLink={() => {
+          if (!selection) return;
+          const url = `${window.location.origin}/s/${story.id}/read?beat=${encodeURIComponent(selection.branchId)}`;
+          navigator.clipboard.writeText(url).then(() => toast.success("link copied")).catch(() => toast.error("couldn't copy link"));
+          setSelection(null);
+        }}
+        onAddNote={(note) => saveSelection(note)}
+        onDismiss={() => {
+          window.getSelection()?.removeAllRanges();
+          setSelection(null);
+        }}
       />
     </SoftDissolve>
   );

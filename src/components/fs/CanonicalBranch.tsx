@@ -10,6 +10,10 @@ import { DropVisuals } from "./DropVisuals";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { renderInline } from "@/lib/inline-md";
+import { BeatText } from "./BeatText";
+import { ReaderDropVisual } from "./VisualFrame";
+import type { Highlight } from "@/lib/reader.functions";
+import type { ComponentProps } from "react";
 
 const weightClass: Record<Branch["weight"], string> = {
   high: "text-3xl leading-tight opacity-100",
@@ -42,10 +46,16 @@ export function CanonicalBranch({
   branch,
   storyId,
   dimmed,
+  highlights = [],
+  onRemoveHighlight,
+  visuals = [],
 }: {
   branch: Branch;
   storyId: string;
   dimmed?: boolean;
+  highlights?: Highlight[];
+  onRemoveHighlight?: (id: string) => void;
+  visuals?: ComponentProps<typeof ReaderDropVisual>["visuals"];
 }) {
   const [open, setOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -54,20 +64,34 @@ export function CanonicalBranch({
 
   return (
     <article className={cn("group transition-opacity duration-300", dimmed && "opacity-30")}>
-      <button
-        onClick={() => setRevealed((v) => !v)}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={(e) => {
+          // Selecting text to highlight must not toggle the drop.
+          if (window.getSelection()?.toString()) return;
+          if ((e.target as HTMLElement).closest("[data-beat-action]")) return;
+          setRevealed((v) => !v);
+        }}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setRevealed((v) => !v); } }}
         aria-expanded={revealed}
         className="block w-full text-left cursor-pointer"
       >
         <p
+          data-bid={branch.id}
           className={cn(
             "font-serif text-pretty transition-all duration-500",
             weightClass[branch.weight],
           )}
         >
-          {renderInline(branch.text)}
+          {highlights.length > 0 ? (
+            <BeatText text={branch.text} highlights={highlights} onHighlightClick={(id) => onRemoveHighlight?.(id)} />
+          ) : (
+            renderInline(branch.text)
+          )}
         </p>
-      </button>
+      </div>
+      {!revealed && <ReaderDropVisual visuals={visuals} />}
 
       <div
         className={cn(

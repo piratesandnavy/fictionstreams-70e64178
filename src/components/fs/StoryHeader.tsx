@@ -30,6 +30,7 @@ export function StoryHeader({
         <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2">
           <div className="text-[10px] text-background/90 lowercase tabular-nums">
             {story.seasonsCount} season{story.seasonsCount !== 1 ? "s" : ""} · {story.contributors} authors
+            {(story.readersCount ?? 0) > 0 && <> · {story.readersCount} reader{story.readersCount === 1 ? "" : "s"}</>}
           </div>
           {story.closesAt && story.status !== "ended" && (
             <CountdownPill closesAt={story.closesAt} variant="chip" />
