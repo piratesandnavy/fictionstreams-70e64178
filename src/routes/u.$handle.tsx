@@ -53,7 +53,7 @@ function ProfileRoute() {
   const fullHandle = normalizeHandle(handle);
   const { data: author } = useSuspenseQuery(authorOptions(fullHandle));
   const { data: hub } = useSuspenseQuery(hubOptions(fullHandle));
-  const { user, following: followedPeople, isFollowing, toggleFollow, openWallet, openIntro, signOut } = useFsUi();
+  const { user, following: followedPeople, isFollowing, toggleFollow, openWallet, openStore, openIntro, signOut } = useFsUi();
   const isOwn = !!author && ownsProfile(user?.id ?? null, author.id);
   const qc = useQueryClient();
   const wallet = useWallet();
@@ -133,7 +133,7 @@ function ProfileRoute() {
 
     {isOwn && <section aria-label="Your star balance" className="flex items-center justify-between gap-3 border-y border-accent/30 bg-accent/10 px-4 py-5 sm:px-6">
       <div><p className="flex items-center gap-1.5 text-[11px] text-muted-foreground"><Wallet className="size-3" />Your wallet</p><p className="mt-1 flex items-center gap-2 font-serif text-3xl tabular-nums"><Star className="size-5 text-accent" />{wallet.isLoading ? "—" : wallet.balance.toLocaleString()}<span className="font-sans text-xs text-muted-foreground">stars</span></p><p className="mt-1 text-[11px] text-muted-foreground">{wallet.pending.toLocaleString()} in rounds · {privateData?.producerEarned.toLocaleString() ?? "—"} earned producing</p></div>
-      <div className="flex flex-col items-end gap-2"><Button size="sm" onClick={openWallet}><Plus />Add stars</Button><Button size="sm" variant="link" className="h-auto p-0 text-xs" onClick={() => setTab("wallet")}>View activity →</Button></div>
+      <div className="flex flex-col items-end gap-2"><Button size="sm" onClick={openStore}><Plus />Add stars</Button><Button size="sm" variant="link" className="h-auto p-0 text-xs" onClick={() => setTab("wallet")}>View activity →</Button></div>
     </section>}
 
     <Tabs value={tab} onValueChange={setTab} className="mt-5">
@@ -153,7 +153,7 @@ function ProfileRoute() {
       </TabsContent>
       {isOwn && <TabsContent value="following" className="mt-7"><h2 className="font-serif text-2xl">Your reading shelf</h2><div className="mt-5">{privateQuery.isLoading ? <p className="text-sm text-muted-foreground">Loading your stories…</p> : privateQuery.isError ? <ProfileRetry onRetry={() => privateQuery.refetch()} /> : <ProfileShelf stories={privateData?.shelf ?? []} reading />}</div></TabsContent>}
       <TabsContent value="network" className="mt-7"><Tabs value={networkTab} onValueChange={setNetworkTab}><TabsList><TabsTrigger value="followers">Followers · {hub.followers.length}</TabsTrigger><TabsTrigger value="following">Following · {hub.following.length}</TabsTrigger></TabsList><TabsContent value="followers"><ProfileNetwork people={hub.followers} empty="No followers yet." /></TabsContent><TabsContent value="following"><ProfileNetwork people={hub.following} empty="Not following anyone yet." /></TabsContent></Tabs></TabsContent>
-      {isOwn && <TabsContent value="wallet" className="mt-7">{privateQuery.isLoading ? <p className="text-sm text-muted-foreground">Loading wallet activity…</p> : privateQuery.isError ? <ProfileRetry onRetry={() => privateQuery.refetch()} /> : <ProfileWallet earnings={privateData?.producerEarned ?? 0} unlocks={privateData?.unlockCount ?? 0} activity={privateData?.activity ?? []} onTopUp={openWallet} />}</TabsContent>}
+      {isOwn && <TabsContent value="wallet" className="mt-7">{privateQuery.isLoading ? <p className="text-sm text-muted-foreground">Loading wallet activity…</p> : privateQuery.isError ? <ProfileRetry onRetry={() => privateQuery.refetch()} /> : <ProfileWallet earnings={privateData?.producerEarned ?? 0} unlocks={privateData?.unlockCount ?? 0} activity={privateData?.activity ?? []} onTopUp={openStore} />}</TabsContent>}
     </Tabs>
 
     <Sheet open={editOpen} onOpenChange={setEditOpen}><SheetContent side="bottom" className="mx-auto max-w-lg rounded-t-lg bg-background"><SheetHeader><SheetTitle className="font-serif text-2xl font-normal">Edit profile</SheetTitle></SheetHeader><label className="mt-5 block text-xs text-muted-foreground" htmlFor="profile-bio">Bio</label><div className="relative mt-2"><textarea id="profile-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={280} rows={4} className="w-full resize-none rounded-md border border-input bg-background p-3 pr-12 text-sm focus:outline-none focus:ring-1 focus:ring-ring" /><DictateButton className="absolute bottom-3 right-3" value={bio} onChange={setBio} maxLength={280} /></div><p className="mt-1 text-right text-[11px] text-muted-foreground">{bio.length}/280</p><div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => setEditOpen(false)}>Cancel</Button><Button disabled={edit.isPending} onClick={() => edit.mutate()}>{edit.isPending ? "Saving…" : "Save profile"}</Button></div></SheetContent></Sheet>

@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { FsUiProvider } from "@/components/fs/FsUiContext";
 import { AuthorSheet } from "@/components/fs/AuthorSheet";
 import { WalletDrawer } from "@/components/fs/WalletDrawer";
+import { StoreDialog } from "@/components/fs/StoreDialog";
 import { SignInDialog } from "@/components/fs/SignInDialog";
 import { ClaimHandleDialog } from "@/components/fs/ClaimHandleDialog";
 import { KeymapOverlay } from "@/components/fs/KeymapOverlay";
@@ -197,6 +198,7 @@ function RootComponent() {
         <Outlet />
         <AuthorSheet />
         <WalletDrawer />
+        <StoreDialog />
         <SignInDialog />
         <ClaimHandleDialog />
         {/* IntroOverlay is temporarily hidden; keep its implementation for later. */}

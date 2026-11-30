@@ -24,6 +24,9 @@ type FsUi = {
   walletOpen: boolean;
   openWallet: () => void;
   closeWallet: () => void;
+  storeOpen: boolean;
+  openStore: () => void;
+  closeStore: () => void;
   user: User;
   authReady: boolean;
   signIn: (handle: string, hue: string) => void;
@@ -138,6 +141,7 @@ function mapSocial(social: SocialState): Notification[] {
 export function FsUiProvider({ children }: { children: ReactNode }) {
   const [authorHandle, setAuthorHandle] = useState<string | null>(null);
   const [walletOpen, setWalletOpen] = useState(false);
+  const [storeOpen, setStoreOpen] = useState(false);
   const [signInOpen, setSignInOpen] = useState(false);
   const [user, setUser] = useState<User>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -392,6 +396,9 @@ export function FsUiProvider({ children }: { children: ReactNode }) {
         walletOpen,
         openWallet: () => setWalletOpen(true),
         closeWallet: () => setWalletOpen(false),
+        storeOpen,
+        openStore: () => setStoreOpen(true),
+        closeStore: () => setStoreOpen(false),
         user,
         authReady,
         signIn,
