@@ -533,7 +533,7 @@ function ReaderRoute() {
               })}
 
               {/* decision-point divider */}
-              <div id="pending" ref={dividerRef} className="scroll-mt-28 pt-10">
+              <div id="pending" ref={dividerRef} className="scroll-mt-12 pt-6">
                 {isEnded ? (
                   <>
                     <div className="flex items-center gap-3 text-[10px] tracking-[0.3em] uppercase text-foreground/35">
@@ -556,7 +556,7 @@ function ReaderRoute() {
                   </>
                 ) : (
                   <div className="text-center">
-                    <span className="mx-auto mb-6 block h-px w-16 bg-foreground/12" />
+                    <span className="mx-auto mb-4 block h-px w-16 bg-foreground/12" />
                     <h2 className="font-serif text-[1.5em] leading-[1.2] text-balance text-foreground">
                       Your votes will determine the next drop of the story…
                     </h2>
