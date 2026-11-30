@@ -1,59 +1,23 @@
-import { CANON_QUORUM, bestVoterCount, pickQuorumWinner } from "@/lib/quorum";
 import { CollaboratorsButton } from "@/components/fs/CollaboratorsSheet";
 import { createFileRoute, notFound, Link, redirect } from "@tanstack/react-router";
 import { parseStoryEntrySearch, readerEntryRedirect } from "@/lib/story-entry";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { TopBar } from "@/components/fs/TopBar";
 import { ContributorsRail } from "@/components/fs/ContributorsRail";
-import { StoryJacketDrops } from "@/components/fs/StoryJacketDrops";
-import { Button } from "@/components/ui/button";
-import { PendingProposal } from "@/components/fs/PendingProposal";
-import { PendingBranchesCarousel } from "@/components/fs/PendingBranchesCarousel";
-import { ComposerDialog } from "@/components/fs/ComposerDialog";
 import { SeasonUpcoming } from "@/components/fs/SeasonUpcoming";
 import { StoryHeader } from "@/components/fs/StoryHeader";
-import { CountdownPill } from "@/components/fs/CountdownPill";
 import { AuthorTools } from "@/components/fs/AuthorTools";
-import { YourPosition } from "@/components/fs/YourPosition";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { useLocalState } from "@/lib/use-local-state";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
-import { useWallet } from "@/lib/use-wallet";
-import { getStoryFn, archiveStoryFn } from "@/lib/stories.functions";
-import { proposeBranchFn, markCanonFn, getProposalTalliesFn, getCloseVoteTallyFn, castCloseVoteFn } from "@/lib/story.functions";
-import type { Proposal } from "@/lib/mock-story";
-import { X, Plus, ChevronDown, Vote } from "lucide-react";
+import { getStoryFn } from "@/lib/stories.functions";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
-import { toast } from "sonner";
-import { useReaderState } from "@/lib/use-reader-state";
-import { useRecordStoryRead } from "@/lib/use-record-story-read";
-import { useBeatSelection } from "@/lib/use-beat-selection";
-import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionBar";
-import { useVisuals } from "@/components/fs/VisualFrame";
 
 const storyQuery = (id: string) =>
   queryOptions({
     queryKey: ["story", id],
     queryFn: () => getStoryFn({ data: { id } }),
     refetchInterval: 15_000,
-  });
-
-const talliesQuery = (id: string) =>
-  queryOptions({
-    queryKey: ["proposalTallies", id],
-    queryFn: () => getProposalTalliesFn({ data: { storyId: id } }),
-    refetchInterval: 10_000,
-    staleTime: 5_000,
-  });
-
-const closeVoteQuery = (id: string) =>
-  queryOptions({
-    queryKey: ["closeVoteTally", id],
-    queryFn: () => getCloseVoteTallyFn({ data: { storyId: id } }),
-    refetchInterval: 10_000,
-    staleTime: 5_000,
   });
 
 export const Route = createFileRoute("/s/$storyId/")({
@@ -128,212 +92,14 @@ export const Route = createFileRoute("/s/$storyId/")({
 function StoryRoute() {
   const { storyId } = Route.useParams();
   const { beat } = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const { user, addNotification, openSignIn } = useFsUi();
-  const qc = useQueryClient();
-  const { stake: stakeLedger } = useWallet();
-
+  const { user } = useFsUi();
   useRealtimeStory(storyId);
   const { data: story } = useSuspenseQuery(storyQuery(storyId));
+  const [activeSeasonId, setActiveSeasonId] = useState("s01");
   if (!story) throw notFound();
   const isAuthor = !!user?.id && user.id === story.authorId;
   if (story.archived && !isAuthor) throw notFound();
-
-  const { highlights, addHighlight, removeHighlight } = useReaderState(story.id);
-  const { data: storyVisuals = [] } = useVisuals({ storyId: story.id });
-  const [selection, setSelection] = useState<Selection | null>(null);
-  const dropsRef = useRef<HTMLDivElement | null>(null);
-  const canonDrops = story.canonical ?? [];
-  useBeatSelection(canonDrops.length > 0, canonDrops, setSelection);
-  useRecordStoryRead(
-    storyId,
-    !!user && canonDrops.length > 0,
-    () => Array.from(dropsRef.current?.querySelectorAll("[data-bid]") ?? []),
-    canonDrops.length,
-  );
-  const saveSelection = (note?: string) => {
-    if (!selection) return;
-    addHighlight({
-      branchId: selection.branchId,
-      selectedText: selection.text,
-      startOffset: selection.startOffset,
-      endOffset: selection.endOffset,
-      ...(note ? { note } : {}),
-    });
-    window.getSelection()?.removeAllRanges();
-    setSelection(null);
-  };
-
-  const propose = useServerFn(proposeBranchFn);
-  const markCanon = useServerFn(markCanonFn);
-  const archive = useServerFn(archiveStoryFn);
-  const castCloseVote = useServerFn(castCloseVoteFn);
-  
-  const { data: closeVoteTally } = useQuery(closeVoteQuery(storyId));
-  const closeVoteMut = useMutation({
-    mutationFn: () => castCloseVote({ data: { storyId } }),
-    onSuccess: (res) => {
-      qc.setQueryData(["closeVoteTally", storyId], {
-        roundKey: "",
-        votes: res.votes,
-        contributors: res.contributors,
-      });
-      qc.invalidateQueries({ queryKey: ["closeVoteTally", storyId] });
-      if (res.settled) {
-        qc.invalidateQueries({ queryKey: ["story", storyId] });
-        qc.invalidateQueries({ queryKey: ["wallet"] });
-        toast.success("round closed early by the group");
-      }
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-  const [hasVotedLocal, setHasVotedLocal] = useLocalState<string | null>(
-    `fs_close_voted_${storyId}`,
-    null,
-  );
-  const unarchiveMut = useMutation({
-    mutationFn: () => archive({ data: { storyId, archived: false } }),
-    onSuccess: () => {
-      toast.success("story restored");
-      qc.invalidateQueries({ queryKey: ["story", storyId] });
-      qc.invalidateQueries({ queryKey: ["stories"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const proposeMut = useMutation({
-    mutationFn: (input: { text: string; beat?: string; parentBranchId?: string }) =>
-      propose({ data: { storyId, ...input } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["story", storyId] }),
-  });
-  const canonMut = useMutation({
-    mutationFn: (winnerBranchId: string) =>
-      markCanon({ data: { storyId, winnerBranchId } }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["story", storyId] });
-      qc.invalidateQueries({ queryKey: ["wallet"] });
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  const [activeSeasonId, setActiveSeasonId] = useState("s01");
-  const [composerOpen, setComposerOpen] = useState(false);
-  const [pinnedBeat, setPinnedBeat] = useLocalState<string | undefined>(
-    `fs_pinned_${story.id}`,
-    undefined,
-  );
-  const [roundClosed, setRoundClosed] = useLocalState<boolean>(
-    `fs_closed_${story.id}`,
-    false,
-  );
-  const pendingRef = useRef<HTMLDivElement | null>(null);
-  const [branchesOpen, setBranchesOpen] = useState(false);
-  const revealBranches = () => {
-    setBranchesOpen(true);
-    pendingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  // Deep-link from reader's "jump to live round": #pending scrolls to the voting section.
-  // Ordinary visits start at the jacket; explicit voting links reveal the branches.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const hash = window.location.hash;
-    if (hash !== "#pending") return;
-    setBranchesOpen(true);
-    if (beat) return; // beat filter implies user wants to read canonical context
-    const smooth = hash === "#pending";
-    const tries = [60, 200, 500];
-    const timers = tries.map((d) =>
-      setTimeout(() => {
-        pendingRef.current?.scrollIntoView({
-          behavior: smooth ? "smooth" : "auto",
-          block: "start",
-        });
-      }, d),
-    );
-    return () => timers.forEach(clearTimeout);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-
-  const canonical = story.canonical ?? [];
-  const proposals = story.proposals ?? [];
-  const parent = canonical[canonical.length - 1];
-  const hasContent = canonical.length > 0;
   const isUpcoming = activeSeasonId !== "s01";
-  const beatTag = beat ? `#${beat}` : undefined;
-  const isOwner = user?.handle === story.author;
-
-  const { data: tallies } = useQuery(talliesQuery(storyId));
-  const talliesByBranch = useMemo(() => {
-    const m = new Map<string, { totalStake: number; stakerCount: number; voterCount: number }>();
-    for (const t of tallies ?? []) m.set(t.branchId, t);
-    return m;
-  }, [tallies]);
-  const totalStakeAll = useMemo(
-    () => (tallies ?? []).reduce((sum, t) => sum + t.totalStake, 0),
-    [tallies],
-  );
-
-  const totalVotes = (tallies ?? []).reduce((sum, t) => sum + t.voterCount, 0);
-
-  const filteredProposals = useMemo(
-    () => (beatTag ? proposals.filter((p) => p.beat === beatTag) : proposals),
-    [proposals, beatTag],
-  );
-
-  const advanceRound = (_forceWinnerId?: string) => {
-    if (proposals.length === 0) return;
-    const electedId = pickQuorumWinner([...talliesByBranch].map(([branchId, t]) => ({ branchId, total: t.totalStake, voterCount: t.voterCount })));
-    const winner = proposals.find((p) => p.id === electedId);
-    if (!winner) { toast("Waiting for at least 3 votes and an untied leader"); return; }
-    canonMut.mutate(winner.id, {
-      onSuccess: () => {
-        addNotification({
-          type: "round_settled",
-          storyId: story.id,
-          text: `round settled on *${story.title}*. *${winner.author}*'s drop is canon.`,
-        });
-        setRoundClosed(false);
-        qc.invalidateQueries({ queryKey: ["proposalTallies", storyId] });
-      },
-    });
-  };
-
-  const onProposalSubmit = (p: Proposal, stakeAmount: number) => {
-    if (!user) return;
-    proposeMut.mutate(
-      { text: p.text, beat: p.beat, parentBranchId: parent?.id },
-      {
-        onSuccess: (res) => {
-          if (stakeAmount > 0) {
-            stakeLedger({ storyId: story.id, branchId: res.id, beatText: p.text, amount: stakeAmount });
-            addNotification({
-              type: "system",
-              storyId: story.id,
-              text: `staked ${stakeAmount} ★ on your own drop in *${story.title}*.`,
-            });
-          }
-        },
-        onError: (e: Error) => toast.error(e.message),
-      },
-    );
-  };
-
-  if (!hasContent && !isUpcoming) {
-    return (
-      <div className="min-h-screen bg-background text-foreground selection:bg-accent/20">
-        <TopBar storyId={story.id} activeSeasonId={activeSeasonId} onSeasonChange={setActiveSeasonId} story={story} />
-        <main className="max-w-[480px] mx-auto px-6 pt-8 pb-32">
-          <StoryHeader story={story} />
-          <p className="font-serif text-sm text-foreground/55 italic mt-8 leading-relaxed">"{story.currentBeat}"</p>
-          <div className="text-[12px] text-foreground/45 lowercase pt-6">
-            this story isn't open for live contributions yet.
-          </div>
-        </main>
-      </div>
-    );
-  }
 
   return (
     <SoftDissolve className="min-h-screen bg-background text-foreground selection:bg-accent/20">
@@ -341,249 +107,36 @@ function StoryRoute() {
         storyId={story.id}
         activeSeasonId={activeSeasonId}
         onSeasonChange={setActiveSeasonId}
-        readHref
         story={story}
-        closeVote={
-          isUpcoming
-            ? undefined
-            : {
-                votes: closeVoteTally?.votes ?? 0,
-                contributors: closeVoteTally?.contributors ?? 0,
-                voted: hasVotedLocal === (closeVoteTally?.roundKey ?? ""),
-                pending: closeVoteMut.isPending,
-                onVote: () => {
-                  if (!user) {
-                    openSignIn();
-                    return;
-                  }
-                  setHasVotedLocal(closeVoteTally?.roundKey ?? "");
-                  closeVoteMut.mutate();
-                },
-              }
-        }
       />
-
-      {story.archived && isAuthor && (
-        <div className="max-w-[480px] mx-auto px-6 pt-3">
-          <div className="flex items-center justify-between gap-3 rounded-xl bg-foreground/[0.04] ring-1 ring-foreground/10 px-3 py-2">
-            <span className="text-[11px] lowercase text-foreground/60">
-              archived — only you can see this story.
-            </span>
-            <button
-              onClick={() => unarchiveMut.mutate()}
-              disabled={unarchiveMut.isPending}
-              className="text-[11px] lowercase text-accent hover:opacity-80 disabled:opacity-40"
-            >
-              unarchive
-            </button>
-          </div>
-        </div>
-      )}
-
-
-      {beatTag && (
-        <div className="max-w-[480px] mx-auto px-6">
-          <button
-            onClick={() => navigate({ search: { view: "jacket" } })}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] lowercase bg-accent/10 ring-1 ring-accent/30 text-foreground"
-          >
-            filtering: {beatTag}
-            <X className="size-3" />
-          </button>
-        </div>
-      )}
-
-      <div>
-          <main className="max-w-[960px] mx-auto px-6 pt-6 pb-24 space-y-10">
-            {!isUpcoming && <div className="mx-auto max-w-[640px]"><StoryHeader story={story} onJumpLive={revealBranches} /></div>}
-
-            {isUpcoming ? (
-              <SeasonUpcoming seasonId={activeSeasonId} />
-            ) : (
-              <>
-                <div className="mx-auto max-w-[640px]">
-                  <ContributorsRail
-                    participants={story.participants}
-                    action={
-                      isAuthor ? (
-                        <CollaboratorsButton storyId={storyId} storyTitle={story.title} />
-                      ) : undefined
-                    }
-                  />
-                </div>
-
-                <div className="space-y-14" ref={dropsRef}>
-                  <StoryJacketDrops
-                    drops={canonical}
-                    storyId={story.id}
-                    highlights={highlights}
-                    onRemoveHighlight={removeHighlight}
-                    visuals={storyVisuals}
-                  />
-
-
-                  <section id="pending" ref={pendingRef} className="space-y-4 pt-8 border-t border-foreground/5 scroll-mt-24">
-                    <div className="mx-auto max-w-[640px]">
-                      <h2 className="font-serif text-3xl leading-tight mb-5">
-                        {story.status === "ended" ? "The story is complete." : "Your votes will determine the next drop of the story…"}
-                      </h2>
-                      <Button
-                        variant="outline"
-                        aria-expanded={branchesOpen}
-                        aria-controls="story-branches"
-                        onClick={() => setBranchesOpen((open) => !open)}
-                        className="h-auto w-full justify-between gap-3 whitespace-normal px-4 py-2.5 text-left"
-                        aria-label={branchesOpen ? "Hide branches" : "Show branches"}
-                      >
-                        <Vote className="text-accent shrink-0" />
-                        <span className="min-w-0 flex-1 text-sm">
-                          {filteredProposals.length} {filteredProposals.length === 1 ? "branch" : "branches"} · {totalVotes} votes · {totalStakeAll}★ in bets
-                        </span>
-                        <ChevronDown className={`shrink-0 transition-transform motion-reduce:transition-none ${branchesOpen ? "rotate-180" : ""}`} />
-                      </Button>
-                      {story.status !== "ended" && (
-                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
-                          <span>Leading branch: {Math.min(CANON_QUORUM, bestVoterCount(Array.from(talliesByBranch.values()).map((t) => t.voterCount)))}/{CANON_QUORUM} votes needed</span>
-                          {story.closesAt && !roundClosed && proposals.length > 0 && (
-                            <CountdownPill closesAt={story.closesAt} variant="chip" quorumVotes={bestVoterCount(Array.from(talliesByBranch.values()).map((t) => t.voterCount))} />
-                          )}
-                          {roundClosed && <span>Closed by author</span>}
-                        </div>
-                      )}
-                    </div>
-
-                    {branchesOpen && <div id="story-branches" className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-300 motion-reduce:animate-none">
-                    {!roundClosed && parent && (
-                      <div className="hidden lg:block">
-                        <button
-                          onClick={() => setComposerOpen(true)}
-                          className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-foreground/[0.04] ring-1 ring-foreground/10 text-[12px] lowercase text-foreground/70 hover:bg-foreground/[0.07] hover:ring-foreground/20 hover:text-foreground transition-colors"
-                        >
-                          <Plus className="size-3.5" />
-                          propose a branch
-                        </button>
-                      </div>
-                    )}
-
-
-                    {pinnedBeat && (
-                      <p className="text-[11px] text-foreground/45 lowercase italic">
-                        next round pinned to {pinnedBeat}.
-                      </p>
-                    )}
-
-
-
-                    {filteredProposals.length === 0 ? (
-                      <div className="py-10 text-center text-[12px] text-foreground/40 lowercase">
-                        {beatTag
-                          ? `no ${beatTag} proposals right now.`
-                          : roundClosed
-                            ? "this round wrapped quietly. a new drop opens shortly."
-                            : "no branches yet. be the first to continue the story."}
-                      </div>
-                    ) : (
-                      <>
-                        <div className="lg:hidden">
-                          <PendingBranchesCarousel
-                            proposals={filteredProposals}
-                            storyId={story.id}
-                            closesAt={story.closesAt}
-                            closed={roundClosed}
-                            talliesByBranch={talliesByBranch}
-                            totalStakeAll={totalStakeAll}
-                          />
-                        </div>
-                        <div className="hidden lg:grid gap-4 grid-cols-[repeat(auto-fit,minmax(260px,1fr))] items-start">
-                          {filteredProposals.map((p) => {
-                            const t = talliesByBranch.get(p.id);
-                            const totalStake = t?.totalStake ?? 0;
-                            const sharePct =
-                              totalVotes > 0
-                                ? Math.round(((t?.voterCount ?? 0) / totalVotes) * 100)
-                                : 0;
-                            return (
-                              <PendingProposal
-                                key={p.id}
-                                proposal={p}
-                                storyId={story.id}
-                                closesAt={story.closesAt}
-                                closed={roundClosed}
-                                sharePct={sharePct}
-                                totalStake={totalStake}
-                                stakerCount={t?.stakerCount ?? 0}
-                                voterCount={t?.voterCount ?? 0}
-                              />
-                            );
-                          })}
-                        </div>
-                      </>
-                    )}
-
-                    <div className="mx-auto max-w-[640px]">
-                      <YourPosition
-                        storyId={story.id}
-                        footer={
-                          !roundClosed && parent ? (
-                            <button
-                              onClick={() => setComposerOpen(true)}
-                              className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-foreground/[0.04] ring-1 ring-foreground/10 text-[12px] lowercase text-foreground/70 hover:bg-foreground/[0.07] hover:ring-foreground/20 hover:text-foreground transition-colors"
-                            >
-                              <Plus className="size-3.5" />
-                              propose a branch
-                            </button>
-                          ) : null
-                        }
-                      />
-                    </div>
-                    </div>}
-                  </section>
-                </div>
-              </>
-            )}
-          </main>
-      </div>
-
-      {!isUpcoming && parent && (
-        <ComposerDialog
-          open={composerOpen}
-          onOpenChange={setComposerOpen}
-          parentText={parent.text}
-          lockedBeat={pinnedBeat}
-          onSubmit={onProposalSubmit}
-          storyId={story.id}
-          cast={story.cast ?? []}
-        />
-      )}
-
+      <main className="mx-auto max-w-[480px] px-5 pt-3 pb-24 space-y-4">
+        {story.archived && isAuthor && (
+          <p className="text-xs text-muted-foreground">Archived — only you can see this story.</p>
+        )}
+        {isUpcoming ? (
+          <SeasonUpcoming seasonId={activeSeasonId} />
+        ) : (
+          <>
+            <StoryHeader story={story} {...(beat ? { beat } : {})} />
+            <ContributorsRail
+              participants={story.participants}
+              action={isAuthor ? <CollaboratorsButton storyId={storyId} storyTitle={story.title} /> : undefined}
+            />
+          </>
+        )}
+      </main>
       <AuthorTools
-        visible={!!isOwner && !isUpcoming}
-        closed={roundClosed}
-        onCloseRound={() => setRoundClosed(true)}
-        pinnedBeat={pinnedBeat}
-        onPinBeat={setPinnedBeat}
-        onMarkCanon={() => advanceRound()}
+        visible={isAuthor && !isUpcoming}
+        storyOnly
+        closed={false}
+        onCloseRound={() => {}}
+        onPinBeat={() => {}}
+        onMarkCanon={() => {}}
         storyId={story.id}
         storyTitle={story.title}
         storyTagline={story.tagline}
         currentCover={story.cover}
         archived={!!story.archived}
-      />
-
-      <BeatSelectionBar
-        selection={selection}
-        onHighlight={() => saveSelection()}
-        onCopyLink={() => {
-          if (!selection) return;
-          const url = `${window.location.origin}/s/${story.id}/read?beat=${encodeURIComponent(selection.branchId)}`;
-          navigator.clipboard.writeText(url).then(() => toast.success("link copied")).catch(() => toast.error("couldn't copy link"));
-          setSelection(null);
-        }}
-        onAddNote={(note) => saveSelection(note)}
-        onDismiss={() => {
-          window.getSelection()?.removeAllRanges();
-          setSelection(null);
-        }}
       />
     </SoftDissolve>
   );

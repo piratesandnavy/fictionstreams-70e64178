@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Streamline the secondary jacket: full 3:4 cover, overlaid tagline, side-by-side reader/voting links, horizontal collaborators, no drops or inline branches; verified phone/desktop cover loading, button alignment and both Reader Mode destinations.
 - [x] Select story cast in Imagine This Drop and send only saved anchors into visual prompts.
 - [x] Surface express drama cadences including 2h and clearer cliffhanger choices in the shared composer.
 - [x] Verify character selection and persisted cadence choices on phone/desktop; 69 tests pass. No paid media generated during verification; appearance consistency remains prompt-based, not guaranteed face matching.
