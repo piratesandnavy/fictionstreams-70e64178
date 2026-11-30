@@ -35,6 +35,7 @@ async def main():
         await page.screenshot(path='/tmp/browser/votes/3-bet.png')
         await page.goto(f'http://localhost:8080/s/{story}', wait_until='networkidle')
         await page.locator('#pending').scroll_into_view_if_needed()
+        await page.get_by_role('button', name='Vote on the next drop', exact=False).click()
         await page.get_by_role('button', name='Voted for this branch', exact=True).wait_for()
         await page.screenshot(path='/tmp/browser/votes/4-regular.png')
         await page.set_viewport_size({'width': 1440, 'height': 1000})
