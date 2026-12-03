@@ -445,7 +445,26 @@ function ReaderRoute() {
                   </Link>
                 )}
                 <div className="space-y-1.5">
-                  <h1 className="font-serif text-3xl leading-tight text-foreground">{story.title}</h1>
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                    <h1 className="min-w-0 font-serif text-3xl leading-tight text-foreground">{story.title}</h1>
+                    <div className="shrink-0 pt-1">
+                    {!!user?.id && user.id === story.authorId && (
+                                  <AuthorTools
+                                    inline
+                                    storyOnly
+                                    visible
+                                    closed={false}
+                                    onCloseRound={() => {}}
+                                    onPinBeat={() => {}}
+                                    onMarkCanon={() => {}}
+                                    storyId={story.id}
+                                    storyTitle={story.title}
+                                    storyTagline={story.tagline}
+                                    currentCover={story.cover}
+                                    archived={!!story.archived}
+                                  />)}
+                    </div>
+                  </div>
                   {story.tagline && (
                     <p className="text-[13px] text-foreground/60">{story.tagline}</p>
                   )}
@@ -638,22 +657,7 @@ function ReaderRoute() {
 
       {/* ====== Floating "jump back to bookmark" ====== */}
       <div className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-2">
-        {!!user?.id && user.id === story.authorId && (
-          <AuthorTools
-            inline
-            storyOnly
-            visible
-            closed={false}
-            onCloseRound={() => {}}
-            onPinBeat={() => {}}
-            onMarkCanon={() => {}}
-            storyId={story.id}
-            storyTitle={story.title}
-            storyTagline={story.tagline}
-            currentCover={story.cover}
-            archived={!!story.archived}
-          />
-        )}
+
         {showArticle && bookmark && bookmarkIndex >= 0 && bookmarkOffscreen && (
         <button
           onClick={scrollToBookmark}

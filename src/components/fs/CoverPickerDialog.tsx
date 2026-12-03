@@ -16,6 +16,8 @@ import nebula from "@/assets/covers/templates/nebula.jpg.asset.json";
 import { streamImage } from "@/lib/streamImage";
 import { uploadGeneratedCover } from "@/lib/cover.functions";
 import { optimizeForUpload } from "@/lib/cover-image";
+import { friendlyAiError } from "@/lib/ai-errors";
+import { CoverUploadButton } from "@/components/fs/CoverUploadButton";
 
 const GALLERY: { id: string; label: string; url: string }[] = [
   { id: "leather", label: "leather", url: leather.url },
@@ -71,14 +73,7 @@ export function CoverPickerDialog({
         (frame) => setPreview(frame),
       );
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "generation failed";
-      if (msg.includes("402") || msg.toLowerCase().includes("credit")) {
-        toast.error("ai credits exhausted. add credits in workspace settings.");
-      } else if (msg.includes("429")) {
-        toast.error("too many requests. try again in a moment.");
-      } else {
-        toast.error(msg.toLowerCase());
-      }
+      toast.error(friendlyAiError(e).message);
       setPreview(null);
     } finally {
       setGenerating(false);
@@ -160,7 +155,7 @@ export function CoverPickerDialog({
             {current && (
               <button
                 onClick={() => pick(null)}
-                className="mt-3 w-full text-[11px] text-foreground/45 hover:text-foreground/80 lowercase transition-colors"
+                className="mt-3 w-full text-[11px] text-foreground/65 hover:text-foreground/80 lowercase transition-colors"
               >
                 remove cover · use gradient only
               </button>
@@ -168,19 +163,11 @@ export function CoverPickerDialog({
           </TabsContent>
 
           <TabsContent value="upload" className="mt-3">
-            <div className="rounded-xl ring-1 ring-dashed ring-foreground/15 p-8 text-center bg-foreground/[0.02] space-y-2">
-              <Upload className="size-5 mx-auto text-foreground/30" />
-              <p className="text-[12px] text-foreground/55 lowercase">
-                upload your own cover
-              </p>
-              <p className="text-[10px] text-foreground/35 lowercase italic">
-                coming soon — pick from the gallery for now.
-              </p>
-            </div>
+            <CoverUploadButton variant="dropzone" onUploaded={(url) => pick(url)} />
           </TabsContent>
 
           <TabsContent value="ai" className="mt-3 space-y-3">
-            <p className="text-[11px] text-foreground/45 lowercase">
+            <p className="text-[11px] text-foreground/65 lowercase">
               manga / anime style, drawn from your title, tagline & first drop.
             </p>
             <textarea
@@ -188,7 +175,7 @@ export function CoverPickerDialog({
               onChange={(e) => setAiPrompt(e.target.value.slice(0, 200))}
               placeholder="extra direction (optional)... e.g. rainy neon alley, lone swordsman, moody"
               rows={3}
-              className="w-full bg-foreground/[0.02] outline-none text-[13px] placeholder:text-foreground/30 rounded-xl p-3 ring-1 ring-foreground/10 focus:ring-foreground/30 transition-colors resize-none"
+              className="w-full bg-foreground/[0.02] outline-none text-[13px] placeholder:text-foreground/50 rounded-xl p-3 ring-1 ring-foreground/10 focus:ring-foreground/30 transition-colors resize-none"
             />
 
             {(preview || generating) && (
@@ -256,7 +243,7 @@ export function CoverPickerDialog({
               </button>
             )}
             {!hasStoryContext && !generating && (
-              <p className="text-[10px] text-foreground/35 lowercase italic text-center">
+              <p className="text-[10px] text-foreground/60 lowercase italic text-center">
                 add a title first, or write a description above.
               </p>
             )}

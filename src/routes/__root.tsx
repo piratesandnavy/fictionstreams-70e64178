@@ -10,6 +10,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 
 import appCss from "../styles.css?url";
 import { FsUiProvider } from "@/components/fs/FsUiContext";
@@ -199,6 +200,7 @@ function RootComponent() {
         <AuthorSheet />
         <WalletDrawer />
         <StoreDialog />
+      <Toaster position="top-center" />
         <SignInDialog />
         <ClaimHandleDialog />
         {/* IntroOverlay is temporarily hidden; keep its implementation for later. */}

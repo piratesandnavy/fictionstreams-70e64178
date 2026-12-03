@@ -76,7 +76,7 @@
   --secondary: oklch(0.96 0.003 90);
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.96 0.003 90);
-  --muted-foreground: oklch(0.55 0.01 90);
+  --muted-foreground: oklch(0.45 0.01 90);
   /* yellow accent #eab308 */
   --accent: oklch(0.78 0.16 85);
   --accent-foreground: oklch(0.21 0.003 90);
