@@ -703,6 +703,7 @@ function CreateStoryRoute() {
                   {hasGeneratedCover ? `design the cover · ${COVER_REDESIGN_COST} coins` : "design the cover"}
                 </button>
                 {!hasGeneratedCover && <span className="text-[10px] lowercase text-foreground/60">your first cover is free</span>}
+                <CoverUploadButton onUploaded={(url) => setCoverUrl(url)} />
               </div>
             )}
 
