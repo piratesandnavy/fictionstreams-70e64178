@@ -486,15 +486,28 @@ function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
   const bookmarkIdx = bookmark
     ? canonical.findIndex((b) => b.id === bookmark.branchId)
     : -1;
-  const linkProps = { to: "/s/$storyId" as const, params: { storyId: s.id } };
+  const [flipped, setFlipped] = useState(false);
 
   const beatNum = canonical.length;
   const beatNumPadded = String(beatNum).padStart(2, "0");
 
   return (
     <div className="block group">
-      <Link {...linkProps} aria-label={`read ${s.title}`} className="block">
-      <div className={cn("aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden mb-3 ring-1 ring-foreground/5", s.gradient)}>
+      <div className="relative mb-3 aspect-[4/5] w-full [perspective:1200px]">
+      <div
+        className={cn(
+          "relative size-full transition-transform duration-500 [transform-style:preserve-3d]",
+          flipped && "[transform:rotateY(180deg)]",
+        )}
+      >
+      <button
+        type="button"
+        onClick={() => setFlipped(true)}
+        aria-label={`show latest drop of ${s.title}`}
+        aria-hidden={flipped}
+        tabIndex={flipped ? -1 : 0}
+        className={cn("absolute inset-0 block text-left rounded-xl bg-gradient-to-br overflow-hidden ring-1 ring-foreground/5 [backface-visibility:hidden]", s.gradient)}
+      >
         <img
           src={s.cover}
           alt=""
@@ -551,9 +564,50 @@ function StoryCard({ s, variant = 0 }: { s: Story; variant?: 0 | 1 | 2 }) {
             ))}
           </div>
         </div>
-      </div>
+      </button>
 
-      </Link>
+      <div
+        aria-hidden={!flipped}
+        className="absolute inset-0 rounded-xl bg-card ring-1 ring-foreground/10 overflow-hidden flex flex-col [backface-visibility:hidden] [transform:rotateY(180deg)]"
+      >
+        <button
+          type="button"
+          onClick={() => setFlipped(false)}
+          tabIndex={flipped ? 0 : -1}
+          aria-label="flip back to cover"
+          className="flex-1 min-h-0 text-left px-5 pt-5 pb-3 flex flex-col"
+        >
+          <div className="text-[9px] tracking-widest uppercase text-foreground/40 mb-1">
+            latest drop{beatNum > 0 ? ` · ${beatNumPadded}` : ""}
+          </div>
+          <div className="font-serif text-[17px] leading-tight text-foreground/90 mb-3 line-clamp-1">{s.title}</div>
+          <p className="font-serif italic text-[16px] text-foreground/80 leading-relaxed overflow-hidden">
+            “{s.currentBeat || "no drops yet"}”
+          </p>
+        </button>
+        <div className="grid grid-cols-2 gap-2 px-4 pb-4 pt-2">
+          <Link
+            to="/s/$storyId/read"
+            params={{ storyId: s.id }}
+            tabIndex={flipped ? 0 : -1}
+            className="inline-flex items-center justify-center rounded-full ring-1 ring-foreground/20 px-4 py-2 text-[12px] lowercase hover:bg-foreground/5"
+          >
+            read
+          </Link>
+          <Link
+            to="/s/$storyId/read"
+            params={{ storyId: s.id }}
+            hash="pending"
+            tabIndex={flipped ? 0 : -1}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-foreground text-background px-4 py-2 text-[12px] lowercase hover:opacity-90"
+          >
+            <span className="size-1.5 rounded-full bg-accent" aria-hidden />
+            vote
+          </Link>
+        </div>
+      </div>
+      </div>
+      </div>
 
       {/* latest drop — three variants */}
       {variant === 0 && (
