@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { FocusEvent } from "react";
 
 import { CREATE_DRAFT_KEY as DRAFT_KEY, clearPublishedDraft } from "@/lib/create-draft";
 import { CoauthorSearch } from "@/components/fs/CoauthorSearch";
@@ -539,7 +540,7 @@ function CreateStoryRoute() {
       </header>
 
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
-      <main className={cn("max-w-[520px] mx-auto pt-2 pb-28", step === 1 ? "px-4 sm:px-6" : "px-6")}>
+      <main className={cn("max-w-[520px] mx-auto pt-2 pb-28", step === 1 ? "px-4 sm:px-6" : "px-6", step === 0 && "lg:max-w-[1040px]")}>
         {step === 0 && !user && (
           <div className="mb-4 p-3 rounded-xl bg-foreground/[0.04] text-[11px] text-foreground/70 lowercase flex items-center justify-between gap-3">
             <span>drafting as a guest. your draft is saved on this device — sign in to launch.</span>
@@ -989,21 +990,65 @@ function PitchStep({
   const jacketComplete = isJacketComplete(title, tagline, tags.length);
   const openingSection = useRef<HTMLDivElement>(null);
   const revealed = useRef(jacketComplete);
+  const jacketRef = useRef<HTMLDivElement>(null);
+  const [jacketCollapsed, setJacketCollapsed] = useState(jacketComplete);
+  const [isDesktop, setIsDesktop] = useState(false);
   useEffect(() => {
-    if (!jacketComplete) { revealed.current = false; return; }
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setIsDesktop(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const focusOpening = () => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(() => {
+      openingSection.current?.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
+      openingSection.current?.querySelector("textarea")?.focus({ preventScroll: true });
+    }, 80);
+  };
+  useEffect(() => {
+    if (!jacketComplete) { revealed.current = false; setJacketCollapsed(false); return; }
     if (revealed.current) return;
-    revealed.current = true;
     const timer = window.setTimeout(() => {
-      openingSection.current?.scrollIntoView({
-        block: "center",
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-      });
+      // Never collapse the jacket out from under someone still typing in it.
+      if (jacketRef.current?.contains(document.activeElement) && document.activeElement?.tagName === "TEXTAREA") return;
+      revealed.current = true;
+      if (window.matchMedia("(min-width: 1024px)").matches) return;
+      setJacketCollapsed(true);
+      focusOpening();
     }, 520);
     return () => window.clearTimeout(timer);
   }, [jacketComplete]);
+  const onJacketBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!jacketComplete || revealed.current || isDesktop) return;
+    if (e.relatedTarget && jacketRef.current?.contains(e.relatedTarget as Node)) return;
+    revealed.current = true;
+    setJacketCollapsed(true);
+    focusOpening();
+  };
+  const showOpening = jacketComplete || isDesktop;
+  const collapsed = jacketCollapsed && jacketComplete && !isDesktop;
+  const genreLabels = tags.map((id) => ALL_TAGS.find((t) => t.id === id)?.label ?? id).join(", ");
 
   return (
-    <div className={cn("space-y-5 pt-4 animate-in fade-in duration-300", slideCls)}>
+    <div className={cn("pt-4 animate-in fade-in duration-300 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12 lg:items-start", slideCls)}>
+      {collapsed && (
+        <button
+          type="button"
+          onClick={() => setJacketCollapsed(false)}
+          aria-expanded={false}
+          aria-label="Edit story jacket"
+          className="w-full grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-foreground/[0.04] px-4 py-3 text-left animate-in fade-in slide-in-from-top-1 duration-300 motion-reduce:animate-none"
+        >
+          <span className="min-w-0">
+            <span className="block truncate font-serif text-xl leading-tight">{title.trim()}</span>
+            <span className="block truncate text-[11px] text-foreground/65 mt-0.5">{tagline.trim()} · {genreLabels}</span>
+          </span>
+          <span className="shrink-0 text-[11px] text-foreground/65 underline underline-offset-4">edit</span>
+        </button>
+      )}
+      <div ref={jacketRef} onBlur={onJacketBlur} hidden={collapsed} className="space-y-5 lg:sticky lg:top-20">
       <Field label="front cover title">
         <textarea
           value={title}
@@ -1082,14 +1127,16 @@ function PitchStep({
       </Field>
 
 
+      </div>
+
       <div
         ref={openingSection}
-        inert={!jacketComplete}
-        aria-hidden={!jacketComplete}
+        inert={!showOpening}
+        aria-hidden={!showOpening}
         className={cn(
-          "grid transition-all duration-500 ease-out",
-          jacketComplete
-            ? "grid-rows-[1fr] opacity-100 translate-y-0 pt-3"
+          "grid transition-all duration-500 ease-out scroll-mt-20 lg:pt-0",
+          showOpening
+            ? cn("grid-rows-[1fr] opacity-100 translate-y-0", collapsed ? "pt-5" : "pt-8")
             : "grid-rows-[0fr] opacity-0 -translate-y-2 pointer-events-none",
         )}
       >
@@ -1108,7 +1155,7 @@ function PitchStep({
                     el.style.height = `${el.scrollHeight}px`;
                   }
                 }}
-                className="w-full min-h-40 bg-transparent outline-none font-serif text-xl leading-relaxed placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
+                className="w-full min-h-40 lg:min-h-64 bg-transparent outline-none font-serif text-xl leading-relaxed placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
               />
               <DictateButton
                 inactiveClassName="text-foreground/65 group-focus-within:text-foreground/75"

@@ -1,15 +1,13 @@
-import { useState, useEffect, useMemo, useRef } from "react";
-import { useServerFn } from "@tanstack/react-start";
+import { useState, useEffect, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { BEAT_TAGS, type Proposal } from "@/lib/mock-story";
 import { useFsUi } from "./FsUiContext";
 import { useLocalState } from "@/lib/use-local-state";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Eye, Pencil, Sparkles, Loader2, Plus } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { generateCliffhangersFn } from "@/lib/cliffhangers.functions";
-import { appendCliffhanger } from "@/lib/cliffhangers";
+import { OpeningCliffhangerDialog } from "@/components/fs/OpeningCliffhangerDialog";
 import { useWallet } from "@/lib/use-wallet";
 import { canAffordProposalStake, PROPOSAL_STAKES } from "@/lib/proposal-stake";
 import { renderInline as renderMd } from "@/lib/inline-md";
@@ -43,11 +41,6 @@ export function ComposerDialog({
   const [text, setText] = useState("");
   const [beat, setBeat] = useState(lockedBeat ?? BEAT_TAGS[0]);
   const [preview, setPreview] = useState(false);
-  const generateCliffhangers = useServerFn(generateCliffhangersFn);
-  const [generating, setGenerating] = useState(false);
-  const [suggestions, setSuggestions] = useState<{ draft: string; endings: string[] } | null>(null);
-  const [generationError, setGenerationError] = useState<string | null>(null);
-  const generationId = useRef(0);
 
   useEffect(() => {
     if (open) {
@@ -56,10 +49,6 @@ export function ComposerDialog({
       setStake(0);
       setPreview(false);
     }
-    generationId.current += 1;
-    setSuggestions(null);
-    setGenerationError(null);
-    setGenerating(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, lockedBeat]);
 
@@ -106,28 +95,6 @@ export function ComposerDialog({
   };
 
   const hasDraft = draft && draft !== text;
-  const visibleEndings = suggestions?.draft === text ? suggestions.endings : [];
-
-  const suggestEndings = async () => {
-    if (!user) { openSignIn(); return; }
-    if (!text.trim() || text.trim().length > MAX - 20 || generating) return;
-    const id = ++generationId.current;
-    const draftText = text;
-    setGenerating(true);
-    setGenerationError(null);
-    setSuggestions(null);
-    try {
-      const result = await generateCliffhangers({ data: { text: draftText, parentText, ...(storyId ? { storyId } : {}) } });
-      if (id !== generationId.current) return;
-      if (result.error) setGenerationError(result.error);
-      else setSuggestions({ draft: draftText, endings: result.endings });
-    } catch {
-      if (id === generationId.current) setGenerationError("couldn’t create endings right now. your draft is safe.");
-    } finally {
-      if (id === generationId.current) setGenerating(false);
-    }
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-background border-foreground/10 w-[calc(100%-2rem)] sm:max-w-[440px] rounded-2xl max-h-[85dvh] flex flex-col gap-0 overflow-hidden p-0 [&>button]:size-8 [&>button]:grid [&>button]:place-items-center">
@@ -229,71 +196,11 @@ export function ComposerDialog({
                 </button>
               )}
             </div>
-          </div>
-
-          <div>
-            <div className="text-[10px] text-foreground/35 lowercase mb-1.5">drop</div>
-            <div className="flex min-w-0 flex-nowrap gap-1.5 overflow-x-auto p-1 -mx-1" role="group" aria-label="drop type">
-              {BEAT_TAGS.map((t) => {
-                const active = beat === t;
-                const disabled = !!lockedBeat && lockedBeat !== t;
-                return (
-                  <Button
-                    key={t}
-                    variant="ghost"
-                    onClick={() => !disabled && setBeat(t)}
-                    disabled={disabled}
-                    className={cn(
-                      "h-auto shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors",
-                      active
-                        ? "bg-foreground text-background ring-foreground"
-                        : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30",
-                      disabled && "opacity-30 cursor-not-allowed",
-                    )}
-                  >
-                    {t}
-                  </Button>
-                );
-              })}
-            </div>
-            {lockedBeat && (
-              <p className="text-[10px] text-foreground/35 lowercase mt-1.5 italic">
-                round locked to {lockedBeat}.
-              </p>
+            {!preview && (
+              <div className="mt-2">
+                <OpeningCliffhangerDialog text={text} setText={setText} parentText={parentText ?? ""} {...(storyId ? { storyId } : {})} />
+              </div>
             )}
-          </div>
-
-          <div className="space-y-2">
-            <Button
-              variant="ghost"
-              onClick={() => void suggestEndings()}
-              disabled={generating || !text.trim() || text.trim().length > MAX - 20}
-              title={text.trim().length > MAX - 20 ? "leave at least 20 characters for an ending" : undefined}
-              className="w-full text-[12px] lowercase text-foreground/65 ring-1 ring-foreground/10"
-            >
-              {generating ? <Loader2 className="animate-spin motion-reduce:animate-none" /> : <Sparkles />}
-              {generating ? "finding cliffhangers…" : "add three cliffhangers"}
-            </Button>
-            {generationError && <p role="alert" className="text-[11px] text-destructive">{generationError}</p>}
-            <div aria-live="polite" className="space-y-1">
-              {visibleEndings.map((ending, i) => (
-                <Button
-                  key={ending}
-                  variant="ghost"
-                  aria-label={`add cliffhanger ${i + 1}`}
-                  onClick={() => {
-                    const combined = appendCliffhanger(text, ending);
-                    if (combined === null) return;
-                    setText(combined);
-                    setSuggestions(null);
-                    setPreview(false);
-                  }}
-                  className="h-auto w-full justify-between whitespace-normal text-left px-3 py-2 font-serif text-[14px] font-normal text-foreground/75"
-                >
-                  <span><span className="block mb-1 font-sans text-[10px] uppercase text-muted-foreground">{["Reveal", "Danger", "Mystery"][i]}</span>{ending}</span><Plus className="shrink-0" />
-                </Button>
-              ))}
-            </div>
           </div>
 
           <div>

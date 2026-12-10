@@ -13,10 +13,12 @@ import { cn } from "@/lib/utils";
 type Props = {
   text: string;
   setText: (value: string) => void;
-  context: { title: string; tagline: string; genres: string[]; cast: CastMember[] };
+  context?: { title: string; tagline: string; genres: string[]; cast: CastMember[] };
+  parentText?: string;
+  storyId?: string;
 };
 
-export function OpeningCliffhangerDialog({ text, setText, context }: Props) {
+export function OpeningCliffhangerDialog({ text, setText, context, parentText = "", storyId }: Props) {
   const { user, openSignIn } = useFsUi();
   const qc = useQueryClient();
   const generate = useServerFn(generateCliffhangersFn);
@@ -39,7 +41,7 @@ export function OpeningCliffhangerDialog({ text, setText, context }: Props) {
     setGenerating(true);
     setError(null);
     try {
-      const result = await generate({ data: { text: baseDraft.current, parentText: "", context, paid, avoid: previousEndings.current } });
+      const result = await generate({ data: { text: baseDraft.current, parentText, ...(context ? { context } : {}), ...(storyId ? { storyId } : {}), paid, avoid: previousEndings.current } });
       if (id !== request.current) return;
       if (result.error) {
         setError("Cliffhanger suggestions are unavailable right now. Your drop is safe — try again or write your own ending.");
