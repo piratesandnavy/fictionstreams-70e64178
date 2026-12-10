@@ -573,7 +573,7 @@ function CreateStoryRoute() {
         {step === 1 && (
           <div className={cn("space-y-4 animate-in fade-in duration-300 flex flex-col items-center pt-1", slideCls)}>
             {!coverGenerating && (!hasReadyCover || coverSetupOpen) && (
-            <div id="cover-design-setup" className="w-full max-w-[400px] space-y-3 animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
+            <div id="cover-design-setup" className="w-full max-w-[400px] space-y-5 animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
               <CastChips cast={cast} setCast={setCast} loading={castLoading} />
               <div className="space-y-1.5">
                 <label className="text-[10px] tracking-widest uppercase text-foreground/65">
@@ -618,8 +618,7 @@ function CreateStoryRoute() {
                   className="w-full bg-transparent outline-none font-typewriter text-[14px] lowercase placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-1.5 resize-none disabled:opacity-50"
                 />
                 <p className="text-[10px] text-foreground/60 lowercase">
-                  the title will be drawn into the artwork
-                  {tags.length ? ` · genre: ${tags.join(", ")}` : ""}.
+                  the title will be drawn into the artwork.
                 </p>
               </div>
               {coverSetupOpen && (
@@ -634,12 +633,6 @@ function CreateStoryRoute() {
             </div>
             )}
 
-            {!coverPreview && !coverGenerating && !coverError && !coverUrl && (
-              <div className="inline-flex items-center gap-1.5 text-[11px] lowercase text-foreground/70">
-                <Sparkles className="size-3.5" />
-                your first cover generates automatically · free
-              </div>
-            )}
 
             {!coverGenerating && !coverSetupOpen && hasReadyCover && (
               <div className="w-full max-w-[400px] space-y-1.5">
@@ -715,16 +708,15 @@ function CreateStoryRoute() {
             )}
 
             {!coverPreview && !coverUrl && !coverGenerating && !coverError && (
-              <div className="w-full flex flex-col items-center gap-1.5 pt-2">
+              <div className="w-full max-w-[400px] flex flex-col items-stretch gap-2 pt-1">
                 <button
                   onClick={() => generateCover(coverGenerationKind(hasGeneratedCover))}
                   disabled={walletLoading}
-                  className="w-auto max-w-full px-5 py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wide uppercase inline-flex items-center justify-center gap-2 text-center leading-snug shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
+                  className="w-full px-5 py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wide uppercase inline-flex items-center justify-center gap-2 text-center leading-snug shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
                 >
                   <Sparkles className="size-4" />
-                  {hasGeneratedCover ? `design the cover · ${COVER_REDESIGN_COST} coins` : "design the cover"}
+                  {hasGeneratedCover ? `design the cover · ${COVER_REDESIGN_COST} coins` : "design the cover · free"}
                 </button>
-                {!hasGeneratedCover && <span className="text-[10px] lowercase text-foreground/60">your first cover is free</span>}
                 <CoverUploadButton onUploaded={(url) => setCoverUrl(url)} />
               </div>
             )}
@@ -1204,7 +1196,7 @@ function CastChips({ cast, setCast, loading }: { cast: CastMember[]; setCast: (v
   return (
     <div className="space-y-1.5" data-testid="cast-chips">
       <label className="text-[10px] tracking-widest uppercase text-foreground/65">
-        cast <span className="normal-case tracking-normal text-foreground/60">· {loading ? "detecting…" : "auto-detected"}</span>
+        cast {(loading || cast.length > 0) && <span className="normal-case tracking-normal text-foreground/60">· {loading ? "detecting…" : "auto-detected"}</span>}
       </label>
       <div className="flex flex-wrap gap-1.5">
         {cast.map((c, i) => (
@@ -1229,7 +1221,7 @@ function CastChips({ cast, setCast, loading }: { cast: CastMember[]; setCast: (v
           <button type="button" onClick={save} className="px-2.5 py-1 rounded-full bg-foreground text-background text-[11px] lowercase">save</button>
         </div>
       ) : (
-        <p className="text-[10px] text-foreground/60 lowercase">{cast.length ? "tap to edit or remove · keeps characters consistent in art and cliffhangers" : loading ? "" : "no named characters found"}</p>
+        <p className="text-[10px] text-foreground/60 lowercase">{cast.length ? "tap to edit or remove · keeps characters consistent in art and cliffhangers" : ""}</p>
       )}
     </div>
   );
