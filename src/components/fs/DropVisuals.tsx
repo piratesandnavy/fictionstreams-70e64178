@@ -1,7 +1,7 @@
 import { ProducerStudio } from "./ProducerStudio";
 import { producerStudioFn } from "@/lib/producer-studio.functions";
 import { FilmCrew, ProductionStage } from "./FilmCrew";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Clapperboard, Heart, ImageIcon, Loader2, Sparkles } from "lucide-react";
@@ -38,7 +38,7 @@ function fmtWait(ms: number) {
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
 }
 
-export function DropVisuals({ branchId }: { branchId: string }) {
+export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchId: string; dialogOnly?: boolean; onClose?: () => void }) {
   const { user, openSignIn, openStore } = useFsUi();
   const qc = useQueryClient();
   const { balance } = useWallet();
@@ -48,7 +48,9 @@ export function DropVisuals({ branchId }: { branchId: string }) {
   const getCast = useServerFn(visualCastFn);
   const getStudio = useServerFn(producerStudioFn);
   const { data: cuts = [] } = useVisuals({ branchId });
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(dialogOnly && !!user);
+  useEffect(() => { if (dialogOnly && !user) { openSignIn(); onClose?.(); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v) onClose?.(); };
   const studio = useQuery({ queryKey: ["producer-studio", { branchId }, user?.id], queryFn: () => getStudio({ data: { branchId } }), enabled: open && !!user });
 
   const [idx, setIdx] = useState(0);
@@ -91,8 +93,8 @@ export function DropVisuals({ branchId }: { branchId: string }) {
   const locked = !!cd?.locked;
 
   return (
-    <div className="mt-4">
-      {cur && (
+    <div className={dialogOnly ? "contents" : "mt-4"}>
+      {!dialogOnly && cur && (
         <div>
           <VisualFrame v={cur} footer={
             <button onClick={() => (user ? toggleVote.mutate(cur) : openSignIn())} aria-label="vote for this cut"
@@ -109,13 +111,13 @@ export function DropVisuals({ branchId }: { branchId: string }) {
           )}
         </div>
       )}
-      {rendering.length > 0 && (
+      {!dialogOnly && rendering.length > 0 && (
         <div className="mt-3"><ProductionStage /></div>
       )}
-      <button onClick={() => (user ? setOpen(true) : openSignIn())}
+      {!dialogOnly && <button onClick={() => (user ? setOpen(true) : openSignIn())}
         className="mt-2 flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70">
         <Sparkles className="size-3" />{cur ? "direct an alt cut" : "bring this drop to life"}
-      </button>
+      </button>}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">

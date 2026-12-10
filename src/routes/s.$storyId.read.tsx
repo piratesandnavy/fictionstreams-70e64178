@@ -396,7 +396,6 @@ function ReaderRoute() {
                 })
               : `${canonical.length} drops`}
           </span>
-          <ProducerStudio target={{ storyId: story.id }} />
           <ReaderSettings
             prefs={prefs}
             update={updatePref}
@@ -450,7 +449,8 @@ function ReaderRoute() {
                 <div className="space-y-1.5">
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
                     <h1 className="min-w-0 font-serif text-3xl leading-tight text-foreground">{story.title}</h1>
-                    <div className="shrink-0 pt-1">
+                    <div className="shrink-0 pt-1 flex flex-col items-end gap-1.5">
+                    <ProducerStudio compact target={{ storyId: story.id }} />
                     {!!user?.id && user.id === story.authorId && (
                                   <AuthorTools
                                     inline
@@ -736,7 +736,7 @@ function RevealedBeatPanel({ branch, storyId, poolParentId }: { branch: Branch; 
           type="button"
           data-beat-action="imagine"
           aria-expanded={imagineOpen}
-          onClick={() => setImagineOpen((v) => !v)}
+          onClick={() => setImagineOpen(true)}
           className={cn(
             "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 transition-colors",
             imagineOpen
@@ -760,8 +760,8 @@ function RevealedBeatPanel({ branch, storyId, poolParentId }: { branch: Branch; 
         </button>
       </span>
       {imagineOpen && (
-        <span className="block" data-beat-action="imagine-box">
-          <DropVisuals branchId={branch.id} />
+        <span className="contents" data-beat-action="imagine-box">
+          <DropVisuals dialogOnly branchId={branch.id} onClose={() => setImagineOpen(false)} />
         </span>
       )}
       {notesOpen && poolParentId && (

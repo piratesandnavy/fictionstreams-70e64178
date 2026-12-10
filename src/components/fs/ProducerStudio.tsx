@@ -12,7 +12,7 @@ import { useFsUi } from './FsUiContext';
 import { useWallet } from '@/lib/use-wallet';
 import { FilmCrew } from './FilmCrew';
 
-export function ProducerStudio({ target }: { target: { storyId: string } | { branchId: string } }) {
+export function ProducerStudio({ target, compact = false }: { target: { storyId: string } | { branchId: string }; compact?: boolean }) {
  const [open, setOpen] = useState(false);
  const [style, setStyle] = useState<(typeof STYLES)[number]>(STYLES[0]);
  const { user, openSignIn, openStore } = useFsUi();
@@ -26,7 +26,7 @@ export function ProducerStudio({ target }: { target: { storyId: string } | { bra
   return generate({ data: { storyId: studio.data.storyId, name, style } });
  }, onSuccess: () => { toast.success('Character card locked'); void qc.invalidateQueries({ queryKey: ['producer-studio'] }); void qc.invalidateQueries({ queryKey: ['wallet'] }); }, onError: e => toast.error(e.message) });
  return <>
-  <Button variant="outline" size="sm" className="gap-2" onClick={() => user ? setOpen(true) : openSignIn()}><Clapperboard className="size-4" />Producer Studio</Button>
+  {compact ? <button type="button" onClick={() => user ? setOpen(true) : openSignIn()} className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/10 text-foreground/55 hover:ring-foreground/25 hover:text-foreground/80 transition-colors"><Clapperboard className="size-3" />producer studio</button> : <Button variant="outline" size="sm" className="gap-2" onClick={() => user ? setOpen(true) : openSignIn()}><Clapperboard className="size-4" />Producer Studio</Button>}
   <Dialog open={open} onOpenChange={value => { if (!make.isPending) setOpen(value); }}>
    <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto">
     <DialogHeader><DialogTitle className="font-serif text-2xl">Producer Studio</DialogTitle><DialogDescription>One story. A shared cast. Your production.</DialogDescription></DialogHeader>
