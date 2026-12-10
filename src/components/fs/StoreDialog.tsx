@@ -28,6 +28,7 @@ export function StoreDialog() {
             <p className="shrink-0 text-right"><span className="font-serif text-2xl tabular-nums">{formatPrice(PRO_PLAN.priceCents)}</span><span className="block text-xs text-muted-foreground">per {PRO_PLAN.interval}</span></p>
           </div>
           <Button className="mt-4 w-full" onClick={buy}>Go Pro</Button>
+          <p className="mt-2 text-xs text-muted-foreground">Viewing access lasts while subscribed. Making new panels and videos still costs stars.</p>
         </section>
 
         <ul className="grid grid-cols-2 gap-3">
@@ -43,6 +44,7 @@ export function StoreDialog() {
           ))}
         </ul>
         {notice && <p role="status" className="rounded-lg bg-muted p-3 text-center text-sm">Checkout opens soon. Purchases are not available yet.</p>}
+        <p className="text-center text-xs text-muted-foreground">Rewarded-ad visual passes are not available yet. Reading and free votes stay free.</p>
         <p className="text-center text-[11px] text-muted-foreground">Stars are non-refundable digital credits. Pro renews monthly until cancelled.</p>
       </DialogContent>
     </Dialog>

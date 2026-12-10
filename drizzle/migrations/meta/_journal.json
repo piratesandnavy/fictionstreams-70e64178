@@ -92,6 +92,13 @@
       "when": 1796005229365,
       "tag": "0012_platform_treasury",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796886393518,
+      "tag": "0013_visual_ad_passes_and_pro_entitlements",
+      "breakpoints": true
     }
   ]
 }

@@ -13,7 +13,7 @@ export const PRO_PLAN = {
   name: "FictionStreams Pro",
   priceCents: 499,
   interval: "month",
-  perks: ["Unlimited panel and video drops — no cooldown", "Regenerate story covers", "Pro badge on your handle"],
+  perks: ["Watch existing panels and videos — no stars or ads", "No ad or generation cooldowns", "Regenerate story covers", "Pro badge on your handle"],
 } as const;
 
 /** Checkout is off until a payment provider is connected. */

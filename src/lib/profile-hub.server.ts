@@ -4,6 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { profilePublicClient } from "./profile-public.server";
 import { canViewVisual, mediaPath, unlockSplit, type VisualKind } from "./visual-ladder";
 import type { VisualDTO } from "./visuals.server";
+import { loadVisualAccess } from "./visual-access.server";
 
 export type ProfileStory = {
   id: string; title: string; cover: string | null; tagline: string;
@@ -100,15 +101,18 @@ export async function privateProfileHub(client: SupabaseClient<Database>, userId
 
 export async function profileVisualMedia(userId: string, visualIds: string[]) {
   if (!visualIds.length) return [];
-  const [visuals, unlocks] = await Promise.all([
+  const [visuals, unlocks, access] = await Promise.all([
     supabaseAdmin.from("drop_visuals").select("id,producer_id,media_url,stories!inner(archived_at)").in("id", visualIds).eq("status", "ready").is("stories.archived_at", null),
     supabaseAdmin.from("drop_visual_unlocks").select("visual_id").eq("user_id", userId).in("visual_id", visualIds),
+    loadVisualAccess(userId, visualIds),
   ]);
   if (visuals.error || unlocks.error) throw new Error("Couldn't load visual access");
   const unlocked = new Set((unlocks.data ?? []).map((u) => u.visual_id));
-  return Promise.all((visuals.data ?? []).filter((v) => canViewVisual(v.producer_id, userId, unlocked.has(v.id))).map(async (v) => {
+  return Promise.all((visuals.data ?? []).filter((v) => canViewVisual(v.producer_id, userId, unlocked.has(v.id) || access.passes.has(v.id) || access.isPro)).map(async (v) => {
+    const subscriptionOnly = access.isPro && !unlocked.has(v.id) && !access.passes.has(v.id) && v.producer_id !== userId;
+    const seconds = subscriptionOnly ? Math.max(1, Math.min(60, Math.floor(((access.proUntil ?? Date.now()) - Date.now()) / 1000))) : 3600;
     const { data, error } = v.media_url
-      ? await supabaseAdmin.storage.from("drop-visuals").createSignedUrl(mediaPath(v.media_url), 3600)
+      ? await supabaseAdmin.storage.from("drop-visuals").createSignedUrl(mediaPath(v.media_url), seconds)
       : { data: null, error: null };
     if (error) throw new Error("Couldn't open this visual");
     return { id: v.id, mediaUrl: data?.signedUrl ?? null, isMine: v.producer_id === userId };

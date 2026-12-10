@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Save the direct visual-pass, four-per-rolling-day ad allowance, visual-only cooldown and Pro viewing rules.
+- [ ] Build and verify private permanent passes, atomic reward limits, Pro viewing checks, and reader/store choices.
+- [ ] Activate real rewarded ads (blocked: no ad provider account connected; do not simulate completion).
 - [x] Streamline the secondary jacket: full 3:4 cover, overlaid tagline, side-by-side reader/voting links, horizontal collaborators, no drops or inline branches; verified phone/desktop cover loading, button alignment and both Reader Mode destinations.
 - [x] Select story cast in Imagine This Drop and send only saved anchors into visual prompts.
 - [x] Surface express drama cadences including 2h and clearer cliffhanger choices in the shared composer.

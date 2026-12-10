@@ -583,6 +583,39 @@ export type Database = {
         }
         Relationships: []
       }
+      pro_entitlements: {
+        Row: {
+          active_until: string
+          provider: string
+          revoked_at: string | null
+          subscription_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active_until: string
+          provider: string
+          revoked_at?: string | null
+          subscription_id: string
+          user_id: string
+        }
+        Update: {
+          active_until?: string
+          provider?: string
+          revoked_at?: string | null
+          subscription_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pro_entitlements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           bio: string | null
@@ -1081,6 +1114,46 @@ export type Database = {
         }
         Relationships: []
       }
+      visual_ad_passes: {
+        Row: {
+          granted_at: string
+          provider: string
+          provider_event_id: string
+          user_id: string
+          visual_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          provider: string
+          provider_event_id: string
+          user_id: string
+          visual_id: string
+        }
+        Update: {
+          granted_at?: string
+          provider?: string
+          provider_event_id?: string
+          user_id?: string
+          visual_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "visual_ad_passes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "visual_ad_passes_visual_id_fkey"
+            columns: ["visual_id"]
+            isOneToOne: false
+            referencedRelation: "drop_visuals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wallet_balances: {
         Row: {
           available: number
@@ -1160,6 +1233,15 @@ export type Database = {
         Returns: string
       }
       favorite_story: { Args: { _story_id: string }; Returns: number }
+      grant_verified_visual_ad_pass: {
+        Args: {
+          _event_id: string
+          _provider: string
+          _user_id: string
+          _visual_id: string
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1205,6 +1287,7 @@ export type Database = {
         }
         Returns: number
       }
+      visual_access_context: { Args: { _user_id: string }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

@@ -1,5 +1,6 @@
 import { generateImage, generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { loadVisualAccess } from "./visual-access.server";
 import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, selectVisualCast, unlockSplit, canViewVisual, mediaPath, orderCuts, type VisualKind, type VisualStyle, FRAMINGS, MOODS } from "./visual-ladder";
 
 export type VisualDTO = {
@@ -7,9 +8,8 @@ export type VisualDTO = {
   mediaUrl: string | null; status: string; isFounding: boolean; producer: string | null;
   votes: number; votedByMe: boolean; createdAt: string;
   branchId: string; locked: boolean; unlockPrice: number; isMine: boolean;
+  adAccess?: { remaining: number; readyAt: number | null; available: boolean } | null;
 };
-
-const IS_PRO = false; // Pro subscription not yet available
 
 async function recentUnlocks(userId: string) {
   const since = new Date(Date.now() - COOLDOWN_WINDOW_MS).toISOString();
@@ -19,12 +19,13 @@ async function recentUnlocks(userId: string) {
 }
 
 export async function getCooldown(userId: string) {
-  return cooldownState(await recentUnlocks(userId), Date.now(), IS_PRO);
+  const [recent, access] = await Promise.all([recentUnlocks(userId), loadVisualAccess(userId)]);
+  return cooldownState(recent, Date.now(), access.isPro);
 }
 
-async function signed(url: string | null) {
+async function signed(url: string | null, seconds = 60 * 60) {
   if (!url) return null;
-  const { data } = await supabaseAdmin.storage.from("drop-visuals").createSignedUrl(mediaPath(url), 60 * 60);
+  const { data } = await supabaseAdmin.storage.from("drop-visuals").createSignedUrl(mediaPath(url), seconds);
   return data?.signedUrl ?? null;
 }
 
@@ -37,6 +38,7 @@ async function loadVisuals(filter: { branchId?: string; storyId?: string }, user
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   const rows = (data ?? []).filter((r) => r.status === "ready" || (userId && r.producer_id === userId && r.status === "rendering"));
+  const access = await loadVisualAccess(userId, rows.map((r) => r.id));
   let unlocked = new Set<string>();
   if (userId && rows.length) {
     const { data: u } = await supabaseAdmin.from("drop_visual_unlocks").select("visual_id").eq("user_id", userId).in("visual_id", rows.map((r) => r.id));
@@ -46,12 +48,16 @@ async function loadVisuals(filter: { branchId?: string; storyId?: string }, user
     const votes = (r.drop_visual_votes ?? []) as { user_id: string }[];
     const prof = r.profiles as { handle: string | null } | null;
     const kind = r.kind as VisualKind;
-    const view = canViewVisual(r.producer_id, userId, unlocked.has(r.id));
+    const permanent = unlocked.has(r.id) || access.passes.has(r.id);
+    const view = canViewVisual(r.producer_id, userId, permanent || access.isPro);
+    const subscriptionOnly = access.isPro && !permanent && r.producer_id !== userId;
+    const seconds = subscriptionOnly ? Math.max(1, Math.min(60, Math.floor(((access.proUntil ?? Date.now()) - Date.now()) / 1000))) : 3600;
     return {
       id: r.id, branchId: r.branch_id, kind, style: r.style, framing: r.framing, mood: r.mood,
-      mediaUrl: view ? await signed(r.media_url) : null, status: r.status, isFounding: r.is_founding, producer: prof?.handle ?? null,
+      mediaUrl: view ? await signed(r.media_url, seconds) : null, status: r.status, isFounding: r.is_founding, producer: prof?.handle ?? null,
       votes: votes.length, votedByMe: !!userId && votes.some((v) => v.user_id === userId), createdAt: r.created_at,
       locked: !view, unlockPrice: unlockSplit(kind).price, isMine: !!userId && r.producer_id === userId,
+      adAccess: access.adAccess,
       is_founding: r.is_founding, created_at: r.created_at,
     };
   }));
@@ -65,6 +71,8 @@ export async function unlockVisual(userId: string, visualId: string) {
   const { data: v } = await supabaseAdmin.from("drop_visuals").select("kind, producer_id, status").eq("id", visualId).maybeSingle();
   if (!v || v.status !== "ready") throw new Error("this visual isn't available");
   if (v.producer_id === userId) return { ok: true as const };
+  const access = await loadVisualAccess(userId, [visualId]);
+  if (access.isPro || access.passes.has(visualId)) return { ok: true as const };
   const split = unlockSplit(v.kind as VisualKind);
   const { error } = await supabaseAdmin.rpc("unlock_visual", { _user_id: userId, _visual_id: visualId, _cost: split.price, _producer_share: split.producer });
   if (error) {

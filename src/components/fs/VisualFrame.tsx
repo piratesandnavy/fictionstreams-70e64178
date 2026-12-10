@@ -1,11 +1,12 @@
 import { ProductionStage } from "./FilmCrew";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clapperboard, Crown, ImageIcon, Loader2, Lock } from "lucide-react";
+import { Clapperboard, Crown, ImageIcon, Loader2, Lock, Play, Star } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { listMyVisualsFn, listVisualsFn, refreshVideoFn, unlockVisualFn } from "@/lib/visuals.functions";
 import type { VisualDTO } from "@/lib/visuals.server";
 
@@ -59,7 +60,16 @@ export function useUnlockVisual() {
 /** A ready visual, or its locked teaser with a one-tap star unlock. */
 export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode }) {
   const { balance } = useWallet();
-  const { user } = useFsUi();
+  const { user, openStore, openSignIn } = useFsUi();
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    if (!v.adAccess?.readyAt) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [v.adAccess?.readyAt]);
+  const wait = v.adAccess?.readyAt && now ? Math.max(0, Math.ceil((v.adAccess.readyAt - now) / 1000)) : null;
+  const waitLabel = wait === null ? "…" : `${Math.floor(wait / 3600)}h ${Math.floor((wait % 3600) / 60)}m ${wait % 60}s`;
   const unlock = useUnlockVisual();
   const busy = unlock.isPending && unlock.variables === v.id;
   return (
@@ -68,17 +78,28 @@ export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode
         <div className="flex flex-col items-center justify-center gap-2 py-10 px-4 bg-linear-to-b from-foreground/[0.04] to-foreground/[0.08] text-center">
           {v.kind === "panel" ? <ImageIcon className="size-5 text-foreground/40" /> : <Clapperboard className="size-5 text-foreground/40" />}
           <p className="text-xs text-foreground/60 lowercase">{v.kind === "panel" ? "illustrated drop" : "animated scene"} · {v.style}</p>
-          <button type="button" data-beat-action="unlock" disabled={busy || (!!user && balance < v.unlockPrice)}
+          <Button type="button" data-beat-action="unlock" disabled={busy || (!!user && balance < v.unlockPrice)}
             onClick={(e) => { e.stopPropagation(); unlock.request(v.id); }}
-            className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-foreground text-background px-4 py-1.5 text-xs lowercase disabled:opacity-40">
+            className="mt-1 h-auto min-h-9 gap-1.5 rounded-full px-4 py-2 text-xs">
             {busy ? <Loader2 className="size-3 animate-spin" /> : <Lock className="size-3" />}
             {user && balance < v.unlockPrice ? "not enough stars" : `unlock for ${v.unlockPrice} ★`}
-          </button>
+          </Button>
+          <Button variant="outline" className="h-auto min-h-9 max-w-full gap-2 whitespace-normal text-xs" disabled={!!user}
+            onClick={(e) => { e.stopPropagation(); openSignIn(); }}>
+            <Play className="size-3 shrink-0" />{!user ? "Sign in for visual passes" : wait !== null && wait > 0 ? "Ad cooldown" : "Ad passes unavailable"}
+          </Button>
+          {user && <p role="status" className="max-w-64 text-xs text-muted-foreground">
+            {wait !== null && wait > 0 ? `Next ad slot in ${waitLabel}. Stars still unlock this visual.` : "Rewarded ads aren’t available yet."}
+          </p>}
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={(e) => { e.stopPropagation(); openStore(); }}><Star className="size-3" />Get Stars</Button>
+            <Button variant="ghost" size="sm" className="gap-1.5 text-xs" onClick={(e) => { e.stopPropagation(); openStore(); }}><Crown className="size-3" />Go Pro</Button>
+          </div>
         </div>
       ) : v.kind === "panel" ? (
         <img src={v.mediaUrl} alt={`${v.style} panel for this drop`} className="w-full max-h-[480px] object-cover" loading="lazy" />
       ) : (
-        <video src={v.mediaUrl} controls playsInline preload="metadata" className="w-full max-h-[480px] bg-black" />
+        <video src={v.mediaUrl} controls playsInline preload="metadata" className="w-full max-h-[480px] bg-foreground" />
       )}
       <figcaption className="flex items-center gap-2 px-3 py-2 text-[10px] lowercase text-foreground/50">
         {v.isFounding && <Crown className="size-3 text-accent" aria-label="founding producer" />}
