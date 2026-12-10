@@ -615,7 +615,7 @@ function CreateStoryRoute() {
                   placeholder="e.g. rainy neon alley, lone swordsman, moody"
                   rows={2}
                   disabled={coverGenerating}
-                  className="w-full bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-1.5 resize-none disabled:opacity-50"
+                  className="w-full bg-transparent outline-none font-typewriter text-[14px] lowercase placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-1.5 resize-none disabled:opacity-50"
                 />
                 <p className="text-[10px] text-foreground/60 lowercase">
                   the title will be drawn into the artwork
