@@ -20,8 +20,7 @@ import { uploadGeneratedCover } from "@/lib/cover.functions";
 import { optimizeForUpload } from "@/lib/cover-image";
 import { toast } from "sonner";
 import { DictateButton } from "@/components/fs/DictateButton";
-import { generateCliffhangersFn } from "@/lib/cliffhangers.functions";
-import { appendCliffhanger, DROP_LIMIT, EXTRA_CLIFFHANGERS_COST } from "@/lib/cliffhangers";
+import { OpeningCliffhangerDialog } from "@/components/fs/OpeningCliffhangerDialog";
 import { extractCastFn } from "@/lib/cast.functions";
 import { normalizeCast, titleCaseWords, CAST_MAX, type CastMember } from "@/lib/cast";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
@@ -1033,6 +1032,20 @@ function PitchStep({
   const hiddenCount = ALL_TAGS.length - collapsedTags.length;
 
   const jacketComplete = isJacketComplete(title, tagline, tags.length);
+  const openingSection = useRef<HTMLDivElement>(null);
+  const revealed = useRef(jacketComplete);
+  useEffect(() => {
+    if (!jacketComplete) { revealed.current = false; return; }
+    if (revealed.current) return;
+    revealed.current = true;
+    const timer = window.setTimeout(() => {
+      openingSection.current?.scrollIntoView({
+        block: "center",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    }, 520);
+    return () => window.clearTimeout(timer);
+  }, [jacketComplete]);
 
   return (
     <div className={cn("space-y-5 pt-4 animate-in fade-in duration-300", slideCls)}>
@@ -1048,7 +1061,7 @@ function PitchStep({
               (e.target as HTMLTextAreaElement).blur();
             }
           }}
-          placeholder="Your Story Title. 3+ characters."
+          placeholder="Your Story Title"
           maxLength={60}
           rows={1}
           ref={(el) => {
@@ -1115,6 +1128,7 @@ function PitchStep({
 
 
       <div
+        ref={openingSection}
         inert={!jacketComplete}
         aria-hidden={!jacketComplete}
         className={cn(
@@ -1131,14 +1145,15 @@ function PitchStep({
                 value={openingBeat}
                 onChange={(e) => setOpeningBeat(e.target.value.slice(0, 280))}
                 placeholder="280 characters. set the world. leave a door open for everyone else."
-                rows={1}
+                rows={5}
+                aria-label="Opening drop"
                 ref={(el) => {
                   if (el) {
                     el.style.height = "auto";
                     el.style.height = `${el.scrollHeight}px`;
                   }
                 }}
-                className="w-full bg-transparent outline-none font-serif text-xl leading-relaxed placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
+                className="w-full min-h-40 bg-transparent outline-none font-serif text-xl leading-relaxed placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
               />
               <DictateButton
                 inactiveClassName="text-foreground/65 group-focus-within:text-foreground/75"
@@ -1156,86 +1171,10 @@ function PitchStep({
             >
               {beatLen} / 280
             </div>
-            <OpeningCliffhangers text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} />
+            <OpeningCliffhangerDialog text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} />
           </Field>
         </div>
       </div>
-    </div>
-  );
-}
-
-function OpeningCliffhangers({ text, setText, context }: { text: string; setText: (v: string) => void; context: { title: string; tagline: string; genres: string[]; cast: CastMember[] } }) {
-  const { user, openSignIn } = useFsUi();
-  const qc = useQueryClient();
-  const generate = useServerFn(generateCliffhangersFn);
-  const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [endings, setEndings] = useState<string[]>([]);
-  const reqId = useRef(0);
-  const trimmed = text.trim();
-  const tooLong = trimmed.length > DROP_LIMIT - 20;
-  const paid = endings.length > 0;
-
-  const run = async () => {
-    if (!user) { openSignIn(); return; }
-    if (!trimmed || tooLong || generating) return;
-    const id = ++reqId.current;
-    setGenerating(true);
-    setError(null);
-    try {
-      const result = await generate({ data: { text, parentText: "", context, paid, avoid: endings } });
-      if (id !== reqId.current) return;
-      if (result.error) setError(result.error);
-      else {
-        setEndings((prev) => [...prev, ...result.endings.filter((e) => !prev.includes(e))]);
-        if (paid) void qc.invalidateQueries({ queryKey: ["wallet"] });
-      }
-    } catch {
-      if (id === reqId.current) setError("couldn’t create endings right now. your draft is safe.");
-    } finally {
-      if (id === reqId.current) setGenerating(false);
-    }
-  };
-
-  return (
-    <div className="space-y-2 pt-1">
-      <div aria-live="polite" className="space-y-1">
-        {endings.map((ending, i) => {
-          const fits = appendCliffhanger(text, ending) !== null;
-          return (
-            <button
-              key={ending}
-              type="button"
-              disabled={!fits}
-              aria-label={`add cliffhanger ${i + 1}`}
-              onClick={() => {
-                const combined = appendCliffhanger(text, ending);
-                if (combined !== null) setText(combined);
-              }}
-              className="w-full flex items-start justify-between gap-2 rounded-lg px-3 py-2 text-left font-serif text-[14px] text-foreground/75 hover:bg-foreground/[0.04] disabled:opacity-35 disabled:cursor-not-allowed"
-            >
-              <span className="min-w-0">{ending}</span>
-              <Plus className="size-4 shrink-0 mt-0.5" />
-            </button>
-          );
-        })}
-      </div>
-      <button
-        type="button"
-        onClick={() => void run()}
-        disabled={generating || !trimmed || tooLong}
-        title={tooLong ? "leave at least 20 characters for an ending" : undefined}
-        className="w-full inline-flex items-center justify-center gap-1.5 rounded-full py-2 text-[12px] lowercase text-foreground/65 ring-1 ring-foreground/20 hover:text-foreground hover:ring-foreground/30 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-      >
-        {generating ? <Loader2 className="size-3.5 animate-spin motion-reduce:animate-none" /> : <Sparkles className="size-3.5" />}
-        {generating ? "finding cliffhangers…" : paid ? "add three more cliffhangers" : "add three cliffhangers"}
-        {paid && !generating && (
-          <span className="inline-flex items-center gap-0.5 text-foreground/70 tabular-nums">
-            · {EXTRA_CLIFFHANGERS_COST} <Star className="size-3 fill-current" aria-label="stars" />
-          </span>
-        )}
-      </button>
-      {error && <p role="alert" className="text-[11px] text-destructive">{error}</p>}
     </div>
   );
 }
