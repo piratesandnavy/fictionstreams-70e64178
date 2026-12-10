@@ -531,7 +531,7 @@ function CreateStoryRoute() {
       </header>
 
       <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
-      <main className="max-w-[520px] mx-auto px-6 pt-2 pb-28">
+      <main className={cn("max-w-[520px] mx-auto pt-2 pb-28", step === 1 ? "px-4 sm:px-6" : "px-6")}>
         {step === 0 && !user && (
           <div className="mb-4 p-3 rounded-xl bg-foreground/[0.04] text-[11px] text-foreground/70 lowercase flex items-center justify-between gap-3">
             <span>drafting as a guest. your draft is saved on this device — sign in to launch.</span>
@@ -562,7 +562,7 @@ function CreateStoryRoute() {
 
         {step === 1 && (
           <div className={cn("space-y-4 animate-in fade-in duration-300 flex flex-col items-center pt-1", slideCls)}>
-            <div className="w-full max-w-[360px] space-y-3">
+            <div className="w-full max-w-[400px] space-y-3">
               <CastChips cast={cast} setCast={setCast} loading={castLoading} />
               <div className="space-y-1.5">
                 <label className="text-[10px] tracking-widest uppercase text-foreground/65">
@@ -617,11 +617,33 @@ function CreateStoryRoute() {
               </div>
             )}
 
+            {!coverGenerating && (coverPreview?.isFinal || (coverUrl && !coverPreview)) && (
+              <div className="w-full max-w-[400px] space-y-1.5">
+                <Button
+                  variant="outline"
+                  onClick={() => generateCover("redesign")}
+                  disabled={walletLoading}
+                  className="h-11 w-full justify-between gap-3 rounded-lg px-3 shadow-none"
+                >
+                  <span className="inline-flex min-w-0 items-center gap-2 text-[13px]">
+                    <Sparkles />
+                    {walletLoading ? "Checking coins…" : "Redesign cover"}
+                  </span>
+                  <span className="shrink-0 border-l border-border pl-3 text-xs text-muted-foreground">
+                    {COVER_REDESIGN_COST} coins
+                  </span>
+                </Button>
+                {user && !walletLoading && (
+                  <p className="text-right text-[10px] text-muted-foreground">Balance · {balance} coins</p>
+                )}
+              </div>
+            )}
+
             {(coverPreview || coverGenerating) && (
-              <div className="w-full max-w-[260px] flex flex-col items-center gap-2">
+              <div className="w-full max-w-[400px] flex flex-col items-center gap-2">
                 <div
                   className={cn(
-                    "relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-gradient-to-br ring-1 ring-foreground/20",
+                    "relative w-full aspect-[3/4] rounded-lg overflow-hidden bg-gradient-to-br ring-1 ring-foreground/20",
                     DEFAULT_GRADIENT,
                   )}
                 >
@@ -652,42 +674,18 @@ function CreateStoryRoute() {
               </div>
             )}
 
-            {coverPreview?.isFinal && !coverGenerating && (
-              <div className="flex flex-col items-center gap-1.5">
-                <button
-                  onClick={() => generateCover("redesign")}
-                  disabled={walletLoading}
-                  className="w-auto max-w-full px-5 py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wide uppercase inline-flex items-center justify-center gap-2 text-center leading-snug shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
-                >
-                  <Sparkles className="size-4" />
-                  {walletLoading ? "checking coins…" : `redesign the cover · ${COVER_REDESIGN_COST} coins`}
-                </button>
-                {user && !walletLoading && (
-                  <span className="text-[10px] lowercase text-foreground/60">balance · {balance} coins</span>
-                )}
-              </div>
-            )}
-
             {coverUrl && !coverPreview && !coverGenerating && (
-              <div className="flex flex-col items-center gap-2">
+              <div className="w-full max-w-[400px] flex flex-col items-center gap-2">
                 <img
                   src={coverUrl}
                   alt="saved cover"
-                  className="w-full max-w-[200px] aspect-[3/4] object-cover rounded-xl ring-1 ring-foreground/20"
+                  className="w-full aspect-[3/4] object-cover rounded-lg ring-1 ring-foreground/20"
                 />
                 {tagline.trim() && (
-                  <p className="text-[11px] text-foreground/75 italic text-center leading-snug px-2 max-w-[220px]">
+                  <p className="text-[11px] text-foreground/75 italic text-center leading-snug px-2">
                     {tagline.trim()}
                   </p>
                 )}
-                <button
-                  onClick={() => generateCover("redesign")}
-                  disabled={walletLoading}
-                  className="w-auto max-w-full px-5 py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wide uppercase inline-flex items-center justify-center gap-2 text-center leading-snug shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
-                >
-                  <Sparkles className="size-4" />
-                  {walletLoading ? "checking coins…" : `redesign the cover · ${COVER_REDESIGN_COST} coins`}
-                </button>
               </div>
             )}
 
