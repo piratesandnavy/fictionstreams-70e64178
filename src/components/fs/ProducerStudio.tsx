@@ -32,9 +32,8 @@ export function ProducerStudio({ target, compact = false }: { target: { storyId:
     <DialogHeader><DialogTitle className="font-serif text-2xl">Producer Studio</DialogTitle><DialogDescription>One story. A shared cast. Your production.</DialogDescription></DialogHeader>
     {studio.isLoading && <p role="status" className="flex gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" />Opening studio…</p>}
     {studio.isError && <div role="alert"><p>Could not open this studio.</p><Button variant="outline" onClick={() => void studio.refetch()}>Retry</Button></div>}
-    {studio.data && !studio.data.isPro && <div className="space-y-4 py-6"><Crown className="size-8 text-accent" /><h3 className="font-serif text-xl">Become a Producer with Pro</h3><p className="text-sm text-muted-foreground">Create character cards, panels and videos with stars. Join other producers on any canon drop.</p><Button onClick={openStore}>Get Pro</Button></div>}
-    {studio.data?.isPro && <>
-     <div className="flex justify-between gap-3 text-xs text-muted-foreground"><span className="flex items-center gap-1"><Crown className="size-3 text-accent" />Pro Producer</span><span>{balance.toLocaleString()} ★</span></div>
+    {studio.data && <>
+     <div className="flex justify-between gap-3 text-xs text-muted-foreground">{studio.data.isProducer ? <span className="flex items-center gap-1"><Crown className="size-3 text-accent" />Producer</span> : <span>Produce a video to earn the Producer label</span>}<span>{balance.toLocaleString()} ★</span></div>
      <p className="text-sm text-muted-foreground">Lock a portrait for each character. Co-producers share these references for future scenes.</p>
      {studio.data.cards.length === 0 && <div className="flex flex-wrap gap-2" role="group" aria-label="Character card style">{STYLES.map(s => <Button key={s} variant={style === s ? 'default' : 'outline'} size="sm" aria-pressed={style === s} onClick={() => setStyle(s)}>{s}</Button>)}</div>}
      {make.isPending ? <div role="status"><FilmCrew /><p className="text-center text-sm text-muted-foreground">Creating {make.variables}’s character card…</p></div> : <div className="grid grid-cols-2 gap-3">

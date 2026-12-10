@@ -15,7 +15,7 @@
 - Map database stake statuses to wallet display statuses through a pure helper, and treat only a pending stake as an open position, so refunded or settled rows never appear as staked.
 - Build drop visual prompts in a pure helper from a curated style, canon drop text, cast anchors and a patron scene description cleaned and capped by cleanScene (300 chars); the style preset and canon text keep streams coherent.
 - Charge panel coins only after a successful image; charge video coins at job start and refund on failure; all coin moves run server-side through service-role-only functions.
-- Pro requires server-verified pro_entitlements; generation stays paid and uses cooldownState.
+- Pro (verified pro_entitlements) only affects viewing/cooldowns; anyone with stars may generate.
 - Story cast lives in `stories.story_cast` (jsonb, ≤6 {name, anchor}), auto-extracted server-side when the creator leaves WRITE and editable before launch; always pass through `normalizeCast` so AI prompts (cliffhangers, visuals) get bounded, deduped anchors.
 - Round clocks start when a proposal arrives (start_round_clock trigger, using stories.cadence_hours) and restart if expired; new stories begin with closes_at null so idle time never closes a fresh round.
 - Free votes use one story_votes row per account/round. cast_story_vote locks the story and restarts expired unfinished clocks before retaining or switching votes; settled branches stay closed. Aggregate tallies hide identities. settle_story_vote_round locks stories: unique leader with quorum, ties wait, largest-remainder payouts and atomic wallet credits.

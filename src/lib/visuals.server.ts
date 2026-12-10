@@ -110,7 +110,6 @@ export async function createVisual(userId: string, input: { branchId: string; ki
   const story = branch?.stories as { title: string; archived_at: string | null; story_cast: unknown } | undefined;
   if (!branch || !branch.is_canon || !story || story.archived_at) throw new Error("visuals can only be made for canon drops");
 
-  if (!(await loadVisualAccess(userId)).isPro) throw new Error("Pro is required to produce panels and videos");
   const cd = await getCooldown(userId);
   if (cd.locked) return { ok: false as const, reason: "cooldown" as const, readyAt: cd.readyAt };
   const cost = VISUAL_COST[input.kind];

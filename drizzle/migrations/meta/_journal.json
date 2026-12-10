@@ -127,6 +127,13 @@
       "when": 1796889951221,
       "tag": "0017_wake_unfinished_round_on_vote",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796893247955,
+      "tag": "0018_character_cards_open_to_all",
+      "breakpoints": true
     }
   ]
 }
