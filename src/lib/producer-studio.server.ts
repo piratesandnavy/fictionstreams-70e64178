@@ -45,3 +45,20 @@ export async function generateCharacterCard(userId: string, storyId: string, nam
     throw new Error('Character card could not be completed. No stars were charged.');
   }
 }
+
+/** Append characters to the saved story cast; normalizeCast dedupes and caps at CAST_MAX. */
+export async function addToStoryCast(storyId: string, members: { name: string; anchor: string }[]) {
+  const { data: story } = await supabaseAdmin.from('stories').select('story_cast').eq('id', storyId).is('archived_at', null).maybeSingle();
+  if (!story) throw new Error('Story unavailable');
+  const before = normalizeCast(story.story_cast);
+  const next = normalizeCast([...before, ...members]);
+  if (next.length === before.length) return { added: 0 };
+  const { error } = await supabaseAdmin.from('stories').update({ story_cast: next }).eq('id', storyId);
+  if (error) throw new Error('Could not save the cast');
+  return { added: next.length - before.length };
+}
+
+export async function canonDropText(storyId: string) {
+  const { data } = await supabaseAdmin.from('branches').select('text').eq('story_id', storyId).eq('is_canon', true).order('created_at').limit(40);
+  return (data ?? []).map(r => r.text).join('\n\n').slice(0, 8000);
+}
