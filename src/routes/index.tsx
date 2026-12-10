@@ -590,7 +590,7 @@ function StoryCard({ s }: { s: Story }) {
           <div
             aria-hidden={!flipped}
             onClick={() => setFlipped(false)}
-            className="absolute inset-0 rounded-xl bg-card ring-1 ring-foreground/10 overflow-hidden flex flex-col justify-center [backface-visibility:hidden] [transform:rotateY(180deg)]"
+            className="absolute inset-0 rounded-xl bg-card ring-1 ring-foreground/10 overflow-hidden flex flex-col justify-end [backface-visibility:hidden] [transform:rotateY(180deg)]"
           >
             <button
               type="button"
