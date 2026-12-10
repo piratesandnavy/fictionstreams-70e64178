@@ -368,38 +368,40 @@ function Discovery() {
               </div>
             )}
 
-            <div className="flex gap-1.5 mb-3 overflow-x-auto no-scrollbar -mx-1 px-1 lg:hidden">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => setFilter(f.id)}
-                  className={cn(
-                    "shrink-0 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
-                    filter === f.id
-                      ? "bg-foreground text-background ring-foreground"
-                      : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
-                  )}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+            <div className="sticky top-[60px] z-10 -mx-6 px-6 pt-2 pb-2 -mt-2 mb-4 bg-background/85 backdrop-blur-sm lg:hidden">
+              <div className="flex gap-1.5 mb-3 overflow-x-auto no-scrollbar -mx-1 px-1">
+                {FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setFilter(f.id)}
+                    className={cn(
+                      "shrink-0 px-3 py-1.5 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                      filter === f.id
+                        ? "bg-foreground text-background ring-foreground"
+                        : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30 hover:text-foreground",
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
 
-            <div className="flex gap-1.5 mb-6 overflow-x-auto no-scrollbar -mx-1 px-1 lg:hidden">
-              {TAGS.map((t) => (
-                <button
-                  key={t.id}
-                  onClick={() => setTag(t.id)}
-                  className={cn(
-                    "shrink-0 px-2.5 py-1 rounded-full text-[10px] lowercase transition-colors",
-                    tag === t.id
-                      ? "bg-accent/15 text-foreground ring-1 ring-accent/40"
-                      : "text-foreground/45 hover:text-foreground/80",
-                  )}
-                >
-                  {t.label}
-                </button>
-              ))}
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
+                {TAGS.map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setTag(t.id)}
+                    className={cn(
+                      "shrink-0 px-2.5 py-1 rounded-full text-[10px] lowercase transition-colors",
+                      tag === t.id
+                        ? "bg-accent/15 text-foreground ring-1 ring-accent/40"
+                        : "text-foreground/45 hover:text-foreground/80",
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {base.length === 0 ? (
