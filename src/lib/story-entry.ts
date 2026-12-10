@@ -7,12 +7,13 @@ export function parseStoryEntrySearch(search: Record<string, unknown>): StoryEnt
   };
 }
 
+/** Story View is the landing page; only drop deep links (beat) jump into Reader Mode. */
 export function readerEntryRedirect(storyId: string, search: StoryEntrySearch, hash: string) {
-  if (search.view === "jacket") return null;
+  if (!search.beat) return null;
   return {
     to: "/s/$storyId/read" as const,
     params: { storyId },
-    search: search.beat ? { beat: search.beat } : {},
+    search: { beat: search.beat },
     hash,
     replace: true,
   };

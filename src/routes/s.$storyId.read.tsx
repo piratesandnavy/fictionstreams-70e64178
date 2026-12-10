@@ -415,7 +415,7 @@ function ReaderRoute() {
       {/* Reader is intentionally single-column on desktop — side rails removed for focus. */}
       {showArticle && (
         <main
-          className="mx-auto px-8 py-8 pb-32"
+          className="mx-auto px-8 py-8 pb-20"
           style={{ maxWidth: `${measurePx}px` }}
         >
 
@@ -602,9 +602,10 @@ function ReaderRoute() {
 
               {/* next-story continuity card */}
               {nextStory && (
-                <div className="pt-10">
-                  <div className="text-[10px] tracking-[0.3em] uppercase text-foreground/35 text-center mb-3">
-                    keep reading
+                <div className="pt-6">
+                  <div className="mb-3 flex items-center justify-between gap-3">
+                    <span className="text-[10px] tracking-[0.3em] uppercase text-foreground/35">keep reading</span>
+                    <Link to="/" className="text-[11px] text-foreground/50 hover:text-foreground lowercase font-sans">back to discovery →</Link>
                   </div>
                   <Link
                     to="/s/$storyId/read"
@@ -643,14 +644,11 @@ function ReaderRoute() {
                 </div>
               )}
 
-              <div className="pt-8 text-center">
-                <Link
-                  to="/"
-                  className="inline-block text-[12px] text-foreground/50 hover:text-foreground lowercase font-sans"
-                >
-                  ← back to discovery
-                </Link>
-              </div>
+              {!nextStory && (
+                <div className="pt-6 text-center">
+                  <Link to="/" className="inline-block text-[12px] text-foreground/50 hover:text-foreground lowercase font-sans">← back to discovery</Link>
+                </div>
+              )}
             </article>
           )}
         </main>

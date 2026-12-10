@@ -118,7 +118,6 @@ function StoryRoute() {
           <SeasonUpcoming seasonId={activeSeasonId} />
         ) : (
           <>
-            <ProducerStudio target={{ storyId }} />
             <StoryHeader story={story} {...(beat ? { beat } : {})} />
             <ContributorsRail
               participants={story.participants}
@@ -127,7 +126,11 @@ function StoryRoute() {
           </>
         )}
       </main>
+      {!isUpcoming && (
+      <div className="fixed bottom-4 right-4 z-30 flex items-center gap-2 sm:right-[calc(50%-240px+12px)]">
+      <ProducerStudio compact target={{ storyId }} />
       <AuthorTools
+        inline
         visible={isAuthor && !isUpcoming}
         storyOnly
         closed={false}
@@ -140,6 +143,8 @@ function StoryRoute() {
         currentCover={story.cover}
         archived={!!story.archived}
       />
+      </div>
+      )}
     </SoftDissolve>
   );
 }

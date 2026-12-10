@@ -174,7 +174,7 @@ function SearchRoute() {
                     {results.stories.map((s) => (
                       <Link
                         key={s.id}
-                        to="/s/$storyId/read"
+                        to="/s/$storyId"
                         params={{ storyId: s.id }}
                         className="block p-3 rounded-xl ring-1 ring-foreground/5 hover:bg-foreground/[0.03] transition-colors"
                       >

@@ -1,7 +1,7 @@
 # Architecture rules
 - On publish, clear creation storage and form state together; keep celebration data separate and suspend draft saving to prevent published content returning as a draft.
 - Resolve visual character selections against saved cast server-side; clients send names, not anchors. Share cadence presets in story-cadence.ts so creation choices remain testable.
-- Story entry redirects to `/s/$storyId/read` unless `view=jacket` is explicit; preserve beat/hash and replace history so shared links land in reading without redirect loops.
+- Story selection lands on `/s/$storyId` (Story View); its route redirects to Reader Mode only for `beat` deep links, preserving hash with replace history, so shared drop links still open the drop.
 - Count readers through the authenticated record_story_read RPC and a unique story/account row; observe visible canon drops in the reader and maintain the public count atomically by trigger so revisits cannot inflate it.
 
 - Assemble story participants through a pure helper from the creator, canon/open-proposal authors, and voter identities; return only public handle and avatar hue so private stake details never leave the server.

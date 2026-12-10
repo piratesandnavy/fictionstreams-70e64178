@@ -65,13 +65,13 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
   ) : null;
 
   return (
-    <section className="space-y-4 pt-8 border-t border-foreground/5 font-sans text-base leading-normal">
-      <div className="flex items-center justify-between gap-2">
+    <section className="space-y-4 pt-6 font-sans text-base leading-normal">
+      {(proposals.length > 0 || roundClosed) && <div className="flex items-center justify-between gap-2">
         <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">pending branches</h2>
         {roundClosed ? (
           <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
         ) : proposals.length === 0 ? null : closesAt ? <CountdownPill closesAt={closesAt} variant="loud" quorumVotes={bestVoterCount((tallies ?? []).map((t) => t.voterCount))} /> : null}
-      </div>
+      </div>}
       {pinnedBeat && <p className="text-[11px] text-foreground/45 lowercase italic">next round pinned to {pinnedBeat}.</p>}
       {proposals.length > 0 ? (
         <PendingBranchesCarousel
@@ -82,11 +82,9 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
           talliesByBranch={talliesByBranch}
           totalStakeAll={totalStakeAll}
         />
-      ) : (
-        <p className="py-6 text-center text-[12px] text-foreground/40 lowercase">
-          {roundClosed ? "this round wrapped quietly. a new drop opens shortly." : "no branches yet. be the first to continue the story."}
-        </p>
-      )}
+      ) : roundClosed ? (
+        <p className="py-2 text-center text-[12px] text-foreground/40 lowercase">this round wrapped quietly. a new drop opens shortly.</p>
+      ) : null}
       {user ? <YourPosition storyId={storyId} footer={proposeButton} /> : proposeButton}
       {parent && (
         <ComposerDialog

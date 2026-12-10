@@ -11,7 +11,7 @@ export function ProfileShelf({ stories, reading = false, onCover, onArchive, bus
   if (!stories.length) return <p className="py-8 text-sm text-muted-foreground">{reading ? "Your reading shelf is empty." : "No stories here yet."}</p>;
   return <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4">
     {stories.map((story) => <article key={story.id} className="min-w-0">
-      <Link to="/s/$storyId/read" params={{ storyId: story.id }}
+      <Link to={reading && story.lastBranch ? "/s/$storyId/read" : "/s/$storyId"} params={{ storyId: story.id }}
         search={reading && story.lastBranch ? { beat: story.lastBranch } : {}}
         className="group block">
         <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-muted">
