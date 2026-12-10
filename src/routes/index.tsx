@@ -5,8 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
 import { listStoriesFn } from "@/lib/stories.functions";
 import { listContinueReadingFn } from "@/lib/reader.functions";
-import { Search, Flame, Sparkles, BookmarkCheck, PenSquare, BookOpen } from "lucide-react";
+import { Search, Flame, Sparkles, BookmarkCheck, PenSquare, BookOpen, Vote } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { CountdownPill } from "@/components/fs/CountdownPill";
 import { useBookmark } from "@/lib/use-bookmark";
@@ -603,29 +604,40 @@ function StoryCard({ s }: { s: Story }) {
               <div className="font-serif text-[17px] leading-tight text-foreground/90 mb-3 line-clamp-1">
                 {s.title}
               </div>
-              <p className="font-serif italic text-[16px] text-foreground/80 leading-relaxed overflow-hidden">
+              <p className="font-serif italic text-[19px] sm:text-[20px] text-foreground/80 leading-relaxed overflow-hidden">
                 “{s.currentBeat || "no drops yet"}”
               </p>
             </button>
             <div className="grid grid-cols-2 gap-2 px-4 pb-4 pt-2">
-              <Link
-                to="/s/$storyId/read"
-                params={{ storyId: s.id }}
-                tabIndex={flipped ? 0 : -1}
-                className="inline-flex items-center justify-center rounded-full ring-1 ring-foreground/20 px-4 py-2 text-[12px] lowercase hover:bg-foreground/5"
+              <Button
+                asChild
+                className="h-auto min-h-12 min-w-0 gap-1.5 px-2 py-2 text-xs whitespace-normal leading-snug"
               >
-                read
-              </Link>
-              <Link
-                to="/s/$storyId/read"
-                params={{ storyId: s.id }}
-                hash="pending"
-                tabIndex={flipped ? 0 : -1}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-foreground text-background px-4 py-2 text-[12px] lowercase hover:opacity-90"
+                <Link
+                  to="/s/$storyId/read"
+                  params={{ storyId: s.id }}
+                  search={bookmark?.branchId ? { beat: bookmark.branchId } : {}}
+                  tabIndex={flipped ? 0 : -1}
+                >
+                  <BookOpen className="size-3.5 shrink-0" />
+                  <span>Continue reading</span>
+                </Link>
+              </Button>
+              <Button
+                asChild
+                variant="outline"
+                className="h-auto min-h-12 min-w-0 gap-1.5 px-2 py-2 text-xs whitespace-normal leading-snug"
               >
-                <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-                vote
-              </Link>
+                <Link
+                  to="/s/$storyId/read"
+                  params={{ storyId: s.id }}
+                  hash="pending"
+                  tabIndex={flipped ? 0 : -1}
+                >
+                  <Vote className="size-3.5 shrink-0" />
+                  <span>Vote on next drop</span>
+                </Link>
+              </Button>
             </div>
           </div>
         </div>
