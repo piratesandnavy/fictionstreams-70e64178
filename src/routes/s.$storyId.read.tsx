@@ -19,7 +19,6 @@ import { ReaderProgress, readerCounterLabel } from "@/components/fs/ReaderProgre
 import { BeatSelectionBar, type Selection } from "@/components/fs/BeatSelectionBar";
 import type { Highlight } from "@/lib/reader.functions";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { BranchReactions } from "@/components/fs/BranchReactions";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { ReaderPendingBranches } from "@/components/fs/ReaderPendingBranches";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
@@ -712,7 +711,6 @@ function RevealedBeatPanel({ branch, storyId, poolParentId }: { branch: Branch; 
         — {branch.author}, {branch.stakes} ★
       </span>
       <span className="block mt-2 flex flex-wrap items-center gap-2">
-        <BranchReactions initial={branch.reactions} />
         {poolParentId && (
           <button
             type="button"

@@ -601,13 +601,13 @@ function StoryCard({ s }: { s: Story }) {
               aria-label="flip back to cover"
               className="min-h-0 text-left px-5 pt-5 pb-3 flex flex-col"
             >
-              <div className="text-[9px] tracking-widest uppercase text-foreground/40 mb-1">
+              <div className="text-[10px] tracking-widest uppercase text-foreground/40 mb-1">
                 latest drop{beatNum > 0 ? ` · ${beatNumPadded}` : ""}
               </div>
-              <div className="font-serif text-[17px] leading-tight text-foreground/90 mb-3 line-clamp-1">
+              <div className="font-serif text-[19px] leading-tight text-foreground/90 mb-3 line-clamp-1">
                 {s.title}
               </div>
-              <p className="font-serif italic text-[19px] sm:text-[20px] text-foreground/80 leading-relaxed line-clamp-6">
+              <p className="font-serif italic text-[22px] sm:text-[24px] text-foreground/80 leading-relaxed line-clamp-5">
                 “{s.currentBeat || "no drops yet"}”
               </p>
             </button>

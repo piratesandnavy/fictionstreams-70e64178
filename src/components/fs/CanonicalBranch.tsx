@@ -4,7 +4,6 @@ import { ChevronDown, MessageSquare, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AuthorLink } from "./AuthorLink";
 import { BranchAlternates } from "./BranchAlternates";
-import { BranchReactions } from "./BranchReactions";
 import { BranchNotes } from "./BranchNotes";
 import { DropVisuals } from "./DropVisuals";
 import { Link } from "@tanstack/react-router";
@@ -135,7 +134,6 @@ export function CanonicalBranch({
       {open && hasAlts && <BranchAlternates items={branch.alternates!} />}
 
       <div className="mt-3 flex items-center gap-2">
-        <BranchReactions initial={branch.reactions} />
         <button
           onClick={() => setNotesOpen((v) => !v)}
           className={cn(
