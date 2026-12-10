@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { canSwitchVote, pooledPayouts } from "./betting";
+import { pooledPayouts } from "./betting";
 
 it("shares all losing bets in proportion to winning stakes, including returned stakes", () => {
   const result = pooledPayouts([
@@ -24,9 +24,4 @@ it("never creates or discards stars through payout rounding", () => {
 });
 it("refunds bets when the elected branch has no bettors", () => {
   assert.equal(pooledPayouts([{ id: "a", branchId: "other", amount: 25 }], "winner").get("a"), 25);
-});
-it("allows switching only before the clock expires", () => {
-  const close = "2026-11-30T01:00:00Z";
-  assert.equal(canSwitchVote(close, Date.parse("2026-11-30T00:59:59Z")), true);
-  assert.equal(canSwitchVote(close, Date.parse(close)), false);
 });

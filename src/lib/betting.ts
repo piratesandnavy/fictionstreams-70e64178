@@ -16,10 +16,6 @@ export function pooledPayouts(bets: Bet[], winnerBranchId: string): Map<string, 
   return result;
 }
 
-export function canSwitchVote(closesAt: string | null, now: number): boolean {
-  return closesAt !== null && now < Date.parse(closesAt);
-}
-
 export function projectedPoolPayout(amount: number, branchPool: number, totalPool: number) {
   return branchPool > 0 ? Math.floor(amount / branchPool * totalPool * 100) / 100 : amount;
 }

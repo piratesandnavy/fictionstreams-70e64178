@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useStoryVote } from "@/lib/use-story-vote";
-import { canSwitchVote } from "@/lib/betting";
+import { voteActionState } from "@/lib/story-vote-action";
 import { renderInline } from "@/lib/inline-md";
 
 export function PendingProposal({
@@ -39,7 +39,7 @@ export function PendingProposal({
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(timer); }, []);
   const voted = voteState.branchId === proposal.id;
-  const switchLocked = !!voteState.branchId && !voted && !canSwitchVote(closesAt ?? null, now);
+  const { alreadyVoted, expired } = voteActionState(voted, closesAt ?? null, now);
   const [myStake, setMyStake] = useState(0);
   const [lastLedgerId, setLastLedgerId] = useState<string | null>(null);
   const [pulse, setPulse] = useState(false);
@@ -159,21 +159,13 @@ export function PendingProposal({
           )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          {!closed && switchLocked && (
-            <span
-              role="status"
-              className="inline-flex items-center h-8 px-3 rounded-full text-[11px] lowercase text-foreground/55 bg-foreground/5 ring-1 ring-foreground/10"
-            >
-              voting locked · clock ended
-            </span>
-          )}
-          {!closed && !switchLocked && <Button size="sm" variant={voted ? "secondary" : "default"}
-            disabled={voted || voteState.pending}
+          {!closed && <Button size="sm" variant={alreadyVoted ? "secondary" : "default"}
+            disabled={alreadyVoted || voteState.pending}
             onClick={() => voteState.vote(proposal.id)}
-            aria-label={voted ? "Voted for this branch" : "Vote for this branch"}
+            aria-label={alreadyVoted ? "Voted for this branch" : "Vote for this branch"}
             title="One free vote per round"
             className="h-8 px-3 text-[11px]">
-            {voted ? "✓ voted" : voteState.branchId ? "switch vote" : "vote"}
+            {alreadyVoted ? "✓ voted" : expired ? "vote" : voteState.branchId ? "switch vote" : "vote"}
           </Button>}
           {undoUntil ? (
             <Button variant="ghost"

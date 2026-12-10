@@ -18,7 +18,7 @@
 - Pro requires server-verified pro_entitlements; generation stays paid and uses cooldownState.
 - Story cast lives in `stories.story_cast` (jsonb, ≤6 {name, anchor}), auto-extracted server-side when the creator leaves WRITE and editable before launch; always pass through `normalizeCast` so AI prompts (cliffhangers, visuals) get bounded, deduped anchors.
 - Round clocks start when a proposal arrives (start_round_clock trigger, using stories.cadence_hours) and restart if expired; new stories begin with closes_at null so idle time never closes a fresh round.
-- Free votes live in story_votes with one account/round row; authenticated cast_story_vote allows switching only before expiry. Aggregate tallies expose no identities. All settlement paths use settle_story_vote_round under a story lock: unique vote leader with quorum, ties wait, losing pools split with largest-remainder rounding, and the existing wallet trigger credits atomic payouts.
+- Free votes use one story_votes row per account/round. cast_story_vote locks the story and restarts expired unfinished clocks before retaining or switching votes; settled branches stay closed. Aggregate tallies hide identities. settle_story_vote_round locks stories: unique leader with quorum, ties wait, largest-remainder payouts and atomic wallet credits.
 - Reader and portfolio media require producer, paid/ad pass or active Pro access before signing private URLs; cap Pro-only URLs by expiry.
 - Ad passes use an account-locked service-only RPC and unique receipts; no client completion endpoint before provider verification exists.
 - Visual unlocks move stars atomically in the service-role-only unlock_visual function (debit viewer, credit producer and canon author shares, record unlock once).

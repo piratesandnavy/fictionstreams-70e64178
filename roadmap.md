@@ -18,3 +18,5 @@
 
 - [x] Build and verify the opening-drop cliffhanger dialog, simplified title placeholder, and mobile/desktop reveal positioning; real AI returns three choices, switching replaces the ending, and Done preserves the drop on three screen sizes.
 - [x] Build Producer Studio with shared locked character cards, Pro-only production and video author royalties. Real 50★ character generation and saved portrait verified on phone/desktop; non-Pro gate and paid panel unlock verified; 21 tests and rollback-only atomic 20★ video 9/3/8 payout/duplicate test pass. Video reference inputs are wired but no paid video generated during verification.
+
+- [x] Clarify Flash/Rapid/Daily format cards and restart expired unfinished rounds on an authenticated vote. Signed-in 393/588/1440 checks verified format selection, live countdown and vote switching; 12 tests include real cadence restart, one retained vote row, unchanged running clock and closed-branch rejection. Isolated test story removed.

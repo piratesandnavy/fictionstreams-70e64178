@@ -782,20 +782,25 @@ function CreateStoryRoute() {
                 {CADENCE.map((c) => {
                   const on = c.id === cadenceId;
                   return (
-                    <Button variant="ghost" aria-pressed={on}
+                    <Button variant="ghost" aria-pressed={on} aria-label={`${c.name} · ${c.duration} ${c.unit}`}
                       key={c.id}
                       onClick={() => setCadenceId(c.id)}
                       className={cn(
-                        "h-auto w-full flex-col items-start whitespace-normal text-left p-3 rounded-lg ring-1 transition-all",
+                        "relative h-auto min-h-36 w-full min-w-0 flex-col items-start justify-between gap-3 whitespace-normal text-left p-2.5 sm:p-4 rounded-lg ring-2 transition-all",
                         on
-                          ? "ring-foreground/40 bg-foreground/[0.04]"
-                          : "ring-foreground/20 hover:ring-foreground/30",
+                          ? "ring-accent bg-accent/10 text-foreground"
+                          : "ring-border hover:ring-foreground/30",
                       )}
                     >
-                      <div className="font-serif text-sm lowercase flex flex-wrap items-center gap-2">
-                        {c.label}
+                      {on && <Check aria-hidden="true" className="absolute right-2 top-2 size-3.5 text-accent" />}
+                      <div className="flex flex-wrap items-baseline gap-x-1.5 pr-2">
+                        <span className="text-3xl font-semibold tabular-nums leading-none">{c.duration}</span>
+                        <span className="text-xs text-muted-foreground">{c.unit}</span>
                       </div>
-                      <span className="text-[10px] uppercase text-muted-foreground">{c.express ? "express drama" : c.id === "daily" ? "recommended" : "long-form"}</span>
+                      <div className="space-y-1">
+                        <span className="block font-serif text-base font-semibold">{c.name}</span>
+                        <span className="block text-[11px] leading-snug text-muted-foreground">{c.format}</span>
+                      </div>
                     </Button>
                   );
                 })}
