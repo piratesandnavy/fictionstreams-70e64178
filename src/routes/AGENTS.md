@@ -1,1 +1,2 @@
 - Page transitions: one blur dissolve keyed on pathname in __root (RouteDissolve); SoftDissolve only adds the exit fade, keeping timing consistent.
+- Reader Mode hosts Imagine This Drop and Producer Studio so creation needs no jacket.

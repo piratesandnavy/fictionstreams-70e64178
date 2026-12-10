@@ -33,4 +33,3 @@
 - Auth emails send from notify.fictionstreams.com via the /lovable/email routes; /lovable/* bypasses app middleware because each route authenticates itself.
 - Quick "add branch" posts join the current pool; edits allowed 60s until a vote/bet, via pure canEditBranch re-checked server-side.
 
-- Reader Mode hosts Imagine This Drop and Producer Studio so creation needs no jacket.
