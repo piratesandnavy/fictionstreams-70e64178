@@ -33,5 +33,4 @@
 - Auth emails send from notify.fictionstreams.com via the /lovable/email routes; /lovable/* bypasses app middleware because each route authenticates itself.
 - Quick "add branch" posts join the current pool; edits allowed 60s until a vote/bet, via pure canEditBranch re-checked server-side.
 
-- Page transitions: one fast blur dissolve keyed on pathname in __root (RouteDissolve); SoftDissolve only provides the exit fade, so every route gets the same timing.
-- Reader Mode exposes Imagine This Drop per revealed drop and Producer Studio in its header, so visual creation never requires the jacket.
+- Reader Mode hosts Imagine This Drop and Producer Studio so creation needs no jacket.
