@@ -134,6 +134,8 @@ function CreateStoryRoute() {
   const [coverPrompt, setCoverPrompt] = useState("");
   const [coverStyle, setCoverStyle] = useState<string | null>(null);
   const [hasGeneratedCover, setHasGeneratedCover] = useState(false);
+  const [coverSetupOpen, setCoverSetupOpen] = useState(false);
+  const coverSetupSnapshot = useRef<{ cast: CastMember[]; style: string | null; prompt: string } | null>(null);
   const coverGeneratingRef = useRef(false);
   const [dir, setDir] = useState<"fwd" | "back">("fwd");
   const slideCls = dir === "fwd" ? "slide-in-from-right-4" : "slide-in-from-left-4";
@@ -214,6 +216,8 @@ function CreateStoryRoute() {
     setCoverGenerating(false);
     setCoverSaving(false);
     setHasGeneratedCover(false);
+    setCoverSetupOpen(false);
+    coverSetupSnapshot.current = null;
     coverGeneratingRef.current = false;
     setCoInvites([]);
     setCoDraft("");
@@ -245,6 +249,22 @@ function CreateStoryRoute() {
 
   const toggleTag = (t: StoryTag) =>
     setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].slice(0, 3)));
+
+  const hasReadyCover = !!coverUrl || !!coverPreview?.isFinal;
+  const openCoverSetup = () => {
+    coverSetupSnapshot.current = { cast, style: coverStyle, prompt: coverPrompt };
+    setCoverSetupOpen(true);
+  };
+  const cancelCoverSetup = () => {
+    const saved = coverSetupSnapshot.current;
+    if (saved) {
+      setCast(saved.cast);
+      setCoverStyle(saved.style);
+      setCoverPrompt(saved.prompt);
+    }
+    setCoverSetupOpen(false);
+    coverSetupSnapshot.current = null;
+  };
 
   const generateCover = useCallback(async (kind: CoverGenerationKind) => {
     if (coverGeneratingRef.current) return;
@@ -278,6 +298,8 @@ function CreateStoryRoute() {
         toast.success(`cover redesigned · ${COVER_REDESIGN_COST} coins`);
       }
       setHasGeneratedCover(true);
+      setCoverSetupOpen(false);
+      coverSetupSnapshot.current = null;
     } catch (e) {
       const msg = e instanceof Error ? e.message : "generation failed";
       setCoverPreview(null);
@@ -562,7 +584,8 @@ function CreateStoryRoute() {
 
         {step === 1 && (
           <div className={cn("space-y-4 animate-in fade-in duration-300 flex flex-col items-center pt-1", slideCls)}>
-            <div className="w-full max-w-[400px] space-y-3">
+            {!coverGenerating && (!hasReadyCover || coverSetupOpen) && (
+            <div id="cover-design-setup" className="w-full max-w-[400px] space-y-3 animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
               <CastChips cast={cast} setCast={setCast} loading={castLoading} />
               <div className="space-y-1.5">
                 <label className="text-[10px] tracking-widest uppercase text-foreground/65">
@@ -572,30 +595,33 @@ function CreateStoryRoute() {
                   {STYLE_PILLS.map((s) => {
                     const on = coverStyle === s.id;
                     return (
-                      <button
+                      <Button
                         key={s.id}
                         type="button"
+                        variant="outline"
+                        aria-pressed={on}
                         onClick={() => setCoverStyle(on ? null : s.id)}
                         disabled={coverGenerating}
                         className={cn(
-                          "px-3 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors disabled:opacity-50",
+                          "h-auto border-0 px-3 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors disabled:opacity-50",
                           on
                             ? "bg-foreground text-background ring-foreground"
                             : "ring-foreground/20 text-foreground/75 hover:ring-foreground/30 hover:text-foreground",
                         )}
                       >
                         {s.label}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[10px] tracking-widest uppercase text-foreground/65">
+                <label htmlFor="cover-art-direction" className="text-[10px] tracking-widest uppercase text-foreground/65">
                   art direction · optional
                 </label>
                 <textarea
+                  id="cover-art-direction"
                   value={coverPrompt}
                   onChange={(e) => setCoverPrompt(e.target.value.slice(0, 200))}
                   placeholder="e.g. rainy neon alley, lone swordsman, moody"
@@ -608,7 +634,17 @@ function CreateStoryRoute() {
                   {tags.length ? ` · genre: ${tags.join(", ")}` : ""}.
                 </p>
               </div>
+              {coverSetupOpen && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                  <Button onClick={() => generateCover("redesign")} disabled={walletLoading} className="min-w-0 flex-1 gap-2 whitespace-normal">
+                    <Sparkles className="size-4 shrink-0" />
+                    Generate redesign · {COVER_REDESIGN_COST} coins
+                  </Button>
+                  <Button variant="ghost" onClick={cancelCoverSetup}>Cancel</Button>
+                </div>
+              )}
             </div>
+            )}
 
             {!coverPreview && !coverGenerating && !coverError && !coverUrl && (
               <div className="inline-flex items-center gap-1.5 text-[11px] lowercase text-foreground/70">
@@ -617,17 +653,18 @@ function CreateStoryRoute() {
               </div>
             )}
 
-            {!coverGenerating && (coverPreview?.isFinal || (coverUrl && !coverPreview)) && (
+            {!coverGenerating && !coverSetupOpen && hasReadyCover && (
               <div className="w-full max-w-[400px] space-y-1.5">
                 <Button
                   variant="outline"
-                  onClick={() => generateCover("redesign")}
-                  disabled={walletLoading}
+                  onClick={openCoverSetup}
+                  aria-expanded={coverSetupOpen}
+                  aria-controls="cover-design-setup"
                   className="h-11 w-full justify-between gap-3 rounded-lg px-3 shadow-none"
                 >
                   <span className="inline-flex min-w-0 items-center gap-2 text-[13px]">
                     <Sparkles />
-                    {walletLoading ? "Checking coins…" : "Redesign cover"}
+                    Redesign cover
                   </span>
                   <span className="shrink-0 border-l border-border pl-3 text-xs text-muted-foreground">
                     {COVER_REDESIGN_COST} coins
