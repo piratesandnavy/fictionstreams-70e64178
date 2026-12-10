@@ -589,14 +589,15 @@ function StoryCard({ s }: { s: Story }) {
 
           <div
             aria-hidden={!flipped}
-            className="absolute inset-0 rounded-xl bg-card ring-1 ring-foreground/10 overflow-hidden flex flex-col [backface-visibility:hidden] [transform:rotateY(180deg)]"
+            onClick={() => setFlipped(false)}
+            className="absolute inset-0 rounded-xl bg-card ring-1 ring-foreground/10 overflow-hidden flex flex-col justify-center [backface-visibility:hidden] [transform:rotateY(180deg)]"
           >
             <button
               type="button"
               onClick={() => setFlipped(false)}
               tabIndex={flipped ? 0 : -1}
               aria-label="flip back to cover"
-              className="flex-1 min-h-0 text-left px-5 pt-5 pb-3 flex flex-col"
+              className="min-h-0 text-left px-5 pt-5 pb-3 flex flex-col"
             >
               <div className="text-[9px] tracking-widest uppercase text-foreground/40 mb-1">
                 latest drop{beatNum > 0 ? ` · ${beatNumPadded}` : ""}
@@ -604,11 +605,14 @@ function StoryCard({ s }: { s: Story }) {
               <div className="font-serif text-[17px] leading-tight text-foreground/90 mb-3 line-clamp-1">
                 {s.title}
               </div>
-              <p className="font-serif italic text-[19px] sm:text-[20px] text-foreground/80 leading-relaxed overflow-hidden">
+              <p className="font-serif italic text-[19px] sm:text-[20px] text-foreground/80 leading-relaxed line-clamp-6">
                 “{s.currentBeat || "no drops yet"}”
               </p>
             </button>
-            <div className="grid grid-cols-2 gap-2 px-4 pb-4 pt-2">
+            <div
+              className="grid grid-cols-2 gap-2 px-4 pb-4 pt-2"
+              onClick={(e) => e.stopPropagation()}
+            >
               <Button
                 asChild
                 className="h-auto min-h-12 min-w-0 gap-1.5 px-2 py-2 text-xs whitespace-normal leading-snug"
