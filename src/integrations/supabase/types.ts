@@ -289,6 +289,61 @@ export type Database = {
           },
         ]
       }
+      character_cards: {
+        Row: {
+          anchor: string
+          character_name: string
+          cost: number
+          created_at: string
+          id: string
+          media_path: string | null
+          producer_id: string
+          status: string
+          story_id: string
+          style: string
+        }
+        ComputedFields: never
+        Insert: {
+          anchor: string
+          character_name: string
+          cost?: number
+          created_at?: string
+          id?: string
+          media_path?: string | null
+          producer_id: string
+          status?: string
+          story_id: string
+          style: string
+        }
+        Update: {
+          anchor?: string
+          character_name?: string
+          cost?: number
+          created_at?: string
+          id?: string
+          media_path?: string | null
+          producer_id?: string
+          status?: string
+          story_id?: string
+          style?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "character_cards_producer_id_fkey"
+            columns: ["producer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "character_cards_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       close_votes: {
         Row: {
           created_at: string
@@ -316,6 +371,8 @@ export type Database = {
       }
       drop_visual_unlocks: {
         Row: {
+          author_id: string | null
+          author_share: number
           cost: number
           created_at: string
           producer_share: number
@@ -324,6 +381,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          author_id?: string | null
+          author_share?: number
           cost: number
           created_at?: string
           producer_share: number
@@ -331,6 +390,8 @@ export type Database = {
           visual_id: string
         }
         Update: {
+          author_id?: string | null
+          author_share?: number
           cost?: number
           created_at?: string
           producer_share?: number
@@ -1233,6 +1294,10 @@ export type Database = {
         Returns: string
       }
       favorite_story: { Args: { _story_id: string }; Returns: number }
+      finish_character_card: {
+        Args: { _card_id: string; _media_path: string; _user_id: string }
+        Returns: undefined
+      }
       grant_verified_visual_ad_pass: {
         Args: {
           _event_id: string

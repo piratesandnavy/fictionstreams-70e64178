@@ -21,7 +21,7 @@
 - Free votes live in story_votes with one account/round row; authenticated cast_story_vote allows switching only before expiry. Aggregate tallies expose no identities. All settlement paths use settle_story_vote_round under a story lock: unique vote leader with quorum, ties wait, losing pools split with largest-remainder rounding, and the existing wallet trigger credits atomic payouts.
 - Reader and portfolio media require producer, paid/ad pass or active Pro access before signing private URLs; cap Pro-only URLs by expiry.
 - Ad passes use an account-locked service-only RPC and unique receipts; no client completion endpoint before provider verification exists.
-- Visual unlocks move stars atomically in the service-role-only unlock_visual function (debit viewer, credit producer share, record unlock once).
+- Visual unlocks move stars atomically in the service-role-only unlock_visual function (debit viewer, credit producer and canon author shares, record unlock once).
 - Collaborator invites are link-first: @handles get in-app/push invites, everyone else gets an open invite link (no handle/email) the creator shares via native share or clipboard; never promise email delivery until an email sender exists.
 - Profile public content uses a publishable client and visible-parent reads; privileged network projections expose only claimed handles and avatar hues, never raw follow relationships or financial state.
 - Profile owner details take identity only from authenticated middleware; reading shelves, balances and producer receipts remain private, while portfolio media reuses permanent unlock checks and signed URLs.
@@ -32,3 +32,4 @@
 - The platform's share of paid visual unlocks is recorded in the service-role-only platform_treasury_ledger inside unlock_visual, so platform revenue is tracked instead of burned.
 - Auth emails send from notify.fictionstreams.com via the /lovable/email routes; /lovable/* bypasses app middleware because each route authenticates itself.
 - Quick "add branch" posts join the current pool; edits allowed 60s until a vote/bet, via pure canEditBranch re-checked server-side.
+

@@ -54,7 +54,7 @@ export async function publicProfileHub(handle: string) {
       id: v.id, branchId: v.branch_id, storyId: v.story_id, storyTitle: v.stories.title,
       kind: v.kind as VisualKind, style: v.style, framing: v.framing, mood: v.mood,
       mediaUrl: null, locked: true, unlockPrice: unlockSplit(v.kind as VisualKind).price,
-      isMine: false, status: "ready", isFounding: v.is_founding, producer: handle.replace(/^@/, ""),
+      isMine: false, status: "ready", isFounding: v.is_founding, producer: handle, author: null,
       createdAt: v.created_at, votes: 0, votedByMe: false,
     })),
   };
@@ -88,12 +88,14 @@ export async function privateProfileHub(client: SupabaseClient<Database>, userId
     ? await supabaseAdmin.from("drop_visual_unlocks").select("producer_share,created_at,visual_id").in("visual_id", visualIds).order("created_at", { ascending: false })
     : { data: [], error: null };
   if (receiptError) throw new Error("Couldn't load your producer earnings");
+  const { data: authorReceipts, error: authorError } = await supabaseAdmin.from("drop_visual_unlocks").select("author_share,created_at,visual_id").eq("author_id", userId).gt("author_share", 0).order("created_at", { ascending: false }).limit(200);
+  if (authorError) throw new Error("Could not load your author royalties");
   return {
     shelf: (stories ?? []).filter((s) => shelfIds.includes(s.id)).map((s) => mapStory(s, "following")),
     stories: [...(ownStories.data ?? []).map((s) => mapStory(s, "creator")), ...(stories ?? []).filter((s) => coIds.includes(s.id) && !(ownStories.data ?? []).some((o) => o.id === s.id)).map((s) => mapStory(s, (collaborators.data ?? []).find((c) => c.story_id === s.id)?.role.replace("_", " ") ?? "collaborator"))],
     producerEarned: (receipts ?? []).reduce((sum, r) => sum + r.producer_share, 0),
     unlockCount: (receipts ?? []).length,
-    activity: [...(receipts ?? []).map((r) => ({ id: `earned:${r.visual_id}:${r.created_at}`, amount: r.producer_share, date: r.created_at, label: "Visual royalty" })),
+    activity: [...(authorReceipts ?? []).map(r => ({ id: `author:${r.visual_id}:${r.created_at}`, amount: r.author_share, date: r.created_at, label: "Drop author royalty" })), ...(receipts ?? []).map((r) => ({ id: `earned:${r.visual_id}:${r.created_at}`, amount: r.producer_share, date: r.created_at, label: "Visual royalty" })),
       ...(spends.data ?? []).map((r) => ({ id: `spent:${r.visual_id}`, amount: -r.cost, date: r.created_at, label: "Visual unlock" }))]
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50),
   };

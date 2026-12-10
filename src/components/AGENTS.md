@@ -1,3 +1,5 @@
 # Component rules
 - Creation co-author autocomplete searches only public handles with the browser client and existing row access rules; invitations are sent on launch, so searching never grants access or exposes private profile data.
 - Opening-drop cliffhangers use a dedicated dialog and retain the original draft while switching suggestions, so choices never stack endings or overflow the drop limit.
+
+- Producer Studio uses authenticated story/branch targets and server-verified Pro; locked shared portraits remain private and are reused by co-producers, never supplied by clients.

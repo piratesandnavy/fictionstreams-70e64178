@@ -1,3 +1,5 @@
+import { ProducerStudio } from "./ProducerStudio";
+import { producerStudioFn } from "@/lib/producer-studio.functions";
 import { FilmCrew, ProductionStage } from "./FilmCrew";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,15 +39,18 @@ function fmtWait(ms: number) {
 }
 
 export function DropVisuals({ branchId }: { branchId: string }) {
-  const { user, openSignIn } = useFsUi();
+  const { user, openSignIn, openStore } = useFsUi();
   const qc = useQueryClient();
   const { balance } = useWallet();
   const create = useServerFn(createVisualFn);
   const vote = useServerFn(voteVisualFn);
   const getCooldown = useServerFn(visualCooldownFn);
   const getCast = useServerFn(visualCastFn);
+  const getStudio = useServerFn(producerStudioFn);
   const { data: cuts = [] } = useVisuals({ branchId });
   const [open, setOpen] = useState(false);
+  const studio = useQuery({ queryKey: ["producer-studio", { branchId }, user?.id], queryFn: () => getStudio({ data: { branchId } }), enabled: open && !!user });
+
   const [idx, setIdx] = useState(0);
   const [kind, setKind] = useState<VisualKind>("panel");
   const [style, setStyle] = useState<(typeof STYLES)[number]>(STYLES[0]);
@@ -126,8 +131,10 @@ export function DropVisuals({ branchId }: { branchId: string }) {
               </button>
             ))}
           </div>
+          <ProducerStudio target={{ branchId }} />
+          {studio.data && !studio.data.isPro && <Button variant="outline" onClick={openStore}>Get Pro to produce</Button>}
           {make.isPending ? <FilmCrew /> : (<>
-          <Pills label="style" options={STYLES} value={style} onChange={setStyle} />
+          {studio.data?.cards.length ? <p className="text-xs text-muted-foreground">Shared visual style · {studio.data.cards[0]?.style}</p> : <Pills label="style" options={STYLES} value={style} onChange={setStyle} />}
           {castQuery.isLoading && <p role="status" className="text-xs text-muted-foreground">Loading cast…</p>}
           {castQuery.isError && <Button variant="ghost" size="sm" onClick={() => void castQuery.refetch()}>Retry loading cast</Button>}
           {cast.length > 0 && <div className="space-y-2">
@@ -166,11 +173,11 @@ export function DropVisuals({ branchId }: { branchId: string }) {
           ) : (
             <p className="text-[11px] text-foreground/45">balance {balance.toLocaleString()} ★ · {cd ? `${cd.remaining} unlock${cd.remaining === 1 ? "" : "s"} left before a 4h cooldown` : ""}</p>
           )}
-          <button disabled={make.isPending || locked || balance < cost} onClick={() => make.mutate()}
+          <Button disabled={make.isPending || locked || balance < cost || !studio.data?.isPro} onClick={() => make.mutate()}
             className="w-full rounded-full bg-foreground text-background py-2.5 text-sm lowercase disabled:opacity-40 flex items-center justify-center gap-2">
             {make.isPending && <Loader2 className="size-4 animate-spin" />}
             {make.isPending ? (kind === "panel" ? "drawing…" : "starting…") : balance < cost ? "not enough coins" : `produce for ${cost} ★`}
-          </button>
+          </Button>
         </DialogContent>
       </Dialog>
     </div>

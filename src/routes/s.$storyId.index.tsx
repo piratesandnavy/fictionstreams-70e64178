@@ -1,3 +1,4 @@
+import { ProducerStudio } from "@/components/fs/ProducerStudio";
 import { CollaboratorsButton } from "@/components/fs/CollaboratorsSheet";
 import { createFileRoute, notFound, Link, redirect } from "@tanstack/react-router";
 import { parseStoryEntrySearch, readerEntryRedirect } from "@/lib/story-entry";
@@ -117,6 +118,7 @@ function StoryRoute() {
           <SeasonUpcoming seasonId={activeSeasonId} />
         ) : (
           <>
+            <ProducerStudio target={{ storyId }} />
             <StoryHeader story={story} {...(beat ? { beat } : {})} />
             <ContributorsRail
               participants={story.participants}

@@ -35,9 +35,11 @@ it("founding cut stays first regardless of votes", () => {
   assert.deepEqual(c.map((x) => x.id), ["f", "a", "b"]);
 });
 import { canViewVisual, mediaPath, unlockSplit } from "./visual-ladder.ts";
-it("unlocks: panel 2★ and video 20★, split 50/50 with the producer", () => {
-  assert.deepEqual(unlockSplit("panel"), { price: 2, producer: 1, treasury: 1 });
-  assert.deepEqual(unlockSplit("video"), { price: 20, producer: 10, treasury: 10 });
+it("panels remain 2 stars with one star each to producer and platform", () => {
+  assert.deepEqual(unlockSplit("panel"), { price: 2, producer: 1, author: 0, treasury: 1 });
+});
+it("videos pay 9 stars producer, 3 author and 8 platform from 20 stars", () => {
+  assert.deepEqual(unlockSplit("video"), { price: 20, producer: 9, author: 3, treasury: 8 });
 });
 it("only the producer or a reader who unlocked can view", () => {
   assert.equal(canViewVisual("p", "p", false), true);

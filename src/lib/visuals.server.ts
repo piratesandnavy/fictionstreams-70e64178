@@ -1,11 +1,12 @@
-import { generateImage, generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway";
+import { editImage, generateImage, generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { applyCharacterCards } from "./producer-studio";
 import { loadVisualAccess } from "./visual-access.server";
 import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, selectVisualCast, unlockSplit, canViewVisual, mediaPath, orderCuts, type VisualKind, type VisualStyle, FRAMINGS, MOODS } from "./visual-ladder";
 
 export type VisualDTO = {
   id: string; kind: VisualKind; style: string; framing: string; mood: string;
-  mediaUrl: string | null; status: string; isFounding: boolean; producer: string | null;
+  mediaUrl: string | null; status: string; isFounding: boolean; producer: string | null; author: string | null;
   votes: number; votedByMe: boolean; createdAt: string;
   branchId: string; locked: boolean; unlockPrice: number; isMine: boolean;
   adAccess?: { remaining: number; readyAt: number | null; available: boolean } | null;
@@ -31,7 +32,7 @@ async function signed(url: string | null, seconds = 60 * 60) {
 
 async function loadVisuals(filter: { branchId?: string; storyId?: string }, userId: string | null): Promise<VisualDTO[]> {
   let q = supabaseAdmin.from("drop_visuals")
-    .select("id, branch_id, kind, style, framing, mood, media_url, status, is_founding, created_at, producer_id, profiles:producer_id(handle), drop_visual_votes(user_id), stories!inner(archived_at)")
+    .select("id, branch_id, kind, style, framing, mood, media_url, status, is_founding, created_at, producer_id, profiles:producer_id(handle), branches!inner(profiles:author_id(handle)), drop_visual_votes(user_id), stories!inner(archived_at)")
     .is("stories.archived_at", null);
   if (filter.branchId) q = q.eq("branch_id", filter.branchId);
   if (filter.storyId) q = q.eq("story_id", filter.storyId);
@@ -54,7 +55,7 @@ async function loadVisuals(filter: { branchId?: string; storyId?: string }, user
     const seconds = subscriptionOnly ? Math.max(1, Math.min(60, Math.floor(((access.proUntil ?? Date.now()) - Date.now()) / 1000))) : 3600;
     return {
       id: r.id, branchId: r.branch_id, kind, style: r.style, framing: r.framing, mood: r.mood,
-      mediaUrl: view ? await signed(r.media_url, seconds) : null, status: r.status, isFounding: r.is_founding, producer: prof?.handle ?? null,
+      mediaUrl: view ? await signed(r.media_url, seconds) : null, status: r.status, isFounding: r.is_founding, producer: prof?.handle ?? null, author: r.branches?.profiles?.handle ?? null,
       votes: votes.length, votedByMe: !!userId && votes.some((v) => v.user_id === userId), createdAt: r.created_at,
       locked: !view, unlockPrice: unlockSplit(kind).price, isMine: !!userId && r.producer_id === userId,
       adAccess: access.adAccess,
@@ -109,31 +110,53 @@ export async function createVisual(userId: string, input: { branchId: string; ki
   const story = branch?.stories as { title: string; archived_at: string | null; story_cast: unknown } | undefined;
   if (!branch || !branch.is_canon || !story || story.archived_at) throw new Error("visuals can only be made for canon drops");
 
+  if (!(await loadVisualAccess(userId)).isPro) throw new Error("Pro is required to produce panels and videos");
   const cd = await getCooldown(userId);
   if (cd.locked) return { ok: false as const, reason: "cooldown" as const, readyAt: cd.readyAt };
   const cost = VISUAL_COST[input.kind];
   const { data: w } = await supabaseAdmin.from("wallet_balances").select("available").eq("user_id", userId).maybeSingle();
   if (Number(w?.available ?? 0) < cost) return { ok: false as const, reason: "coins" as const, readyAt: null };
 
-  const prompt = buildVisualPrompt({ kind: input.kind, storyTitle: story.title, dropText: branch.text, style: input.style, scene: input.scene, cast: selectVisualCast(story.story_cast, input.characters) });
+  const { data: cards, error: cardsError } = await supabaseAdmin.from("character_cards").select("character_name,anchor,style,media_path,status").eq("story_id", branch.story_id).eq("status", "ready").order("created_at").limit(6);
+  if (cardsError) throw new Error("Could not load character references");
+  const selected = selectVisualCast(story.story_cast, input.characters);
+  const references = (cards ?? []).filter(c => selected.some(m => m.name === c.character_name));
+  const style = (cards?.[0]?.style ?? input.style) as VisualStyle;
+  const prompt = buildVisualPrompt({ kind: input.kind, storyTitle: story.title, dropText: branch.text, style, scene: input.scene, cast: applyCharacterCards(selected, cards ?? []) });
   const founding = !(await hasFounding(branch.id, input.kind));
-  const base = { story_id: branch.story_id, branch_id: branch.id, producer_id: userId, kind: input.kind, style: input.style, framing: FRAMINGS[0], mood: MOODS[0], cost };
+  const base = { story_id: branch.story_id, branch_id: branch.id, producer_id: userId, kind: input.kind, style, framing: FRAMINGS[0], mood: MOODS[0], cost };
 
+  const images: Blob[] = [];
+  for (const reference of references) {
+    if (!reference.media_path) continue;
+    const { data: image, error } = await supabaseAdmin.storage.from("drop-visuals").download(reference.media_path);
+    if (error || !image) throw new Error("Could not load the locked character portrait");
+    images.push(image);
+  }
   if (input.kind === "panel") {
-    const res = await generateImage({ model: "openai/gpt-image-2.5-sunburst", prompt, size: "1024x1536", n: 1 });
+    const res = images.length
+      ? await editImage({ model: "openai/gpt-image-2.5-sunburst", image: images, prompt: `${prompt} Use the reference portraits to preserve identities, not their background or pose.`, size: "1024x1536", n: 1 })
+      : await generateImage({ model: "openai/gpt-image-2.5-sunburst", prompt, size: "1024x1536", n: 1 });
     const b64 = res.data?.[0]?.b64_json;
     if (!b64) throw new Error("the panel couldn't be drawn, no coins were taken");
     const url = await upload(`panels/${crypto.randomUUID()}.png`, Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)), "image/png");
-    await supabaseAdmin.rpc("spend_visual_coins", { _user_id: userId, _cost: cost });
+    const { error: chargeError } = await supabaseAdmin.rpc("spend_visual_coins", { _user_id: userId, _cost: cost });
+    if (chargeError) throw new Error("Could not charge stars for this panel");
     let { error } = await supabaseAdmin.from("drop_visuals").insert({ ...base, media_url: url, status: "ready", is_founding: founding });
     if (error && founding) ({ error } = await supabaseAdmin.from("drop_visuals").insert({ ...base, media_url: url, status: "ready", is_founding: false }));
     if (error) throw new Error(error.message);
     return { ok: true as const, reason: null, readyAt: null };
   }
 
+  const videoReferences = await Promise.all(images.map(async image => {
+    const bytes = new Uint8Array(await image.arrayBuffer());
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return { type: "image" as const, data: btoa(binary), mime_type: image.type || "image/png" };
+  }));
   const job = await generateVideo({
     model: "google/gemini-omni-1.1-flash",
-    input: prompt,
+    input: videoReferences.length ? [{ type: "text", text: `${prompt} Preserve the identities in these locked character portraits.` }, ...videoReferences] : prompt,
     response_format: { type: "video", duration: "6s", resolution: "720p", aspect_ratio: "9:16" },
   });
   await supabaseAdmin.rpc("spend_visual_coins", { _user_id: userId, _cost: cost });

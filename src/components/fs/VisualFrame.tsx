@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { ProductionStage } from "./FilmCrew";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -101,9 +102,10 @@ export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode
       ) : (
         <video src={v.mediaUrl} controls playsInline preload="metadata" className="w-full max-h-[480px] bg-foreground" />
       )}
-      <figcaption className="flex items-center gap-2 px-3 py-2 text-[10px] lowercase text-foreground/50">
+      <figcaption className="flex flex-wrap items-center gap-2 px-3 py-2 text-[10px] text-muted-foreground">
         {v.isFounding && <Crown className="size-3 text-accent" aria-label="founding producer" />}
-        <span>produced by @{(v.producer ?? "reader").replace(/^@+/, "")}</span>
+        <span>Produced by {v.producer ? <Link to="/u/$handle" params={{ handle: v.producer.replace(/^@+/, "") }} className="underline underline-offset-2">{v.producer}</Link> : "reader"}</span>
+        {v.author && <span>Written by <Link to="/u/$handle" params={{ handle: v.author.replace(/^@+/, "") }} className="underline underline-offset-2">{v.author}</Link>{v.kind === "video" && " · 3★ per paid unlock"}</span>}
         <span className="text-foreground/30">· {v.style}{!v.isFounding && " · alt cut"}</span>
         {footer}
       </figcaption>
