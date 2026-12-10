@@ -1,6 +1,6 @@
 # Roadmap
 - [x] Save the direct visual-pass, four-per-rolling-day ad allowance, visual-only cooldown and Pro viewing rules.
-- [ ] Build and verify private permanent passes, atomic reward limits, Pro viewing checks, and reader/store choices.
+- [x] Build private permanent passes, atomic reward limits and Pro viewing checks; 17 rule tests pass, write/execute permissions checked, signed-in mobile/desktop reader-to-store flow verified. Real ad completion and paid subscription activation remain blocked below.
 - [ ] Activate real rewarded ads (blocked: no ad provider account connected; do not simulate completion).
 - [x] Streamline the secondary jacket: full 3:4 cover, overlaid tagline, side-by-side reader/voting links, horizontal collaborators, no drops or inline branches; verified phone/desktop cover loading, button alignment and both Reader Mode destinations.
 - [x] Select story cast in Imagine This Drop and send only saved anchors into visual prompts.

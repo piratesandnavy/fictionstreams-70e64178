@@ -15,11 +15,12 @@
 - Map database stake statuses to wallet display statuses through a pure helper, and treat only a pending stake as an open position, so refunded or settled rows never appear as staked.
 - Build drop visual prompts in a pure helper from a curated style, canon drop text, cast anchors and a patron scene description cleaned and capped by cleanScene (300 chars); the style preset and canon text keep streams coherent.
 - Charge panel coins only after a successful image; charge video coins at job start and refund on failure; all coin moves run server-side through service-role-only functions.
-- Visual cooldown and Pro bypass are decided by the pure cooldownState helper; Pro is off until a subscription exists.
+- Pro requires server-verified pro_entitlements; generation stays paid and uses cooldownState.
 - Story cast lives in `stories.story_cast` (jsonb, ≤6 {name, anchor}), auto-extracted server-side when the creator leaves WRITE and editable before launch; always pass through `normalizeCast` so AI prompts (cliffhangers, visuals) get bounded, deduped anchors.
 - Round clocks start when a proposal arrives (start_round_clock trigger, using stories.cadence_hours) and restart if expired; new stories begin with closes_at null so idle time never closes a fresh round.
 - Free votes live in story_votes with one account/round row; authenticated cast_story_vote allows switching only before expiry. Aggregate tallies expose no identities. All settlement paths use settle_story_vote_round under a story lock: unique vote leader with quorum, ties wait, losing pools split with largest-remainder rounding, and the existing wallet trigger credits atomic payouts.
-- Visual media is served only through server functions as short-lived signed URLs from a private bucket; viewer access (producer or paid unlock) is decided by the pure canViewVisual helper and prices/split by unlockSplit, so media never leaks through public reads.
+- Reader and portfolio media require producer, paid/ad pass or active Pro access before signing private URLs; cap Pro-only URLs by expiry.
+- Ad passes use an account-locked service-only RPC and unique receipts; no client completion endpoint before provider verification exists.
 - Visual unlocks move stars atomically in the service-role-only unlock_visual function (debit viewer, credit producer share, record unlock once).
 - Collaborator invites are link-first: @handles get in-app/push invites, everyone else gets an open invite link (no handle/email) the creator shares via native share or clipboard; never promise email delivery until an email sender exists.
 - Profile public content uses a publishable client and visible-parent reads; privileged network projections expose only claimed handles and avatar hues, never raw follow relationships or financial state.
