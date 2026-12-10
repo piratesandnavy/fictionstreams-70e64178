@@ -14,7 +14,7 @@ import { VisualFrame, useVisuals } from "./VisualFrame";
 import { createVisualFn, visualCooldownFn, visualCastFn, voteVisualFn } from "@/lib/visuals.functions";
 import { Button } from "@/components/ui/button";
 import { selectVisualCast } from "@/lib/visual-ladder";
-import { SCENE_MAX, STYLES, VISUAL_COST, type VisualKind } from "@/lib/visual-ladder";
+import { MUSIC_MOODS, SCENE_MAX, STYLES, VISUAL_COST, type MusicMood, type VisualKind } from "@/lib/visual-ladder";
 
 function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
   return (
@@ -55,8 +55,10 @@ export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchI
 
   const [idx, setIdx] = useState(0);
   const [kind, setKind] = useState<VisualKind>("panel");
-  const [style, setStyle] = useState<(typeof STYLES)[number]>(STYLES[0]);
+  const [style] = useState<(typeof STYLES)[number]>(STYLES[0]);
   const [scene, setScene] = useState("");
+  const [music, setMusic] = useState<MusicMood>("cinematic strings");
+  const [voice, setVoice] = useState(false);
   const [selectedCharacters, setSelectedCharacters] = useState<string[] | null>(null);
   const castQuery = useQuery({ queryKey: ["visual-cast", branchId, user?.id], queryFn: () => getCast({ data: { branchId } }), enabled: open && !!user });
   const cast = castQuery.data ?? [];
@@ -67,7 +69,7 @@ export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchI
   const rendering = cuts.filter((c) => c.status === "rendering");
 
   const make = useMutation({
-    mutationFn: () => create({ data: { branchId, kind, style, scene, ...(selectedCharacters === null ? {} : { characters: selectedCharacters }) } }),
+    mutationFn: () => create({ data: { branchId, kind, style, scene, music, voice, ...(selectedCharacters === null ? {} : { characters: selectedCharacters }) } }),
     onSuccess: (r) => {
       if (!r.ok) {
         toast.error(r.reason === "cooldown" ? `cooldown — next unlock in ${fmtWait((r.readyAt ?? 0) - Date.now())}` : "not enough coins");
@@ -121,7 +123,7 @@ export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchI
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="font-serif">Imagine This Drop</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="flex items-center justify-center gap-2 font-serif italic text-3xl tracking-tight"><span className="grid place-items-center size-9 rounded-full bg-accent/15 text-accent -rotate-6"><Clapperboard className="size-5" /></span>Producer <span className="text-accent">Studio</span></DialogTitle></DialogHeader>
           <p className="text-xs text-foreground/50 -mt-2">
             {cuts.some((c) => c.isFounding && c.kind === kind) ? "a founding cut exists — yours will be an alternate cut readers can vote on." : "be the first — you'll get permanent founding producer credit."}
           </p>
@@ -133,9 +135,16 @@ export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchI
               </button>
             ))}
           </div>
-          <ProducerStudio target={{ branchId }} />
+          <ProducerStudio target={{ branchId }} label="Character Sheet" />
           {make.isPending ? <FilmCrew /> : (<>
-          {studio.data?.cards.length ? <p className="text-xs text-muted-foreground">Shared visual style · {studio.data.cards[0]?.style}</p> : <Pills label="style" options={STYLES} value={style} onChange={setStyle} />}
+          <p className="text-xs text-muted-foreground">Style · {studio.data?.cards[0]?.style ?? style} <span className="text-foreground/40">— set in the character sheet</span></p>
+          {kind === "video" && <>
+            <Pills label="music" options={MUSIC_MOODS} value={music} onChange={setMusic} />
+            <label className="flex items-center gap-2 text-sm cursor-pointer">
+              <input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} className="size-4 accent-[var(--color-accent)]" />
+              Add voice narration
+            </label>
+          </>}
           {castQuery.isLoading && <p role="status" className="text-xs text-muted-foreground">Loading cast…</p>}
           {castQuery.isError && <Button variant="ghost" size="sm" onClick={() => void castQuery.refetch()}>Retry loading cast</Button>}
           {cast.length > 0 && <div className="space-y-2">

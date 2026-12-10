@@ -12,7 +12,7 @@ import { useFsUi } from './FsUiContext';
 import { useWallet } from '@/lib/use-wallet';
 import { FilmCrew } from './FilmCrew';
 
-export function ProducerStudio({ target, compact = false }: { target: { storyId: string } | { branchId: string }; compact?: boolean }) {
+export function ProducerStudio({ target, compact = false, label = "Producer Studio" }: { target: { storyId: string } | { branchId: string }; compact?: boolean; label?: string }) {
  const [open, setOpen] = useState(false);
  const [style, setStyle] = useState<(typeof STYLES)[number]>(STYLES[0]);
  const { user, openSignIn, openStore } = useFsUi();
@@ -26,10 +26,10 @@ export function ProducerStudio({ target, compact = false }: { target: { storyId:
   return generate({ data: { storyId: studio.data.storyId, name, style } });
  }, onSuccess: () => { toast.success('Character card locked'); void qc.invalidateQueries({ queryKey: ['producer-studio'] }); void qc.invalidateQueries({ queryKey: ['wallet'] }); }, onError: e => toast.error(e.message) });
  return <>
-  {compact ? <button type="button" onClick={() => user ? setOpen(true) : openSignIn()} className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-medium lowercase ring-1 ring-foreground/10 bg-background shadow-lg text-foreground/70 hover:ring-foreground/25 hover:text-foreground/80 transition-colors"><Clapperboard className="size-3" />producer studio</button> : <Button variant="outline" size="sm" className="gap-2" onClick={() => user ? setOpen(true) : openSignIn()}><Clapperboard className="size-4" />Producer Studio</Button>}
+  {compact ? <button type="button" onClick={() => user ? setOpen(true) : openSignIn()} className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[11px] font-medium lowercase ring-1 ring-foreground/10 bg-background shadow-lg text-foreground/70 hover:ring-foreground/25 hover:text-foreground/80 transition-colors"><Clapperboard className="size-3" />producer studio</button> : <Button variant="outline" size="sm" className="gap-2" onClick={() => user ? setOpen(true) : openSignIn()}>{label === "Producer Studio" ? <Clapperboard className="size-4" /> : <UserRound className="size-4" />}{label}</Button>}
   <Dialog open={open} onOpenChange={value => { if (!make.isPending) setOpen(value); }}>
    <DialogContent className="max-w-xl max-h-[90dvh] overflow-y-auto">
-    <DialogHeader><DialogTitle className="font-serif text-2xl">Producer Studio</DialogTitle><DialogDescription>One story. A shared cast. Your production.</DialogDescription></DialogHeader>
+    <DialogHeader><DialogTitle className="font-serif text-2xl">{label}</DialogTitle><DialogDescription>One story. A shared cast. Your production.</DialogDescription></DialogHeader>
     {studio.isLoading && <p role="status" className="flex gap-2 text-muted-foreground"><Loader2 className="size-4 animate-spin" />Opening studio…</p>}
     {studio.isError && <div role="alert"><p>Could not open this studio.</p><Button variant="outline" onClick={() => void studio.refetch()}>Retry</Button></div>}
     {studio.data && <>

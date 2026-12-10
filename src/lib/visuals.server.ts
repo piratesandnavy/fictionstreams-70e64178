@@ -2,7 +2,7 @@ import { editImage, generateImage, generateVideo, getVideo, downloadVideo } from
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { applyCharacterCards } from "./producer-studio";
 import { loadVisualAccess } from "./visual-access.server";
-import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, selectVisualCast, unlockSplit, canViewVisual, mediaPath, orderCuts, type VisualKind, type VisualStyle, FRAMINGS, MOODS } from "./visual-ladder";
+import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, selectVisualCast, unlockSplit, canViewVisual, mediaPath, orderCuts, type VisualKind, type VisualStyle, type MusicMood, FRAMINGS, MOODS } from "./visual-ladder";
 
 export type VisualDTO = {
   id: string; kind: VisualKind; style: string; framing: string; mood: string;
@@ -104,7 +104,7 @@ async function hasFounding(branchId: string, kind: VisualKind) {
   return (count ?? 0) > 0;
 }
 
-export async function createVisual(userId: string, input: { branchId: string; kind: VisualKind; style: VisualStyle; scene: string; characters?: string[] | undefined }) {
+export async function createVisual(userId: string, input: { branchId: string; kind: VisualKind; style: VisualStyle; scene: string; characters?: string[] | undefined; music?: MusicMood; voice?: boolean }) {
   const { data: branch } = await supabaseAdmin.from("branches").select("id, text, story_id, is_canon, stories!inner(title, archived_at, story_cast)")
     .eq("id", input.branchId).maybeSingle();
   const story = branch?.stories as { title: string; archived_at: string | null; story_cast: unknown } | undefined;
@@ -121,7 +121,7 @@ export async function createVisual(userId: string, input: { branchId: string; ki
   const selected = selectVisualCast(story.story_cast, input.characters);
   const references = (cards ?? []).filter(c => selected.some(m => m.name === c.character_name));
   const style = (cards?.[0]?.style ?? input.style) as VisualStyle;
-  const prompt = buildVisualPrompt({ kind: input.kind, storyTitle: story.title, dropText: branch.text, style, scene: input.scene, cast: applyCharacterCards(selected, cards ?? []) });
+  const prompt = buildVisualPrompt({ kind: input.kind, storyTitle: story.title, dropText: branch.text, style, scene: input.scene, cast: applyCharacterCards(selected, cards ?? []), music: input.music, voice: input.voice });
   const founding = !(await hasFounding(branch.id, input.kind));
   const base = { story_id: branch.story_id, branch_id: branch.id, producer_id: userId, kind: input.kind, style, framing: FRAMINGS[0], mood: MOODS[0], cost };
 

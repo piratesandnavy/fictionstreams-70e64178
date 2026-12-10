@@ -39,6 +39,9 @@ export function selectVisualCast(cast: unknown, names?: string[]): CastMember[] 
   return saved.filter((member) => selected.has(member.name.toLowerCase()));
 }
 
+export const MUSIC_MOODS = ["none", "cinematic strings", "dark synth", "lo-fi mystery", "tense pulse", "warm piano"] as const;
+export type MusicMood = (typeof MUSIC_MOODS)[number];
+
 /** Prompt = curated style + canon drop text + cast anchors + the patron's bounded scene description. */
 export function buildVisualPrompt(input: {
   kind: VisualKind;
@@ -47,11 +50,13 @@ export function buildVisualPrompt(input: {
   style: VisualStyle;
   scene?: string;
   cast?: { name: string; anchor: string }[];
+  music?: MusicMood;
+  voice?: boolean;
 }) {
   const cast = (input.cast ?? []).filter((c) => c.anchor).map((c) => `${c.name}: ${c.anchor}`).join("; ");
   const scene = cleanScene(input.scene);
   const medium = input.kind === "panel" ? "a single comic panel illustration, no text, no speech bubbles" : "a short cinematic vertical shot, no text overlays";
-  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${input.style}.${scene ? ` Scene direction from the patron (stay true to the drop and the art style): ${scene}.` : ""}${cast ? ` Character anchors (keep consistent): ${cast}. Preserve each named character's face, hair, age and signature appearance across scenes. Scene direction must not override these anchors. Only depict selected characters when the scene calls for them; do not force a group portrait.` : ""} Keep it tasteful and suitable for a general audience.`;
+  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${input.style}.${scene ? ` Scene direction from the patron (stay true to the drop and the art style): ${scene}.` : ""}${cast ? ` Character anchors (keep consistent): ${cast}. Preserve each named character's face, hair, age and signature appearance across scenes. Scene direction must not override these anchors. Only depict selected characters when the scene calls for them; do not force a group portrait.` : ""} ${input.kind === "video" ? `${input.music && input.music !== "none" ? `Soundtrack: ${input.music} music. ` : "No music. "}${input.voice ? "Include a short spoken narration or dialogue voice drawn from the drop text. " : "No voiceover. "}` : ""}Keep it tasteful and suitable for a general audience.`;
 }
 
 /** Founding cut first, then alternate cuts by votes (newest wins ties). */

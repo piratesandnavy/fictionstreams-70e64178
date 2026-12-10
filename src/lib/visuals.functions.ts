@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { STYLES, SCENE_MAX } from "./visual-ladder";
+import { STYLES, MUSIC_MOODS, SCENE_MAX } from "./visual-ladder";
 import { normalizeCast, CAST_MAX, CAST_NAME_MAX } from "./cast";
 
 export const visualCastFn = createServerFn({ method: "GET" })
@@ -60,6 +60,7 @@ export const createVisualFn = createServerFn({ method: "POST" })
     kind: z.enum(["panel", "video"]),
     style: z.enum(STYLES), scene: z.string().max(SCENE_MAX * 2).default(""),
     characters: z.array(z.string().max(CAST_NAME_MAX)).max(CAST_MAX).optional(),
+    music: z.enum(MUSIC_MOODS).default("none"), voice: z.boolean().default(false),
   }).parse(d))
   .handler(async ({ data, context }) => {
     const { createVisual } = await import("./visuals.server");
