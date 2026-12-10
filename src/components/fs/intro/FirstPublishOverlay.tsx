@@ -60,13 +60,13 @@ export function PublishCelebrationOverlay({
   const storyUrl =
     typeof window !== "undefined" ? `${window.location.origin}/s/${newStoryId}/read` : `/s/${newStoryId}/read`;
 
+  // Navigate without dismissing first: dismissing re-renders the reset /create
+  // form before the reader loads. Leaving the route unmounts the overlay.
   const goToStory = () => {
-    onDismiss();
-    navigate({ to: "/s/$storyId/read", params: { storyId: newStoryId } });
+    void navigate({ to: "/s/$storyId/read", params: { storyId: newStoryId } });
   };
   const explore = () => {
-    onDismiss();
-    navigate({ to: "/" });
+    void navigate({ to: "/" });
   };
 
   const copyLink = async () => {

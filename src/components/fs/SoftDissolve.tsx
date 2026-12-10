@@ -36,7 +36,7 @@ export function SoftDissolve({
   const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const id = setTimeout(() => setGrain(false), 820);
+    const id = setTimeout(() => setGrain(false), 280);
     return () => clearTimeout(id);
   }, []);
 
@@ -54,7 +54,7 @@ export function SoftDissolve({
     }
     setGrain(true);
     setExiting(true);
-    exitTimer.current = setTimeout(() => after(), 460);
+    exitTimer.current = setTimeout(() => after(), 170);
   }, []);
 
   return (
@@ -62,11 +62,11 @@ export function SoftDissolve({
       <div
         className={cn(
           "relative",
-          exiting ? "soft-dissolve-out" : "soft-dissolve",
+          exiting && "soft-dissolve-out",
           className,
         )}
       >
-        {grain && <span className="soft-dissolve-grain" aria-hidden />}
+        {exiting && grain && <span className="soft-dissolve-grain" aria-hidden />}
         {children}
       </div>
     </SoftDissolveContext.Provider>

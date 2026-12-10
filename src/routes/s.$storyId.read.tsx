@@ -1,9 +1,11 @@
+import { ProducerStudio } from "@/components/fs/ProducerStudio";
+import { DropVisuals } from "@/components/fs/DropVisuals";
 import { createFileRoute, Link, notFound, useLocation } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessageSquare } from "lucide-react";
+import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessageSquare, Sparkles } from "lucide-react";
 import { InlineBranchBox } from "@/components/fs/InlineBranchBox";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -139,7 +141,7 @@ function ReaderRoute() {
   // Track whether the user is being auto-resumed at a bookmark (affects drop-cap + header CTA).
   const [resumedAtBookmark, setResumedAtBookmark] = useState(false);
   const { prefs, update: updatePref } = useReaderPrefs();
-  const paragraphRefs = useRef<(HTMLParagraphElement | null)[]>([]);
+  const paragraphRefs = useRef<(HTMLDivElement | null)[]>([]);
   const branchRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const dividerRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
@@ -394,6 +396,7 @@ function ReaderRoute() {
                 })
               : `${canonical.length} drops`}
           </span>
+          <ProducerStudio target={{ storyId: story.id }} />
           <ReaderSettings
             prefs={prefs}
             update={updatePref}
@@ -488,7 +491,7 @@ function ReaderRoute() {
               {paragraphs.map((para, pIdx) => {
                 return (
                   <Fragment key={pIdx}>
-                    <p
+                    <div
                       ref={(el) => { paragraphRefs.current[pIdx] = el; }}
                       className={cn(
                         "scroll-mt-20 transition-opacity",
@@ -543,7 +546,7 @@ function ReaderRoute() {
                           </span>
                         );
                       })}
-                    </p>
+                    </div>
                     {para.map((b) => (
                       <ReaderDropVisual key={`v-${b.id}`} visuals={storyVisuals.filter((v) => v.branchId === b.id)} />
                     ))}
@@ -687,6 +690,7 @@ function ReaderRoute() {
 
 function RevealedBeatPanel({ branch, storyId, poolParentId }: { branch: Branch; storyId: string; poolParentId?: string }) {
   const [notesOpen, setNotesOpen] = useState(false);
+  const [imagineOpen, setImagineOpen] = useState(false);
   const shareBeat = useCallback(() => {
     if (typeof window === "undefined") return;
     const url = `${window.location.origin}/s/${storyId}/read?beat=${encodeURIComponent(branch.id)}`;
@@ -730,6 +734,21 @@ function RevealedBeatPanel({ branch, storyId, poolParentId }: { branch: Branch; 
         )}
         <button
           type="button"
+          data-beat-action="imagine"
+          aria-expanded={imagineOpen}
+          onClick={() => setImagineOpen((v) => !v)}
+          className={cn(
+            "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 transition-colors",
+            imagineOpen
+              ? "ring-accent/40 bg-accent/10 text-foreground"
+              : "ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70",
+          )}
+        >
+          <Sparkles className="size-3" />
+          <span>imagine drop</span>
+        </button>
+        <button
+          type="button"
           data-beat-action="share"
           onClick={shareBeat}
           aria-label="share this drop"
@@ -740,6 +759,11 @@ function RevealedBeatPanel({ branch, storyId, poolParentId }: { branch: Branch; 
           <span>share</span>
         </button>
       </span>
+      {imagineOpen && (
+        <span className="block" data-beat-action="imagine-box">
+          <DropVisuals branchId={branch.id} />
+        </span>
+      )}
       {notesOpen && poolParentId && (
         <span className="block" data-beat-action="add-branch-box">
           <InlineBranchBox storyId={storyId} parentId={poolParentId} onDone={() => setNotesOpen(false)} />

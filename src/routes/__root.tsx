@@ -5,6 +5,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -172,6 +173,16 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** One fast blur-dissolve for every page change, so transitions stay consistent app-wide. */
+function RouteDissolve() {
+  const pathname = useRouterState({ select: (st) => st.location.pathname });
+  return (
+    <div key={pathname} className="soft-dissolve">
+      <Outlet />
+    </div>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -196,7 +207,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <FsUiProvider>
-        <Outlet />
+        <RouteDissolve />
         <AuthorSheet />
         <WalletDrawer />
         <StoreDialog />
