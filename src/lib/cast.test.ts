@@ -21,3 +21,7 @@ it("rejects non-array cast", () => {
 it("joins cast names with anchors", () => {
   assert.equal(castLine([{ name: "Jill", anchor: "broker" }, { name: "Jack", anchor: "" }]), "Jill (broker); Jack");
 });
+it("keeps letters after an inner apostrophe lowercase", () => {
+  assert.equal(titleCaseWords("the shepherd's son"), "The Shepherd's Son");
+  assert.equal(titleCaseWords("don’t look back"), "Don’t Look Back");
+});

@@ -23,6 +23,7 @@ import { optimizeForUpload } from "@/lib/cover-image";
 import { toast } from "sonner";
 import { DictateButton } from "@/components/fs/DictateButton";
 import { OpeningCliffhangerDialog } from "@/components/fs/OpeningCliffhangerDialog";
+import { SpellCheckButton } from "@/components/fs/SpellCheckButton";
 import { extractCastFn } from "@/lib/cast.functions";
 import { normalizeCast, titleCaseWords, CAST_MAX, type CastMember } from "@/lib/cast";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
@@ -1141,7 +1142,7 @@ function PitchStep({
         )}
       >
         <div className="min-h-0 overflow-hidden">
-          <Field label="the opening drop" hint="page one">
+          <Field label="the opening drop" hint="season 1">
             <div className="relative group">
               <textarea
                 value={openingBeat}
@@ -1173,7 +1174,7 @@ function PitchStep({
             >
               {beatLen} / 280
             </div>
-            <OpeningCliffhangerDialog text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} />
+            <div className="flex flex-wrap gap-2"><OpeningCliffhangerDialog text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} /><SpellCheckButton text={openingBeat} setText={setOpeningBeat} /></div>
           </Field>
         </div>
       </div>

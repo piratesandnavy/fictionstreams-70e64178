@@ -26,7 +26,7 @@ export function normalizeCast(value: unknown): CastMember[] {
 
 /** Capitalize the first letter of every word, keeping the writer's other capitals. */
 export function titleCaseWords(value: string): string {
-  return value.replace(/(^|[\s\-—–/("“'‘])(\p{Ll})/gu, (_m, pre: string, ch: string) => pre + ch.toUpperCase());
+  return value.replace(/(^|[\s\-—–/("“]|(?<!\p{L})['’‘])(\p{Ll})/gu, (_m, pre: string, ch: string) => pre + ch.toUpperCase());
 }
 
 /** One line describing the cast for AI prompts. */

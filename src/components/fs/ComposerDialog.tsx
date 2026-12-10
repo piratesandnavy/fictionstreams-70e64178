@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Eye, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SpellCheckButton } from "@/components/fs/SpellCheckButton";
 import { OpeningCliffhangerDialog } from "@/components/fs/OpeningCliffhangerDialog";
 import { useWallet } from "@/lib/use-wallet";
 import { canAffordProposalStake, PROPOSAL_STAKES } from "@/lib/proposal-stake";
@@ -197,8 +198,9 @@ export function ComposerDialog({
               )}
             </div>
             {!preview && (
-              <div className="mt-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <OpeningCliffhangerDialog text={text} setText={setText} parentText={parentText ?? ""} {...(storyId ? { storyId } : {})} />
+                <SpellCheckButton text={text} setText={setText} />
               </div>
             )}
           </div>
