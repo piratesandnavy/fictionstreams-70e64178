@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, Loader2, Plus, RefreshCw, Sparkles, Star } from "lucide-react";
@@ -81,15 +81,14 @@ export function OpeningCliffhangerDialog({ text, setText, context }: Props) {
             <div className="pr-8">
               <div className="flex items-center gap-2 text-muted-foreground mb-3"><Sparkles className="size-4" /><span className="text-xs uppercase tracking-widest">Leave a door open</span></div>
               <DialogTitle className="font-serif text-2xl font-normal tracking-normal leading-tight">What is a cliffhanger?</DialogTitle>
-              <DialogDescription className="mt-3 text-sm leading-relaxed text-foreground/80">
-                A cliffhanger stops a scene just as tension peaks: a secret revealed, a difficult choice, or a door about to open. It leaves readers wondering what happens next — and gives other writers a hook for their own branch.
-              </DialogDescription>
+<DialogDescription className="sr-only">A cliffhanger stops a scene just as tension peaks, leaving readers wondering what happens next and giving writers a hook for their branch.</DialogDescription>
+              <CoachingCards />
             </div>
             <div className="mt-5 border-t border-border pt-5">
               <h3 className="text-sm font-medium">Three possible endings</h3>
               <p className="mt-1 text-xs text-muted-foreground">Choose one to add to your drop. You can change your choice before closing.</p>
               <div className="mt-3 space-y-2" aria-live="polite" aria-busy={generating}>
-                {generating && <div role="status" className="flex items-center gap-2 py-5 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> Finding a reveal, a dilemma, and a turning point…</div>}
+                {generating && <div role="status" className="flex items-center gap-2 py-5 text-sm text-muted-foreground"><Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> Finding three natural endings for your scene…</div>}
                 {!generating && endings.map((ending, i) => {
                   const combined = appendCliffhanger(baseDraft.current, ending);
                   const chosen = selected === ending;
@@ -118,5 +117,39 @@ export function OpeningCliffhangerDialog({ text, setText, context }: Props) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+const COACHING = [
+  "A cliffhanger stops a scene just as tension peaks.",
+  "For example, a secret revealed, a difficult choice, or a door about to open.",
+  "It leaves readers wondering what happens next — and gives other writers a hook for their own branch.",
+];
+
+function CoachingCards() {
+  const track = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const onScroll = () => setActive(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => el.removeEventListener("scroll", onScroll);
+  }, []);
+  const go = (i: number) => track.current?.scrollTo({ left: i * track.current.clientWidth, behavior: "smooth" });
+  return (
+    <div className="mt-3">
+      <div ref={track} className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="What a cliffhanger does">
+        {COACHING.map((line, i) => (
+          <p key={i} className="w-full shrink-0 snap-center pr-2 font-serif text-lg leading-relaxed text-foreground/85" aria-hidden={active !== i}>{line}</p>
+        ))}
+      </div>
+      <div className="mt-3 flex justify-center gap-1.5">
+        {COACHING.map((_, i) => (
+          <button key={i} type="button" onClick={() => go(i)} aria-label={`Show card ${i + 1} of ${COACHING.length}`} aria-current={active === i}
+            className={cn("h-1.5 rounded-full transition-all", active === i ? "w-4 bg-foreground" : "w-1.5 bg-muted-foreground/30")} />
+        ))}
+      </div>
+    </div>
   );
 }
