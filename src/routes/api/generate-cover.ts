@@ -22,14 +22,14 @@ const GENRE = new Set([
 ]);
 
 const STYLE_DIRECTIVES: Record<string, string> = {
-  manga: "Style: black-and-white japanese manga, clean inked linework, screentone shading, dynamic panel framing.",
-  marvel: "Style: classic marvel comic-book cover, bold ink outlines, saturated four-color palette, dramatic heroic poses, halftone shading.",
-  anime: "Style: modern anime / light-novel illustration, cel-shaded coloring, expressive features, atmospheric backlighting.",
-  noir: "Style: noir illustration, high-contrast chiaroscuro, deep shadows, limited desaturated palette with a single warm accent, hand-painted feel.",
-  watercolor: "Style: loose watercolor illustration, soft washes, visible paper texture, gentle muted palette.",
-  photoreal: "Style: photorealistic cinematic still, shallow depth of field, naturalistic lighting, editorial composition.",
-  pixel: "Style: hi-fi 32-bit pixel art, clean dithering, limited cohesive palette, crisp silhouettes.",
-  storybook: "Style: warm children's storybook illustration, soft painterly textures, friendly characters, gentle palette.",
+  pixel: "Style: chunky low-resolution 8-bit/16-bit retro arcade pixel art, very large square pixels with a clearly visible blocky pixel grid (as if 64x96 pixels upscaled), hard stair-stepped edges, no anti-aliasing, no smooth gradients, tiny limited palette of about 12 flat colors. Not painterly, not photographic.",
+  claymation: "Style: stop-motion claymation, characters and set sculpted from plasticine with visible fingerprint marks and tool grooves, slightly lumpy handmade forms, miniature studio set, soft practical studio lighting, shallow miniature depth of field. No drawn lines.",
+  comic: "Style: vintage western comic-book cover art, heavy black brush-ink contours, flat saturated four-color primaries, visible Ben-Day halftone print dots, slightly off-register printing, dramatic dynamic poses. No brand names or logos.",
+  manga: "Style: pure black-and-white japanese manga page art, crisp G-pen inked linework, screentone dot shading, speedlines, zero color, stark white paper.",
+  anime: "Style: modern anime key-visual, luminous cel-shading with hard shadow edges, glowing rim light, radiant saturated skies, large expressive eyes, clean digital lineart.",
+  noir: "Style: film-noir illustration, extreme chiaroscuro, pitch-black shadows, venetian-blind light slashes, smoky near-monochrome greys with one single amber accent.",
+  watercolor: "Style: traditional watercolor painting, wet-on-wet bleeds and blooms, translucent layered washes, pigment granulation, visible cold-press paper texture, soft lost edges, no ink outlines.",
+  photoreal: "Style: photorealistic 35mm cinematic film still, real actors and locations, natural lighting, shallow depth of field bokeh, subtle film grain. No illustration, no drawn lines.",
 };
 
 function styleBlock(tags: string[], explicit?: string): string {
@@ -44,7 +44,7 @@ function styleBlock(tags: string[], explicit?: string): string {
   }
   if (t.some((x) => GENRE.has(x))) {
     return [
-      `Style: clean japanese manga linework, cel-shaded anime coloring with marvel-comic boldness,`,
+      `Style: clean japanese manga linework, cel-shaded anime coloring with bold comic-book energy,`,
       `bold inks, screentone shading, dramatic cinematic lighting, expressive atmospheric mood.`,
     ].join(" ");
   }

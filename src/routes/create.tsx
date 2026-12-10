@@ -73,14 +73,14 @@ const ALL_TAGS: { id: StoryTag; label: string }[] = [
 ];
 
 const STYLE_PILLS: { id: string; label: string }[] = [
+  { id: "pixel", label: "pixel" },
+  { id: "claymation", label: "claymation" },
+  { id: "comic", label: "comic" },
   { id: "manga", label: "manga" },
-  { id: "marvel", label: "marvel" },
   { id: "anime", label: "anime" },
   { id: "noir", label: "noir" },
   { id: "watercolor", label: "watercolor" },
   { id: "photoreal", label: "photoreal" },
-  { id: "pixel", label: "pixel" },
-  { id: "storybook", label: "storybook" },
 ];
 
 function CreateStoryRoute() {
