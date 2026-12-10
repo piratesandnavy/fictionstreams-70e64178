@@ -23,6 +23,7 @@ export type Database = {
           round_key: string
           story_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id?: string | null
           created_at?: string
@@ -47,6 +48,7 @@ export type Database = {
           round_key: string
           story_id: string
         }
+        ComputedFields: never
         Insert: {
           first_seen_at?: string
           round_key: string
@@ -66,6 +68,7 @@ export type Database = {
           paused_at: string | null
           paused_reason: string | null
         }
+        ComputedFields: never
         Insert: {
           id: string
           lease_until?: string | null
@@ -85,6 +88,7 @@ export type Database = {
           persona: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           persona: string
           user_id: string
@@ -101,6 +105,7 @@ export type Database = {
           created_at: string
           follower_id: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           created_at?: string
@@ -122,6 +127,7 @@ export type Database = {
           parent_note_id: string | null
           text: string
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           branch_id: string
@@ -170,6 +176,7 @@ export type Database = {
           kind: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -218,6 +225,7 @@ export type Database = {
           vote_pct: number
           weight: Database["public"]["Enums"]["branch_weight"]
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           beat?: string | null
@@ -289,6 +297,7 @@ export type Database = {
           story_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -313,6 +322,7 @@ export type Database = {
           user_id: string
           visual_id: string
         }
+        ComputedFields: never
         Insert: {
           cost: number
           created_at?: string
@@ -343,6 +353,7 @@ export type Database = {
           user_id: string
           visual_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -380,6 +391,7 @@ export type Database = {
           story_id: string
           style: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           cost?: number
@@ -442,6 +454,7 @@ export type Database = {
           follower_id: string
           story_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -472,16 +485,17 @@ export type Database = {
       notification_preferences: {
         Row: {
           created_at: string
-          prefs: Json
+          prefs: NonNullable<Json>
           push_enabled: boolean
           quiet_hours_end: string | null
           quiet_hours_start: string | null
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          prefs?: Json
+          prefs?: NonNullable<Json>
           push_enabled?: boolean
           quiet_hours_end?: string | null
           quiet_hours_start?: string | null
@@ -490,7 +504,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          prefs?: Json
+          prefs?: NonNullable<Json>
           push_enabled?: boolean
           quiet_hours_end?: string | null
           quiet_hours_start?: string | null
@@ -505,17 +519,18 @@ export type Database = {
           created_at: string
           id: string
           kind: Database["public"]["Enums"]["notification_kind"]
-          payload: Json
+          payload: NonNullable<Json>
           read_at: string | null
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
           id?: string
           kind: Database["public"]["Enums"]["notification_kind"]
-          payload?: Json
+          payload?: NonNullable<Json>
           read_at?: string | null
           title: string
           user_id: string
@@ -525,7 +540,7 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: Database["public"]["Enums"]["notification_kind"]
-          payload?: Json
+          payload?: NonNullable<Json>
           read_at?: string | null
           title?: string
           user_id?: string
@@ -549,6 +564,7 @@ export type Database = {
           source: string
           source_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -576,6 +592,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string
@@ -601,6 +618,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           story_id: string
@@ -628,6 +646,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -664,6 +683,7 @@ export type Database = {
           story_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -705,6 +725,7 @@ export type Database = {
           story_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           branch_id: string
@@ -768,13 +789,14 @@ export type Database = {
           seasons_count: number
           stakes_display: string
           status: Database["public"]["Enums"]["story_status"]
-          story_cast: Json
+          story_cast: NonNullable<Json>
           synopsis: string | null
           tagline: string
           tags: string[]
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           author_id: string
@@ -789,7 +811,7 @@ export type Database = {
           seasons_count?: number
           stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
-          story_cast?: Json
+          story_cast?: NonNullable<Json>
           synopsis?: string | null
           tagline: string
           tags?: string[]
@@ -810,7 +832,7 @@ export type Database = {
           seasons_count?: number
           stakes_display?: string
           status?: Database["public"]["Enums"]["story_status"]
-          story_cast?: Json
+          story_cast?: NonNullable<Json>
           synopsis?: string | null
           tagline?: string
           tags?: string[]
@@ -836,6 +858,7 @@ export type Database = {
           story_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -877,6 +900,7 @@ export type Database = {
           story_id: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           created_at?: string
@@ -922,6 +946,7 @@ export type Database = {
           reader_id: string
           story_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           first_read_at?: string
@@ -960,6 +985,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           branch_id: string
           created_at?: string
@@ -1006,6 +1032,7 @@ export type Database = {
           user_id: string
           web_push_subscription: Json | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: string
@@ -1039,6 +1066,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1062,6 +1090,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           available?: number
           pending?: number
@@ -1096,6 +1125,7 @@ export type Database = {
           reason: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1158,7 +1188,10 @@ export type Database = {
         Args: { p_early?: boolean; p_story_id: string }
         Returns: Json
       }
-      spend_cover_redesign: { Args: never; Returns: number }
+      spend_cover_redesign: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       spend_visual_coins: {
         Args: { _cost: number; _user_id: string }
         Returns: number
