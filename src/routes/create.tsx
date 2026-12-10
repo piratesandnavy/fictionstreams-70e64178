@@ -2,11 +2,12 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { CREATE_DRAFT_KEY as DRAFT_KEY, clearPublishedDraft } from "@/lib/create-draft";
+import { CoauthorSearch } from "@/components/fs/CoauthorSearch";
 import { CoverUploadButton } from "@/components/fs/CoverUploadButton";
 import { cn } from "@/lib/utils";
 import { type StoryTag } from "@/lib/mock-stories";
 import { useFsUi } from "@/components/fs/FsUiContext";
-import { Sparkles, Loader2, Check, X, AtSign, Link2, Lock, Plus, Star } from "lucide-react";
+import { Sparkles, Loader2, Check, X, Link2, Lock, Star } from "lucide-react";
 import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -121,9 +122,7 @@ function CreateStoryRoute() {
   // co-authors — invites sent at publish time via inviteCollaboratorsFn
   type PendingInvite = { id: string; kind: "handle" | "link"; value: string; role: CollabRole };
   const [coInvites, setCoInvites] = useState<PendingInvite[]>([]);
-  const [coDraft, setCoDraft] = useState("");
   const [publishedLinks, setPublishedLinks] = useState<{ token: string; role: CollabRole; label: string }[]>([]);
-  const [coRole, setCoRole] = useState<CollabRole>("co_author");
   const sendInvites = useServerFn(inviteCollaboratorsFn);
 
   // cover-generation state
@@ -175,9 +174,9 @@ function CreateStoryRoute() {
         if (typeof d.tagline === "string") setTagline(d.tagline);
         if (Array.isArray(d.tags)) setTags(d.tags);
         if (typeof d.openingBeat === "string") setOpeningBeat(d.openingBeat);
-        if (typeof d.cadenceId === "string") setCadenceId(d.cadenceId);
+        if (typeof d.cadenceId === "string") setCadenceId(CADENCE.find((c) => c.id === d.cadenceId)?.id ?? DEFAULT_CADENCE.id);
         if (typeof d.coverUrl === "string") setCoverUrl(d.coverUrl);
-        if (Array.isArray(d.coInvites)) setCoInvites(d.coInvites);
+        if (Array.isArray(d.coInvites)) setCoInvites(d.coInvites.map((inv: PendingInvite) => ({ ...inv, role: "co_author" as const })));
         if (Array.isArray(d.cast)) setCast(normalizeCast(d.cast));
         if (typeof d.castFor === "string") setCastFor(d.castFor);
         if (typeof d.step === "number") setStep(Math.min(2, Math.max(0, d.step)));
@@ -220,8 +219,6 @@ function CreateStoryRoute() {
     coverSetupSnapshot.current = null;
     coverGeneratingRef.current = false;
     setCoInvites([]);
-    setCoDraft("");
-    setCoRole("co_author");
     setPublishedLinks([]);
     setCast([]);
     setCastFor(null);
@@ -327,31 +324,20 @@ function CreateStoryRoute() {
     }
   };
 
-  const addInviteFromDraft = () => {
-    const raw = coDraft.trim().toLowerCase();
-    if (!raw) return;
-    const value = raw.startsWith("@") ? raw : `@${raw}`;
-    if (!/^@[a-z0-9_-]{2,32}$/.test(value)) {
-      toast.error("handles look like @name (2–32 chars, letters/numbers/_/-).");
-      return;
-    }
-    if (coInvites.some((i) => i.kind === "handle" && i.value === value)) return;
-    setCoInvites((prev) => [...prev, { id: `t-${Date.now()}`, kind: "handle" as const, value, role: coRole }].slice(0, 10));
-    setCoDraft("");
+  const addCoauthor = (value: string) => {
+    if (coInvites.length >= 10 || coInvites.some((i) => i.kind === "handle" && i.value === value)) return;
+    setCoInvites((prev) => [...prev, { id: `h-${value}`, kind: "handle" as const, value, role: "co_author" as const }]);
   };
 
   const addLinkInvite = () => {
     if (coInvites.length >= 10) return;
     setCoInvites((prev) => [
       ...prev,
-      { id: `l-${Date.now()}`, kind: "link" as const, value: "shareable invite link", role: coRole },
+      { id: `l-${Date.now()}`, kind: "link" as const, value: "shareable invite link", role: "co_author" },
     ]);
   };
 
   const removeInvite = (id: string) => setCoInvites((prev) => prev.filter((i) => i.id !== id));
-  const setInviteRole = (id: string, role: CollabRole) =>
-    setCoInvites((prev) => prev.map((i) => (i.id === id ? { ...i, role } : i)));
-
   const launch = () => {
     if (!user) {
       openSignIn();
@@ -760,128 +746,7 @@ function CreateStoryRoute() {
 
         {step === 2 && (
           <div className={cn("space-y-5 animate-in fade-in duration-300", slideCls)}>
-            <Field label="round cadence" hint="how often does a new drop become canon?">
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Round cadence">
-                {CADENCE.map((c) => {
-                  const on = c.id === cadenceId;
-                  return (
-                    <Button variant="ghost" aria-pressed={on}
-                      key={c.id}
-                      onClick={() => setCadenceId(c.id)}
-                      className={cn(
-                        "h-auto w-full flex-col items-start whitespace-normal text-left p-3 rounded-lg ring-1 transition-all",
-                        on
-                          ? "ring-foreground/40 bg-foreground/[0.04]"
-                          : "ring-foreground/20 hover:ring-foreground/30",
-                      )}
-                    >
-                      <div className="font-serif text-base lowercase flex items-center gap-2">
-                        {c.label}
-                      </div>
-                      <span className="text-[10px] uppercase text-muted-foreground">{c.express ? "express drama" : c.id === "daily" ? "recommended" : "long-form"}</span>
-                    </Button>
-                  );
-                })}
-              </div>
-            </Field>
-
-            <Field label="co-authors" hint="invite by @handle, or make a link to share anywhere.">
-              <div className="space-y-2">
-                {coInvites.length > 0 && (
-                  <ul className="space-y-1.5">
-                    {coInvites.map((inv) => (
-                      <li
-                        key={inv.id}
-                        className="flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-foreground/[0.04] text-[12px] lowercase"
-                      >
-                        {inv.kind === "handle" ? (
-                          <AtSign className="size-3 text-foreground/65 shrink-0" />
-                        ) : (
-                          <Link2 className="size-3 text-foreground/65 shrink-0" />
-                        )}
-                        <span className="truncate flex-1 text-foreground/85">{inv.value}</span>
-                        <select
-                          value={inv.role}
-                          onChange={(e) => setInviteRole(inv.id, e.target.value as CollabRole)}
-                          className="bg-transparent text-[11px] text-foreground/65 outline-none cursor-pointer"
-                        >
-                          <option value="co_author">co-author</option>
-                          <option value="editor">editor</option>
-                          <option value="viewer">viewer</option>
-                        </select>
-                        <button
-                          onClick={() => removeInvite(inv.id)}
-                          className="text-foreground/60 hover:text-foreground transition-colors"
-                          aria-label={`remove ${inv.value}`}
-                        >
-                          <X className="size-3" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <div className="p-2.5 rounded-xl ring-1 ring-foreground/20 bg-foreground/[0.02] space-y-2">
-                  <div className="flex items-center gap-1">
-                    <span className="text-[11px] lowercase text-foreground/75">invite as</span>
-                    <select
-                      value={coRole}
-                      onChange={(e) => setCoRole(e.target.value as CollabRole)}
-                      className="bg-transparent text-[11px] text-foreground/85 outline-none cursor-pointer"
-                    >
-                      <option value="co_author">co-author</option>
-                      <option value="editor">editor</option>
-                      <option value="viewer">viewer</option>
-                    </select>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <input
-                      value={coDraft}
-                      onChange={(e) => setCoDraft(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          addInviteFromDraft();
-                        }
-                      }}
-                      disabled={coInvites.length >= 10}
-                      placeholder={
-                        coInvites.length >= 10
-                          ? "max 10 invites"
-                          : "@handle"
-                      }
-                      className="flex-1 bg-transparent outline-none text-[13px] lowercase placeholder:text-foreground/65 disabled:cursor-not-allowed"
-                    />
-                    <button
-                      onClick={addInviteFromDraft}
-                      disabled={!coDraft.trim() || coInvites.length >= 10}
-                      className="px-2.5 py-1 rounded-full bg-foreground text-background text-[11px] lowercase disabled:opacity-30 disabled:cursor-not-allowed"
-                    >
-                      add
-                    </button>
-                  </div>
-                  <p className="text-[10px] text-foreground/65 lowercase">
-                    @handles get an in-app invite when the story opens.
-                  </p>
-                  <button
-                    onClick={addLinkInvite}
-                    disabled={coInvites.length >= 10}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-full ring-1 ring-foreground/15 text-[11px] lowercase text-foreground/75 hover:text-foreground hover:ring-foreground/40 transition-colors disabled:opacity-30"
-                  >
-                    <Link2 className="size-3" /> add a shareable invite link
-                  </button>
-                  <p className="text-[10px] text-foreground/65 lowercase">
-                    not on fiction streams yet? you'll get a link to send by whatsapp, discord or text once the story opens.
-                  </p>
-                  <ul className="text-[10px] text-foreground/65 lowercase space-y-0.5 pt-1 border-t border-foreground/5">
-                    <li><span className="text-foreground/70">co-author</span> — writes canon drops and settles rounds with you.</li>
-                    <li><span className="text-foreground/70">editor</span> — edits and pins drops, doesn't settle rounds.</li>
-                    <li><span className="text-foreground/70">viewer</span> — early read access, can propose like anyone.</li>
-                  </ul>
-                </div>
-              </div>
-            </Field>
-
-            <div className="p-4 rounded-2xl ring-1 ring-foreground/20 bg-foreground/[0.02]">
+            <div className="border-b border-border pb-5">
               <div className="text-[10px] tracking-widest uppercase text-foreground/60 mb-2">
                 ready to open
               </div>
@@ -901,16 +766,66 @@ function CreateStoryRoute() {
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="font-serif text-lg lowercase truncate">
+                  <div className="font-serif text-lg truncate">
                     {title.trim()}
                   </div>
                   <p className="text-[11px] text-foreground/75 lowercase leading-snug mt-1">
-                    first round closes in {cadence.label.split("·")[1].trim()}. you're the author —
-                    you can settle rounds and pin a season at any time.
+                    Votes are counted every {cadence.label.split("·")[1]?.trim()}, once a branch starts the round.
                   </p>
                 </div>
               </div>
             </div>
+
+
+            <Field label="round cadence" hint="how often votes are counted">
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label="Round cadence">
+                {CADENCE.map((c) => {
+                  const on = c.id === cadenceId;
+                  return (
+                    <Button variant="ghost" aria-pressed={on}
+                      key={c.id}
+                      onClick={() => setCadenceId(c.id)}
+                      className={cn(
+                        "h-auto w-full flex-col items-start whitespace-normal text-left p-3 rounded-lg ring-1 transition-all",
+                        on
+                          ? "ring-foreground/40 bg-foreground/[0.04]"
+                          : "ring-foreground/20 hover:ring-foreground/30",
+                      )}
+                    >
+                      <div className="font-serif text-sm lowercase flex flex-wrap items-center gap-2">
+                        {c.label}
+                      </div>
+                      <span className="text-[10px] uppercase text-muted-foreground">{c.express ? "express drama" : c.id === "daily" ? "recommended" : "long-form"}</span>
+                    </Button>
+                  );
+                })}
+              </div>
+            </Field>
+
+            <Field label="co-authors" hint="invite co-writers">
+              <div className="space-y-3">
+                <CoauthorSearch selected={coInvites.filter((i) => i.kind === "handle").map((i) => i.value)}
+                  ownHandle={user?.handle} signedIn={!!user} onSignIn={openSignIn}
+                  disabled={coInvites.length >= 10} onSelect={addCoauthor} />
+                {coInvites.length > 0 && (
+                  <ul className="flex flex-wrap gap-2">
+                    {coInvites.map((inv) => (
+                      <li key={inv.id} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full bg-muted pl-3 pr-1 text-xs text-foreground">
+                        {inv.kind === "link" && <Link2 className="size-3 shrink-0" />}
+                        <span className="truncate">{inv.kind === "link" ? "Invite link · after launch" : inv.value}</span>
+                        <Button variant="ghost" size="icon" className="size-8 shrink-0 rounded-full" onClick={() => removeInvite(inv.id)} aria-label={`remove ${inv.value}`}>
+                          <X className="size-3" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Button variant="ghost" className="h-auto justify-start px-0 py-1 text-xs text-muted-foreground" onClick={addLinkInvite}
+                  disabled={coInvites.length >= 10 || coInvites.some((i) => i.kind === "link")}>
+                  <Link2 className="size-3.5" /> Add invite link · available after launch
+                </Button>
+              </div>
+            </Field>
 
             {!user && (
               <div className="p-3 rounded-xl bg-foreground/[0.04] text-[11px] text-foreground/70 lowercase">

@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Simplify Launch: Ready to Open first, Flash/Rapid/Daily only, updated cadence question, co-author autocomplete and compact invitation chips without role selectors; signed-in phone/desktop checks passed for real search, selection, removal, no results, invite links and draft persistence; six tests pass.
 - [x] Hide finished-cover setup controls; Redesign opens inline cast, style and art direction with Generate and Cancel. Phone/desktop checks confirm hidden controls, unchanged cover while editing, restored settings on Cancel, and no overflow; five cover-rule tests pass. No paid redesign generated during verification.
 - [x] Save the direct visual-pass, four-per-rolling-day ad allowance, visual-only cooldown and Pro viewing rules.
 - [x] Build private permanent passes, atomic reward limits and Pro viewing checks; 17 rule tests pass, write/execute permissions checked, signed-in mobile/desktop reader-to-store flow verified. Real ad completion and paid subscription activation remain blocked below.
