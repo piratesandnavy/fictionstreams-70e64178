@@ -707,6 +707,23 @@ function CreateStoryRoute() {
               </div>
             )}
 
+            {!coverPreview && !coverUrl && !coverGenerating && (
+              <div
+                data-testid="cover-canvas"
+                className={cn(
+                  "relative w-full max-w-[400px] aspect-[3/4] rounded-lg overflow-hidden bg-gradient-to-br ring-1 ring-foreground/20 flex flex-col items-center justify-between px-8 py-12 text-center",
+                  DEFAULT_GRADIENT,
+                )}
+              >
+                <span className="text-[10px] tracking-widest uppercase text-foreground/50">season 1</span>
+                <div className="space-y-3">
+                  <h2 className="font-serif text-3xl leading-tight text-foreground/90 break-words">{title.trim() || "Your Story Title"}</h2>
+                  {tagline.trim() && <p className="text-[12px] italic text-foreground/65 leading-snug">{tagline.trim()}</p>}
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-[10px] lowercase text-foreground/50"><Sparkles className="size-3" />your artwork will appear here</span>
+              </div>
+            )}
+
             {!coverPreview && !coverUrl && !coverGenerating && !coverError && (
               <div className="w-full max-w-[400px] flex flex-col items-stretch gap-2 pt-1">
                 <button
