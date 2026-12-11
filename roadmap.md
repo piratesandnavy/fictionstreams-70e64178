@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Redesign discovery card backs as a Live Story Arena with round state, proposal counts, cover thumbnail, latest writer, public writer initials and reader counts; phone/tablet/desktop flips and both Reader Mode links verified without overflow or runtime errors. No invented Lounge activity.
 - [x] Simplify Launch: Ready to Open first, Flash/Rapid/Daily only, updated cadence question, co-author autocomplete and compact invitation chips without role selectors; signed-in phone/desktop checks passed for real search, selection, removal, no results, invite links and draft persistence; six tests pass.
 - [x] Hide finished-cover setup controls; Redesign opens inline cast, style and art direction with Generate and Cancel. Phone/desktop checks confirm hidden controls, unchanged cover while editing, restored settings on Cancel, and no overflow; five cover-rule tests pass. No paid redesign generated during verification.
 - [x] Save the direct visual-pass, four-per-rolling-day ad allowance, visual-only cooldown and Pro viewing rules.

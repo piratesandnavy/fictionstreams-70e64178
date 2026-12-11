@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
 import { listStoriesFn } from "@/lib/stories.functions";
 import { listContinueReadingFn } from "@/lib/reader.functions";
-import { Search, Flame, Sparkles, BookmarkCheck, PenSquare, BookOpen, Vote } from "lucide-react";
+import { Search, Flame, Sparkles, BookmarkCheck, PenSquare, BookOpen, Vote, GitBranch, RotateCcw, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useFsUi } from "@/components/fs/FsUiContext";
@@ -13,6 +13,7 @@ import { CountdownPill } from "@/components/fs/CountdownPill";
 import { useBookmark } from "@/lib/use-bookmark";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
+import { useCountdown } from "@/lib/use-countdown";
 
 const storiesQueryOptions = queryOptions({
   queryKey: ["stories"],
@@ -499,13 +500,18 @@ function StoryCard({ s }: { s: Story }) {
 
   const beatNum = canonical.length;
   const beatNumPadded = String(beatNum).padStart(2, "0");
+  const latestAuthor = canonical.at(-1)?.author;
+  const writers = [...new Set([s.author, ...canonical.map((b) => b.author), ...(s.proposals ?? []).map((p) => p.author)])].filter(Boolean);
+  const proposalCount = s.proposals?.length ?? 0;
+  const completed = s.status === "ended" || s.archived;
+  const countdown = useCountdown(s.closesAt ?? "");
 
   return (
     <div className="block group">
       <div className="relative mb-3 aspect-[4/5] w-full [perspective:1200px]">
         <div
           className={cn(
-            "relative size-full transition-transform duration-500 [transform-style:preserve-3d]",
+            "relative size-full transition-transform duration-500 motion-reduce:transition-none [transform-style:preserve-3d]",
             flipped && "[transform:rotateY(180deg)]",
           )}
         >
@@ -592,27 +598,60 @@ function StoryCard({ s }: { s: Story }) {
           <div
             aria-hidden={!flipped}
             onClick={() => setFlipped(false)}
-            className="absolute inset-0 rounded-xl bg-card ring-1 ring-foreground/10 overflow-hidden flex flex-col justify-end [backface-visibility:hidden] [transform:rotateY(180deg)]"
+            data-testid="story-card-back"
+            className="absolute inset-0 rounded-xl bg-card ring-1 ring-foreground/10 overflow-hidden flex flex-col [backface-visibility:hidden] [transform:rotateY(180deg)]"
           >
-            <button
+            <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/70 px-4 py-3">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium uppercase text-foreground/70">
+                <span className={cn("size-1.5 shrink-0 rounded-full", completed ? "bg-muted-foreground" : "bg-accent")} />
+                <span>{completed ? "Story complete" : proposalCount > 0 ? "Next drop in play" : "Open for ideas"}</span>
+                {!completed && proposalCount > 0 && s.closesAt && countdown.phase !== "pending" && (
+                  <span className="text-muted-foreground normal-case tabular-nums">
+                    · {countdown.phase === "closed" ? "awaiting votes" : `${countdown.label} left`}
+                  </span>
+                )}
+              </div>
+              <Button variant="ghost" size="icon" className="size-6 shrink-0 text-muted-foreground" tabIndex={flipped ? 0 : -1} aria-label="flip back to cover" title="Back to cover">
+                <RotateCcw className="size-3.5" />
+              </Button>
+            </div>
+            <div className="flex items-center gap-3 px-5 pt-4">
+              <img src={s.cover} alt="" loading="lazy" className="h-12 w-9 shrink-0 rounded-sm object-cover" />
+              <div className="min-w-0">
+                <h3 className="font-serif text-[23px] leading-tight text-foreground line-clamp-2">{s.title}</h3>
+                <span className="mt-1 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                  <GitBranch className="size-3 shrink-0" />
+                  {completed ? `${beatNum} ${beatNum === 1 ? "drop" : "drops"}` : proposalCount > 0 ? `${proposalCount} ${proposalCount === 1 ? "proposal" : "proposals"} competing` : "The next move is yours"}
+                </span>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
               type="button"
               onClick={() => setFlipped(false)}
               tabIndex={flipped ? 0 : -1}
-              aria-label="flip back to cover"
-              className="min-h-0 text-left px-5 pt-5 pb-3 flex flex-col"
+              aria-label={`Latest drop of ${s.title}; back to cover`}
+              className="h-auto min-h-0 flex-1 flex-col items-start justify-center gap-2 overflow-hidden whitespace-normal rounded-none px-5 py-4 text-left font-normal hover:bg-transparent hover:text-foreground"
             >
-              <div className="text-[10px] tracking-widest uppercase text-foreground/40 mb-1">
-                latest drop{beatNum > 0 ? ` · ${beatNumPadded}` : ""}
+              <span className="shrink-0 text-[10px] uppercase text-muted-foreground">Latest drop{beatNum > 0 ? ` · ${beatNumPadded}` : ""}</span>
+              <span className="min-h-0 font-serif italic text-[22px] sm:text-[24px] text-foreground/85 leading-[1.25] line-clamp-4">“{s.currentBeat || s.tagline}”</span>
+              {latestAuthor && <span className="shrink-0 max-w-full truncate text-[11px] text-muted-foreground">— written by {latestAuthor}</span>}
+            </Button>
+            <div className="mx-4 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3 pb-1 text-[10px] text-muted-foreground">
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="flex -space-x-1.5" aria-label="Story writers">
+                  {writers.slice(0, 3).map((handle) => (
+                    <span key={handle} title={handle} className="flex size-6 items-center justify-center rounded-full border-2 border-card bg-secondary font-serif text-[12px] text-foreground">
+                      {handle.replace(/^@/, "").charAt(0)}
+                    </span>
+                  ))}
+                </div>
+                <span className="inline-flex items-center gap-1"><Users className="size-3" />{writers.length} {writers.length === 1 ? "writer" : "writers"}</span>
               </div>
-              <div className="font-serif text-[19px] leading-tight text-foreground/90 mb-3 line-clamp-1">
-                {s.title}
-              </div>
-              <p className="font-serif italic text-[22px] sm:text-[24px] text-foreground/80 leading-relaxed line-clamp-5">
-                “{s.currentBeat || "no drops yet"}”
-              </p>
-            </button>
+              <ReaderCount count={s.readersCount ?? 0} />
+            </div>
             <div
-              className="grid grid-cols-2 gap-2 px-4 pb-4 pt-2"
+              className="grid shrink-0 grid-cols-2 gap-2 px-4 pb-4 pt-2"
               onClick={(e) => e.stopPropagation()}
             >
               <Button
