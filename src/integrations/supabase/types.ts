@@ -1462,6 +1462,10 @@ export type Database = {
         Returns: number
       }
       visual_access_context: { Args: { _user_id: string }; Returns: Json }
+      withdraw_story_vote: {
+        Args: { p_branch_id: string; p_story_id: string }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"

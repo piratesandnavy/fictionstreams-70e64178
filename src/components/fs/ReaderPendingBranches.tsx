@@ -66,6 +66,7 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
 
   return (
     <section className="space-y-4 pt-6 font-sans text-base leading-normal">
+      {proposeButton}
       {(proposals.length > 0 || roundClosed) && <div className="flex items-center justify-between gap-2">
         <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">pending branches</h2>
         {roundClosed ? (
@@ -85,7 +86,7 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
       ) : roundClosed ? (
         <p className="py-2 text-center text-[12px] text-foreground/40 lowercase">this round wrapped quietly. a new drop opens shortly.</p>
       ) : null}
-      {user ? <YourPosition storyId={storyId} footer={proposeButton} /> : proposeButton}
+      {user && <YourPosition storyId={storyId} />}
       {parent && (
         <ComposerDialog
           open={composerOpen}

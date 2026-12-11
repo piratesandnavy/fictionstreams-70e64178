@@ -141,6 +141,13 @@
       "when": 1797018075843,
       "tag": "0019_story_lounge",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797018574855,
+      "tag": "0020_withdraw_story_vote",
+      "breakpoints": true
     }
   ]
 }

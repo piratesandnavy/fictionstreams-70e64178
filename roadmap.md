@@ -22,3 +22,5 @@
 - [x] Clarify Flash/Rapid/Daily format cards and restart expired unfinished rounds on an authenticated vote. Signed-in 393/588/1440 checks verified format selection, live countdown and vote switching; 12 tests include real cadence restart, one retained vote row, unchanged running clock and closed-branch rejection. Isolated test story removed.
 
 - [x] Build The Lounge: persistent story-wide/drop-linked messages, reactions and private live drawer updates; signed-in send/read, second-tab delivery, reaction toggle, drop jump, phone layout, guest access and five rule tests verified. Verification messages removed.
+
+- [x] Enable tap-to-unvote, move the proposal invitation above pending branches, and unify drop action sizes and icons; four tests passed including real withdrawal, retry safety, switching and settled-branch rejection. Signed-in vote/unvote persisted after reload, composer opened, all drop actions measured 24px, and mobile layout passed. Isolated test story removed.

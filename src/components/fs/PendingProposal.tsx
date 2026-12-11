@@ -160,10 +160,11 @@ export function PendingProposal({
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {!closed && <Button size="sm" variant={alreadyVoted ? "secondary" : "default"}
-            disabled={alreadyVoted || voteState.pending}
+            disabled={voteState.pending}
             onClick={() => voteState.vote(proposal.id)}
-            aria-label={alreadyVoted ? "Voted for this branch" : "Vote for this branch"}
-            title="One free vote per round"
+            aria-label={alreadyVoted ? "Remove vote for this branch" : "Vote for this branch"}
+            aria-pressed={alreadyVoted}
+            title={alreadyVoted ? "Tap to remove your vote" : "One free vote per round"}
             className="h-8 px-3 text-[11px]">
             {alreadyVoted ? "✓ voted" : expired ? "vote" : voteState.branchId ? "switch vote" : "vote"}
           </Button>}

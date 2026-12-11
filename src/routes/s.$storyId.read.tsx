@@ -5,7 +5,7 @@ import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-
 import { useServerFn } from "@tanstack/react-start";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessageSquare, Sparkles } from "lucide-react";
+import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessagesSquare, GitBranch, Sparkles } from "lucide-react";
 import { InlineBranchBox } from "@/components/fs/InlineBranchBox";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -407,7 +407,7 @@ function ReaderRoute() {
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
           />
-          <Button variant="ghost" size="icon" aria-label="Open The Lounge" title="The Lounge" onClick={() => openLounge(null)}><MessageSquare className="size-4" /></Button>
+          <Button variant="ghost" size="icon" aria-label="Open The Lounge" title="The Lounge" onClick={() => openLounge(null)}><MessagesSquare className="size-4" /></Button>
         </div>
         {inArticle && (
           <ReaderProgress current={currentBeatIndex} total={canonical.length} />
@@ -719,31 +719,31 @@ function RevealedBeatPanel({ branch, storyId, poolParentId, onLounge }: { branch
         — {branch.author}, {branch.stakes} ★
       </span>
       <span className="block mt-2 flex flex-wrap items-center gap-2">
-        <Button type="button" variant="ghost" data-beat-action="lounge" onClick={onLounge} className="h-auto gap-1 rounded-full px-2 py-1 text-[10px] font-normal text-foreground/60 ring-1 ring-foreground/10"><MessageSquare className="size-3" />lounge</Button>
+        <Button type="button" variant="ghost" data-beat-action="lounge" onClick={onLounge} className="h-6 gap-1 rounded-full px-2 py-0 text-[10px] leading-none font-normal text-foreground/60 ring-1 ring-foreground/10 [&_svg]:size-3"><MessagesSquare />lounge</Button>
         {poolParentId && (
-          <button
+          <Button variant="ghost"
             type="button"
             data-beat-action="add-branch"
             aria-expanded={notesOpen}
             onClick={() => setNotesOpen((v) => !v)}
             className={cn(
-              "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 transition-colors",
+              "flex h-6 items-center gap-1 px-2 py-0 rounded-full text-[10px] leading-none font-normal lowercase ring-1 [&_svg]:size-3 transition-colors",
               notesOpen
                 ? "ring-foreground/20 bg-foreground/[0.04] text-foreground"
                 : "ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70",
             )}
           >
-            <MessageSquare className="size-3" />
+            <GitBranch className="size-3" />
             <span>add branch</span>
-          </button>
+          </Button>
         )}
-        <button
+        <Button variant="ghost"
           type="button"
           data-beat-action="imagine"
           aria-expanded={imagineOpen}
           onClick={() => setImagineOpen(true)}
           className={cn(
-            "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 transition-colors",
+            "flex h-6 items-center gap-1 px-2 py-0 rounded-full text-[10px] leading-none font-normal lowercase ring-1 [&_svg]:size-3 transition-colors",
             imagineOpen
               ? "ring-accent/40 bg-accent/10 text-foreground"
               : "ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70",
@@ -751,18 +751,18 @@ function RevealedBeatPanel({ branch, storyId, poolParentId, onLounge }: { branch
         >
           <Sparkles className="size-3" />
           <span>imagine drop</span>
-        </button>
-        <button
+        </Button>
+        <Button variant="ghost"
           type="button"
           data-beat-action="share"
           onClick={shareBeat}
           aria-label="share this drop"
           title="share this drop"
-          className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70 transition-colors"
+          className="flex h-6 items-center gap-1 px-2 py-0 rounded-full text-[10px] leading-none font-normal lowercase ring-1 [&_svg]:size-3 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70 transition-colors"
         >
           <Share2 className="size-3" />
           <span>share</span>
-        </button>
+        </Button>
       </span>
       {imagineOpen && (
         <span className="contents" data-beat-action="imagine-box">

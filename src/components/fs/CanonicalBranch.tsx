@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Branch } from "@/lib/mock-story";
-import { ChevronDown, MessageSquare, Share2 } from "lucide-react";
+import { ChevronDown, MessagesSquare, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AuthorLink } from "./AuthorLink";
 import { BranchAlternates } from "./BranchAlternates";
@@ -133,21 +133,21 @@ export function CanonicalBranch({
       {open && hasAlts && <BranchAlternates items={branch.alternates!} />}
 
       <div className="mt-3 flex items-center gap-2">
-        <Button asChild variant="ghost" className="h-auto gap-1 rounded-full px-2 py-1 text-[10px] font-normal text-foreground/60 ring-1 ring-foreground/10">
+        <Button asChild variant="ghost" className="h-6 gap-1 rounded-full px-2 py-0 text-[10px] leading-none font-normal [&_svg]:size-3 text-foreground/60 ring-1 ring-foreground/10">
           <Link to="/s/$storyId/read" params={{ storyId }} search={{ beat: branch.id, lounge: true }}>
-          <MessageSquare className="size-3" />
+          <MessagesSquare className="size-3" />
           <span>lounge</span>
           </Link>
         </Button>
-        <button
+        <Button variant="ghost"
           onClick={() => shareBranch(storyId, branch)}
-          className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70 transition-colors"
+          className="flex h-6 items-center gap-1 px-2 py-0 rounded-full text-[10px] leading-none font-normal lowercase ring-1 [&_svg]:size-3 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70 transition-colors"
           aria-label="share this drop"
           title="share this drop"
         >
           <Share2 className="size-3" />
           <span>share</span>
-        </button>
+        </Button>
       </div>
 
       {revealed && <DropVisuals branchId={branch.id} />}

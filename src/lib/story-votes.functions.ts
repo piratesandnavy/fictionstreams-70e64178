@@ -21,3 +21,12 @@ export const castStoryVoteFn = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return branchId;
   });
+
+export const withdrawStoryVoteFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input) => z.object({ storyId: z.string().min(1).max(120), branchId: z.string().min(1).max(120) }).parse(input))
+  .handler(async ({ data, context }): Promise<string | null> => {
+    const { data: branchId, error } = await context.supabase.rpc("withdraw_story_vote", { p_story_id: data.storyId, p_branch_id: data.branchId });
+    if (error) throw new Error(error.message);
+    return branchId;
+  });
