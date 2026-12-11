@@ -4,7 +4,7 @@ import { ChevronDown, MessageSquare, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AuthorLink } from "./AuthorLink";
 import { BranchAlternates } from "./BranchAlternates";
-import { BranchNotes } from "./BranchNotes";
+import { Button } from "@/components/ui/button";
 import { DropVisuals } from "./DropVisuals";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -57,7 +57,6 @@ export function CanonicalBranch({
   visuals?: ComponentProps<typeof ReaderDropVisual>["visuals"];
 }) {
   const [open, setOpen] = useState(false);
-  const [notesOpen, setNotesOpen] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const hasAlts = (branch.alternates?.length ?? 0) > 0;
 
@@ -134,21 +133,12 @@ export function CanonicalBranch({
       {open && hasAlts && <BranchAlternates items={branch.alternates!} />}
 
       <div className="mt-3 flex items-center gap-2">
-        <button
-          onClick={() => setNotesOpen((v) => !v)}
-          className={cn(
-            "flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 transition-colors",
-            notesOpen
-              ? "ring-foreground/20 bg-foreground/[0.04] text-foreground"
-              : "ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70",
-          )}
-        >
+        <Button asChild variant="ghost" className="h-auto gap-1 rounded-full px-2 py-1 text-[10px] font-normal text-foreground/60 ring-1 ring-foreground/10">
+          <Link to="/s/$storyId/read" params={{ storyId }} search={{ beat: branch.id, lounge: true }}>
           <MessageSquare className="size-3" />
-          <span>note</span>
-          {branch.notes && branch.notes.length > 0 && (
-            <span className="tabular-nums opacity-70">{branch.notes.length}</span>
-          )}
-        </button>
+          <span>lounge</span>
+          </Link>
+        </Button>
         <button
           onClick={() => shareBranch(storyId, branch)}
           className="flex items-center gap-1 px-2 py-1 rounded-full text-[10px] lowercase ring-1 ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70 transition-colors"
@@ -160,7 +150,6 @@ export function CanonicalBranch({
         </button>
       </div>
 
-      {notesOpen && <BranchNotes initial={branch.notes} branchId={branch.id} />}
       {revealed && <DropVisuals branchId={branch.id} />}
         </div>
       </div>

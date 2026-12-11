@@ -134,6 +134,13 @@
       "when": 1796893247955,
       "tag": "0018_character_cards_open_to_all",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797018075843,
+      "tag": "0019_story_lounge",
+      "breakpoints": true
     }
   ]
 }

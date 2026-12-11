@@ -27,6 +27,8 @@ import { AuthorTools } from "@/components/fs/AuthorTools";
 import { BeatText } from "@/components/fs/BeatText";
 import { useRecordStoryRead } from "@/lib/use-record-story-read";
 import { useBeatSelection } from "@/lib/use-beat-selection";
+import { StoryLoungeDrawer } from "@/components/fs/StoryLoungeDrawer";
+import { Button } from "@/components/ui/button";
 
 
 const storyQueryOptions = (id: string) =>
@@ -42,8 +44,9 @@ const storiesListQueryOptions = queryOptions({
 });
 
 export const Route = createFileRoute("/s/$storyId/read")({
-  validateSearch: (search: Record<string, unknown>): { beat?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { beat?: string; lounge?: boolean } => ({
     beat: typeof search.beat === "string" ? search.beat : undefined,
+    ...(search.lounge === true || search.lounge === "true" ? { lounge: true } : {}),
   }),
   loader: async ({ params, context }) => {
     const story = await context.queryClient.ensureQueryData(storyQueryOptions(params.storyId));
@@ -104,7 +107,10 @@ function ReaderRoute() {
   const story = storyMaybe;
   const { user } = useFsUi();
   if (story.archived && user?.id !== story.authorId) throw notFound();
-  const { beat: deepLinkBeat } = Route.useSearch();
+  const { beat: deepLinkBeat, lounge: openLoungeInitially } = Route.useSearch();
+  const [loungeOpen, setLoungeOpen] = useState(!!openLoungeInitially);
+  const [loungeBranch, setLoungeBranch] = useState<string | null>(openLoungeInitially ? deepLinkBeat ?? null : null);
+  const openLounge = (branchId: string | null) => { setLoungeBranch(branchId); setLoungeOpen(true); };
   const canonical = story.canonical ?? [];
   const { data: storyVisuals = [] } = useVisuals({ storyId: story.id });
   const isEnded = story.status === "ended";
@@ -401,6 +407,7 @@ function ReaderRoute() {
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
           />
+          <Button variant="ghost" size="icon" aria-label="Open The Lounge" title="The Lounge" onClick={() => openLounge(null)}><MessageSquare className="size-4" /></Button>
         </div>
         {inArticle && (
           <ReaderProgress current={currentBeatIndex} total={canonical.length} />
@@ -539,7 +546,7 @@ function ReaderRoute() {
                               <Link2 className="size-3" />
                             </button>
                             {revealed === b.id && (
-                              <RevealedBeatPanel branch={b} storyId={story.id} poolParentId={!isEnded && story.status !== "upcoming" ? canonical[canonical.length - 1]?.id : undefined} />
+                              <RevealedBeatPanel branch={b} storyId={story.id} onLounge={() => openLounge(b.id)} poolParentId={!isEnded && story.status !== "upcoming" ? canonical[canonical.length - 1]?.id : undefined} />
                             )}
                             {bIdx < para.length - 1 && " "}
                           </span>
@@ -680,12 +687,13 @@ function ReaderRoute() {
           setSelection(null);
         }}
       />
+      <StoryLoungeDrawer storyId={story.id} title={story.title} branches={canonical} open={loungeOpen} branchId={loungeBranch} onClose={() => setLoungeOpen(false)} onJump={id => { setLoungeOpen(false); setRevealed(id); requestAnimationFrame(() => branchRefs.current[id]?.scrollIntoView({ behavior: "smooth", block: "center" })); }} />
       </div>
     </SoftDissolve>
   );
 }
 
-function RevealedBeatPanel({ branch, storyId, poolParentId }: { branch: Branch; storyId: string; poolParentId?: string }) {
+function RevealedBeatPanel({ branch, storyId, poolParentId, onLounge }: { branch: Branch; storyId: string; poolParentId?: string; onLounge: () => void }) {
   const [notesOpen, setNotesOpen] = useState(false);
   const [imagineOpen, setImagineOpen] = useState(false);
   const shareBeat = useCallback(() => {
@@ -711,6 +719,7 @@ function RevealedBeatPanel({ branch, storyId, poolParentId }: { branch: Branch; 
         — {branch.author}, {branch.stakes} ★
       </span>
       <span className="block mt-2 flex flex-wrap items-center gap-2">
+        <Button type="button" variant="ghost" data-beat-action="lounge" onClick={onLounge} className="h-auto gap-1 rounded-full px-2 py-1 text-[10px] font-normal text-foreground/60 ring-1 ring-foreground/10"><MessageSquare className="size-3" />lounge</Button>
         {poolParentId && (
           <button
             type="button"

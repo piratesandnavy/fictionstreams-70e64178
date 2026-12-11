@@ -543,6 +543,106 @@ export type Database = {
           },
         ]
       }
+      lounge_drop_reactions: {
+        Row: {
+          branch_id: string
+          created_at: string
+          kind: string
+          story_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          branch_id: string
+          created_at?: string
+          kind: string
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          branch_id?: string
+          created_at?: string
+          kind?: string
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lounge_drop_reactions_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lounge_drop_reactions_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lounge_drop_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lounge_messages: {
+        Row: {
+          author_id: string
+          branch_id: string | null
+          created_at: string
+          emotion: string | null
+          id: string
+          story_id: string
+          text: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          branch_id?: string | null
+          created_at?: string
+          emotion?: string | null
+          id?: string
+          story_id: string
+          text: string
+        }
+        Update: {
+          author_id?: string
+          branch_id?: string | null
+          created_at?: string
+          emotion?: string | null
+          id?: string
+          story_id?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lounge_messages_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lounge_messages_branch_id_fkey"
+            columns: ["branch_id"]
+            isOneToOne: false
+            referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lounge_messages_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notification_preferences: {
         Row: {
           created_at: string
@@ -1313,6 +1413,15 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      lounge_reaction_counts: {
+        Args: { p_story_id: string }
+        Returns: {
+          branch_id: string
+          kind: string
+          mine: boolean
+          total: number
+        }[]
       }
       proposal_vote_tallies: {
         Args: { p_story_id: string }
