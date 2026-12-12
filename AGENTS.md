@@ -33,4 +33,3 @@
 - Auth emails send from notify.fictionstreams.com via the /lovable/email routes; /lovable/* bypasses app middleware because each route authenticates itself.
 - Quick "add branch" posts join the current pool; edits allowed 60s until a vote/bet, via pure canEditBranch re-checked server-side.
 
-- Story/body text uses the `font-book` token (Newsreader); `font-serif` (Instrument Serif) is display-only, because the display face is illegible at mobile reading sizes.
