@@ -634,7 +634,7 @@ function StoryCard({ s }: { s: Story }) {
               className="h-auto min-h-0 flex-1 flex-col items-start justify-center gap-2 overflow-hidden whitespace-normal rounded-none px-5 py-4 text-left font-normal hover:bg-transparent hover:text-foreground"
             >
               <span className="shrink-0 text-[10px] uppercase text-muted-foreground">Latest drop{beatNum > 0 ? ` · ${beatNumPadded}` : ""}</span>
-              <span className="min-h-0 font-serif italic text-[22px] sm:text-[24px] text-foreground/85 leading-[1.25] line-clamp-4">“{s.currentBeat || s.tagline}”</span>
+              <span className="min-h-0 font-book italic text-[19px] sm:text-[21px] text-foreground leading-[1.45] line-clamp-5">“{s.currentBeat || s.tagline}”</span>
               {latestAuthor && <span className="shrink-0 max-w-full truncate text-[11px] text-muted-foreground">— written by {latestAuthor}</span>}
             </Button>
             <div className="mx-4 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3 pb-1 text-[10px] text-muted-foreground">

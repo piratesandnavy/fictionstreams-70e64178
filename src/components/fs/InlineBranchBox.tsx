@@ -92,7 +92,7 @@ export function InlineBranchBox({ storyId, parentId, onDone }: { storyId: string
         }}
         rows={3}
         placeholder={`write the next drop… (up to ${QUICK_BRANCH_MAX} characters)`}
-        className="block w-full resize-none bg-transparent font-serif text-[15px] leading-relaxed text-foreground outline-hidden placeholder:text-foreground/30"
+        className="block w-full resize-none bg-transparent font-book text-[16px] leading-relaxed text-foreground outline-hidden placeholder:text-foreground/30"
       />
       <span className="mt-2 flex items-center justify-between gap-2">
         {counter}

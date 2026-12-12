@@ -103,7 +103,7 @@ export function PendingProposal({
     >
       <p
         className={cn(
-          "text-base font-serif text-pretty leading-relaxed",
+          "text-[17px] font-book text-pretty leading-[1.6] text-foreground",
           trending ? "text-foreground/90" : "text-foreground/75",
         )}
       >

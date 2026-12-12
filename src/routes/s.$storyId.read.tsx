@@ -432,9 +432,9 @@ function ReaderRoute() {
               ref={articleRef}
               data-reader-theme={prefs.theme}
               className={cn(
-                "leading-[1.7] space-y-7 transition-colors",
-                prefs.family === "serif" ? "font-serif" : "font-sans",
-                prefs.theme === "default" && "text-foreground/85",
+                "leading-[1.7] tracking-[0.005em] space-y-7 transition-colors",
+                prefs.family === "serif" ? "font-book" : "font-sans",
+                prefs.theme === "default" && "text-foreground",
               )}
               style={{ fontSize: `${sizePx}px` }}
             >

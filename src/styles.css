@@ -52,6 +52,7 @@
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
   --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-book: "Newsreader", ui-serif, Georgia, serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-typewriter: "Special Elite", "Courier Prime", "Courier New", monospace;
   /* Editorial onboarding tokens — fixed cream paper + ink, theme-independent. */

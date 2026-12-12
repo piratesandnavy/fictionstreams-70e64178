@@ -150,7 +150,7 @@ export function ComposerDialog({
             )}
             <div className="relative">
               {preview ? (
-                <div className="min-h-[8rem] bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 pb-7 text-[15px] font-serif leading-snug text-foreground/85 italic">
+                <div className="min-h-[8rem] bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 pb-7 text-[16px] font-book leading-relaxed text-foreground italic">
                   {renderMd(text) ?? <span className="text-foreground/25">nothing to preview</span>}
                 </div>
               ) : (
@@ -159,7 +159,7 @@ export function ComposerDialog({
                   onChange={(e) => setText(e.target.value.slice(0, MAX))}
                   placeholder={user ? "tap to write the next drop..." : "sign in to write the next drop..."}
                   rows={5}
-                  className="w-full bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 pb-7 text-[15px] font-serif resize-none focus:outline-none focus:ring-foreground/30 placeholder:text-foreground/25 leading-snug"
+                  className="w-full bg-foreground/[0.02] ring-1 ring-foreground/10 rounded-xl p-3 pb-7 text-[16px] font-book resize-none focus:outline-none focus:ring-foreground/30 placeholder:text-foreground/45 leading-relaxed"
                 />
               )}
               <span className={cn("absolute bottom-2 right-3 text-[10px] font-mono tabular-nums", counterClass)}>

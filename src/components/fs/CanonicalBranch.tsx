@@ -15,9 +15,9 @@ import type { Highlight } from "@/lib/reader.functions";
 import type { ComponentProps } from "react";
 
 const weightClass: Record<Branch["weight"], string> = {
-  high: "text-3xl leading-tight opacity-100",
-  mid: "text-xl leading-relaxed opacity-85",
-  low: "text-base leading-relaxed opacity-70",
+  high: "text-[26px] sm:text-3xl leading-[1.35]",
+  mid: "text-[19px] sm:text-xl leading-[1.65]",
+  low: "text-[17px] leading-[1.65] text-foreground/80",
 };
 
 async function shareBranch(storyId: string, branch: Branch) {
@@ -78,7 +78,7 @@ export function CanonicalBranch({
         <p
           data-bid={branch.id}
           className={cn(
-            "font-serif text-pretty transition-all duration-500",
+            "font-book text-pretty transition-all duration-500",
             weightClass[branch.weight],
           )}
         >
@@ -103,18 +103,18 @@ export function CanonicalBranch({
 
 
       <div className="mt-3 flex items-center gap-3 flex-wrap">
-        <span className="text-[10px] text-foreground/30 lowercase tabular-nums">
+        <span className="text-[10px] text-foreground/65 lowercase tabular-nums">
           {branch.stakes} staked
         </span>
-        <span className="text-[10px] text-foreground/30 lowercase">
-          by <AuthorLink handle={branch.author} className="text-foreground/40" />
+        <span className="text-[10px] text-foreground/65 lowercase">
+          by <AuthorLink handle={branch.author} className="text-foreground/75" />
         </span>
         {branch.beat && (
           <Link
             to="/s/$storyId"
             params={{ storyId }}
             search={{ beat: branch.beat.replace(/^#/, "") }}
-            className="text-[10px] text-foreground/35 lowercase hover:text-accent transition-colors"
+            className="text-[10px] text-foreground/65 lowercase hover:text-accent transition-colors"
           >
             {branch.beat}
           </Link>
@@ -122,7 +122,7 @@ export function CanonicalBranch({
         {hasAlts && (
           <button
             onClick={() => setOpen((o) => !o)}
-            className="ml-auto flex items-center gap-1 text-[10px] text-foreground/35 hover:text-foreground/70 lowercase"
+            className="ml-auto flex items-center gap-1 text-[10px] text-foreground/65 hover:text-foreground/70 lowercase"
           >
             {branch.alternates!.length} alt{branch.alternates!.length > 1 ? "s" : ""}
             <ChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} />
