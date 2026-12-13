@@ -4,3 +4,4 @@
 - Spell check charges stars server-side only after a successful AI correction (spell-check.functions.ts), matching the paid cliffhanger pattern so failures never cost stars.
 - Anyone signed in may add or AI-scan characters into stories.story_cast via producer-studio.functions (server-side normalizeCast, ≤6); redesigns retain the saved style and anchor and never accept client-supplied references.
 - Cover and production art share art-styles.ts; stories.cover_style is the default, only verified Pro may override it for the first portrait, and the first active card then locks portraits and scenes to one resolved style.
+- Discovery and jacket participation actions share story-participation.ts; only a confirmed running round with proposals advertises voting, without changing server voting or restart rules.

@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
 import { listStoriesFn } from "@/lib/stories.functions";
 import { listContinueReadingFn } from "@/lib/reader.functions";
-import { Search, Flame, Sparkles, BookmarkCheck, PenSquare, BookOpen, Vote, GitBranch, RotateCcw, Users } from "lucide-react";
+import { Search, Flame, Sparkles, BookmarkCheck, PenSquare, BookOpen, Vote, GitBranch, RotateCcw, Users, MessagesSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useFsUi } from "@/components/fs/FsUiContext";
@@ -14,6 +14,7 @@ import { useBookmark } from "@/lib/use-bookmark";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { useCountdown } from "@/lib/use-countdown";
+import { storyParticipation, PARTICIPATION_LABELS } from "@/lib/story-participation";
 
 const storiesQueryOptions = queryOptions({
   queryKey: ["stories"],
@@ -503,8 +504,10 @@ function StoryCard({ s }: { s: Story }) {
   const latestAuthor = canonical.at(-1)?.author;
   const writers = [...new Set([s.author, ...canonical.map((b) => b.author), ...(s.proposals ?? []).map((p) => p.author)])].filter(Boolean);
   const proposalCount = s.proposals?.length ?? 0;
-  const completed = s.status === "ended" || s.archived;
+  const completed = s.status === "ended" || !!s.archived;
   const countdown = useCountdown(s.closesAt ?? "");
+  const participation = storyParticipation(completed, proposalCount, countdown.phase);
+  const ParticipationIcon = participation === "lounge" ? MessagesSquare : participation === "vote" ? Vote : GitBranch;
 
   return (
     <div className="block group">
@@ -676,11 +679,12 @@ function StoryCard({ s }: { s: Story }) {
                 <Link
                   to="/s/$storyId/read"
                   params={{ storyId: s.id }}
-                  hash="pending"
+                  hash={participation === "lounge" ? "" : "pending"}
+                  search={participation === "lounge" ? { lounge: true } : {}}
                   tabIndex={flipped ? 0 : -1}
                 >
-                  <Vote className="size-3.5 shrink-0" />
-                  <span>Vote on next drop</span>
+                  <ParticipationIcon className="size-3.5 shrink-0" />
+                  <span>{PARTICIPATION_LABELS[participation]}</span>
                 </Link>
               </Button>
             </div>

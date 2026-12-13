@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import type { Story } from "@/lib/mock-stories";
 import { CountdownPill } from "./CountdownPill";
-import { BookOpen, Vote } from "lucide-react";
+import { BookOpen, Vote, GitBranch, MessagesSquare } from "lucide-react";
 import { useReaderState } from "@/lib/use-reader-state";
 import { Button } from "@/components/ui/button";
+import { useCountdown } from "@/lib/use-countdown";
+import { storyParticipation, PARTICIPATION_LABELS } from "@/lib/story-participation";
 
 
 export function StoryHeader({
@@ -14,6 +16,9 @@ export function StoryHeader({
   beat?: string;
 }) {
   const { bookmark } = useReaderState(story.id);
+  const countdown = useCountdown(story.closesAt);
+  const participation = storyParticipation(story.status === "ended" || !!story.archived, story.proposals?.length ?? 0, countdown.phase);
+  const ParticipationIcon = participation === "lounge" ? MessagesSquare : participation === "vote" ? Vote : GitBranch;
 
 
   return (
@@ -50,14 +55,12 @@ export function StoryHeader({
           <span>Continue reading</span>
         </Link>
         </Button>
-        {story.status !== "ended" && (
           <Button asChild variant="outline" className="h-auto min-h-12 min-w-0 gap-1.5 px-2 py-2 text-xs whitespace-normal leading-snug">
-            <Link to="/s/$storyId/read" params={{ storyId: story.id }} hash="pending">
-              <Vote className="size-3.5 shrink-0" />
-              <span>Vote on next drop</span>
+            <Link to="/s/$storyId/read" params={{ storyId: story.id }} hash={participation === "lounge" ? "" : "pending"} search={participation === "lounge" ? { lounge: true } : {}}>
+              <ParticipationIcon className="size-3.5 shrink-0" />
+              <span>{PARTICIPATION_LABELS[participation]}</span>
             </Link>
           </Button>
-        )}
       </div>
     </header>
   );
