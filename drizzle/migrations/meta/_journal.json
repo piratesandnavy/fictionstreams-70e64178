@@ -162,6 +162,20 @@
       "when": 1797129845732,
       "tag": "0022_story_cover_styles",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797131946393,
+      "tag": "0023_add_pro_art_styles",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797132524463,
+      "tag": "0024_enforce_pro_cover_styles",
+      "breakpoints": true
     }
   ]
 }

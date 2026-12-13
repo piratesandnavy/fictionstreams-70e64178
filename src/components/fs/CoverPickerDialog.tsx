@@ -18,8 +18,11 @@ import { uploadGeneratedCover } from "@/lib/cover.functions";
 import { optimizeForUpload } from "@/lib/cover-image";
 import { friendlyAiError } from "@/lib/ai-errors";
 import { CoverUploadButton } from "@/components/fs/CoverUploadButton";
-import { ART_STYLES, DEFAULT_ART_STYLE, type ArtStyleId } from "@/lib/art-styles";
+import { ART_STYLES, artStyleLabel, DEFAULT_ART_STYLE, isProArtStyle, type ArtStyleId } from "@/lib/art-styles";
 import { Button } from "@/components/ui/button";
+import { ProStyleBadge } from "@/components/fs/ProStyleBadge";
+import { useArtStyleAccess } from "@/lib/use-art-style-access";
+import { useFsUi } from "@/components/fs/FsUiContext";
 
 const GALLERY: { id: string; label: string; url: string }[] = [
   { id: "leather", label: "leather", url: leather.url },
@@ -57,8 +60,11 @@ export function CoverPickerDialog({
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const uploadCover = useServerFn(uploadGeneratedCover);
+  const { openStore } = useFsUi();
+  const { isPro } = useArtStyleAccess();
 
   const hasStoryContext = title.trim().length >= 3 || aiPrompt.trim().length >= 4;
+  const selectedProLocked = isProArtStyle(coverStyle) && !isPro;
 
   const pick = (url: string | null) => {
     onPick(url);
@@ -67,6 +73,10 @@ export function CoverPickerDialog({
 
   const generate = async () => {
     if (!hasStoryContext || generating) return;
+    if (selectedProLocked) {
+      openStore();
+      return;
+    }
     setGenerating(true);
     setPreview(null);
     const requestedStyle = coverStyle;
@@ -175,8 +185,14 @@ export function CoverPickerDialog({
               Choose the story’s visual identity. Producer Studio inherits this style.
             </p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Cover visual style">
-              {ART_STYLES.map((item) => <Button key={item.id} type="button" size="sm" variant={coverStyle === item.id ? "default" : "outline"} aria-pressed={coverStyle === item.id} onClick={() => setCoverStyle(item.id)} className="h-7 px-2.5 text-[10px]">{item.label}</Button>)}
+              {ART_STYLES.map((item) => <Button key={item.id} type="button" size="sm" variant={coverStyle === item.id ? "default" : "outline"} aria-pressed={coverStyle === item.id} onClick={() => item.pro && !isPro ? openStore() : setCoverStyle(item.id)} className="h-7 gap-1.5 px-2.5 text-[10px]">{item.label}{item.pro && <ProStyleBadge />}</Button>)}
             </div>
+            {selectedProLocked && (
+              <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5">
+                <p className="text-[11px] leading-4 text-foreground/70"><strong className="font-medium text-foreground">{artStyleLabel(coverStyle)}</strong> is included with Pro.</p>
+                <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={openStore}>Explore Pro</Button>
+              </div>
+            )}
             <textarea
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value.slice(0, 200))}
@@ -232,11 +248,11 @@ export function CoverPickerDialog({
               </div>
             ) : (
               <button
-                onClick={generate}
-                disabled={!hasStoryContext || generating}
+                onClick={selectedProLocked ? openStore : generate}
+                disabled={generating || (!selectedProLocked && !hasStoryContext)}
                 className={cn(
                   "w-full p-2.5 rounded-xl text-[12px] lowercase inline-flex items-center justify-center gap-1.5 transition-colors",
-                  hasStoryContext && !generating
+                  (hasStoryContext || selectedProLocked) && !generating
                     ? "bg-foreground text-background hover:bg-foreground/85"
                     : "bg-foreground/10 text-foreground/40 cursor-not-allowed",
                 )}
@@ -246,7 +262,7 @@ export function CoverPickerDialog({
                 ) : (
                   <Sparkles className="size-3.5" />
                 )}
-                {generating ? "generating..." : "generate cover"}
+                {generating ? "generating..." : selectedProLocked ? "unlock this style with pro" : "generate cover"}
               </button>
             )}
             {!hasStoryContext && !generating && (

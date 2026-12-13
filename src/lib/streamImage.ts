@@ -26,9 +26,14 @@ export async function streamImage(
   onFrame: (frame: ImageFrame) => void,
   signal?: AbortSignal,
 ): Promise<void> {
+  const { supabase } = await import("@/integrations/supabase/client");
+  const { data: { session } } = await supabase.auth.getSession();
   const res = await fetch(endpoint, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
+    },
     body: JSON.stringify(body),
     signal,
   });

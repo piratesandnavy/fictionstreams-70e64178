@@ -4,6 +4,7 @@ import { normalizeCast } from './cast';
 import { CHARACTER_CARD_COST, characterCardPrompt, producerRank } from './producer-studio';
 import { DEFAULT_ART_STYLE, isArtStyle, resolveCharacterCardStyle, type ArtStyleId, type VisualStyle } from './art-styles';
 import { loadVisualAccess } from './visual-access.server';
+import { assertArtStyleAccess } from './art-style-access.server';
 
 export async function studioData(userId: string, storyId: string) {
   const [{ data: story, error }, { data: rows, error: cardsError }, access, { count }] = await Promise.all([
@@ -31,6 +32,7 @@ export async function generateCharacterCard(userId: string, storyId: string, nam
   if (!story || !member) throw new Error('Choose a character from the saved story cast');
   const { data: existing } = await supabaseAdmin.from('character_cards').select('id,status,style').eq('story_id', storyId).order('created_at').limit(6);
   const style = resolveCharacterCardStyle({ coverStyle: story.cover_style, chosenStyle, existingStyles: existing ?? [], isPro: access.isPro });
+  if (isArtStyle(style)) await assertArtStyleAccess(userId, style);
   const { data: wallet } = await supabaseAdmin.from('wallet_balances').select('available').eq('user_id', userId).maybeSingle();
   if (Number(wallet?.available ?? 0) < CHARACTER_CARD_COST) throw new Error('A character card costs 50 stars');
   const { data: card, error } = await supabaseAdmin.from('character_cards').insert({ story_id: storyId, character_name: member.name, anchor: member.anchor, style, producer_id: userId, cost: CHARACTER_CARD_COST }).select('id').single();
@@ -55,6 +57,7 @@ export async function generateCharacterCard(userId: string, storyId: string, nam
 export async function redesignCharacterCard(userId: string, storyId: string, cardId: string) {
   const { data: card } = await supabaseAdmin.from('character_cards').select('id,story_id,character_name,anchor,style,media_path,status,cost').eq('id', cardId).eq('story_id', storyId).maybeSingle();
   if (!card || card.status !== 'ready' || !card.media_path) throw new Error('Character card unavailable');
+  if (isArtStyle(card.style)) await assertArtStyleAccess(userId, card.style);
   const { data: story } = await supabaseAdmin.from('stories').select('title,story_cast').eq('id', card.story_id).is('archived_at', null).maybeSingle();
   const member = normalizeCast(story?.story_cast).find(m => m.name.toLowerCase() === card.character_name.toLowerCase());
   if (!story || !member) throw new Error('Choose a character from the saved story cast');

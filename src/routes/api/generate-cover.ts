@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { artStyleDirective, resolveCoverStyle } from "@/lib/art-styles";
+import { artStyleDirective, isProArtStyle, resolveCoverStyle } from "@/lib/art-styles";
 
 type Body = {
   title?: string;
@@ -10,13 +10,13 @@ type Body = {
   style?: string;
 };
 
-function buildPrompt({ title, tagline, openingBeat, description, tags, style }: Body) {
+function buildPrompt({ title, tagline, openingBeat, description, tags, style }: Body, isPro = false) {
   const t = (title || "").trim() || "untitled";
   const tl = (tagline || "").trim();
   const beat = (openingBeat || "").trim().slice(0, 240);
   const desc = (description || "").trim().slice(0, 240);
   const genres = (tags || []).filter(Boolean);
-  const resolvedStyle = resolveCoverStyle(genres, style);
+  const resolvedStyle = resolveCoverStyle(genres, style, isPro);
   return [
     `A book cover illustration. Strict 3:4 portrait composition (taller than wide), suitable for a digital book cover thumbnail.`,
     `The story title "${t}" MUST be rendered as legible, beautifully designed cover typography baked into the artwork — large, hierarchical, integrated with the composition (top, bottom, or alongside the focal subject). Spell it exactly: "${t}". No other text, no author name, no taglines, no logos, no watermarks anywhere else in the image.`,
@@ -44,7 +44,14 @@ export const Route = createFileRoute("/api/generate-cover")({
           return new Response("Invalid JSON", { status: 400 });
         }
 
-        const prompt = buildPrompt(body);
+        let isPro = false;
+        if (isProArtStyle(body.style)) {
+          const { requestHasPro } = await import("@/lib/art-style-access.server");
+          isPro = await requestHasPro(request);
+          if (!isPro) return new Response("This art style is available with Pro.", { status: 403 });
+        }
+
+        const prompt = buildPrompt(body, isPro);
 
         const upstream = await fetch("https://ai.gateway.lovable.dev/v1/images/generations", {
           method: "POST",

@@ -1,7 +1,7 @@
 import { editImage, generateImage, generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { applyCharacterCards } from "./producer-studio";
-import { resolveCharacterCardStyle, type ArtStyleId } from "./art-styles";
+import { isArtStyle, resolveCharacterCardStyle, type ArtStyleId } from "./art-styles";
 import { loadVisualAccess } from "./visual-access.server";
 import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, selectVisualCast, unlockSplit, canViewVisual, mediaPath, orderCuts, type VisualKind, type MusicMood, FRAMINGS, MOODS } from "./visual-ladder";
 
@@ -122,6 +122,8 @@ export async function createVisual(userId: string, input: { branchId: string; ki
   const selected = selectVisualCast(story.story_cast, input.characters);
   const references = (cards ?? []).filter(c => c.status === "ready" && selected.some(m => m.name === c.character_name));
   const style = resolveCharacterCardStyle({ coverStyle: story.cover_style, chosenStyle: input.style, existingStyles: cards ?? [], isPro: false });
+  const { assertArtStyleAccess } = await import("./art-style-access.server");
+  if (isArtStyle(style)) await assertArtStyleAccess(userId, style);
   const prompt = buildVisualPrompt({ kind: input.kind, storyTitle: story.title, dropText: branch.text, style, scene: input.scene, cast: applyCharacterCards(selected, cards ?? []), music: input.music, voice: input.voice });
   const founding = !(await hasFounding(branch.id, input.kind));
   const base = { story_id: branch.story_id, branch_id: branch.id, producer_id: userId, kind: input.kind, style, framing: FRAMINGS[0], mood: MOODS[0], cost };

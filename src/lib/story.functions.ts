@@ -34,6 +34,10 @@ export const createStoryFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { userId } = context;
+    if (data.coverStyle) {
+      const { assertArtStyleAccess } = await import("./art-style-access.server");
+      await assertArtStyleAccess(userId, data.coverStyle);
+    }
 
     // Confirm profile + handle exist (validate_handle trigger enforces format on profile updates;
     // here we just want a friendly error before the insert).

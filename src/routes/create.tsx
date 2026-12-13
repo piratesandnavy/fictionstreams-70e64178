@@ -37,7 +37,9 @@ import {
   isJacketComplete,
   type CoverGenerationKind,
 } from "@/lib/cover-generation";
-import { ART_STYLES, isArtStyle, resolveCoverStyle, type ArtStyleId } from "@/lib/art-styles";
+import { ART_STYLES, artStyleLabel, isArtStyle, isProArtStyle, resolveCoverStyle, type ArtStyleId } from "@/lib/art-styles";
+import { ProStyleBadge } from "@/components/fs/ProStyleBadge";
+import { useArtStyleAccess } from "@/lib/use-art-style-access";
 
 export const Route = createFileRoute("/create")({
   head: () => ({
@@ -75,7 +77,8 @@ const ALL_TAGS: { id: StoryTag; label: string }[] = [
 
 function CreateStoryRoute() {
   const navigate = useNavigate();
-  const { user, openSignIn, addNotification } = useFsUi();
+  const { user, openSignIn, openStore, addNotification } = useFsUi();
+  const { isPro } = useArtStyleAccess();
   const qc = useQueryClient();
   const { balance, isLoading: walletLoading } = useWallet();
   const create = useServerFn(createStoryFn);
@@ -242,6 +245,7 @@ function CreateStoryRoute() {
     setTags((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t].slice(0, 3)));
 
   const hasReadyCover = !!coverUrl || !!coverPreview?.isFinal;
+  const selectedProLocked = isProArtStyle(coverStyle) && !isPro;
   const openCoverSetup = () => {
     coverSetupSnapshot.current = { cast, style: coverStyle, prompt: coverPrompt };
     setCoverSetupOpen(true);
@@ -259,6 +263,11 @@ function CreateStoryRoute() {
 
   const generateCover = useCallback(async (kind: CoverGenerationKind) => {
     if (coverGeneratingRef.current) return;
+    if (isProArtStyle(coverStyle) && !isPro) {
+      openStore();
+      return;
+    }
+    const requestedStyle = resolveCoverStyle(tags, coverStyle, isPro);
     if (kind === "redesign") {
       if (!user) {
         openSignIn();
@@ -278,7 +287,7 @@ function CreateStoryRoute() {
     try {
       await streamImage(
         "/api/generate-cover",
-        { title, tagline, openingBeat, description: coverPrompt.trim(), tags, style: resolveCoverStyle(tags, coverStyle) },
+        { title, tagline, openingBeat, description: coverPrompt.trim(), tags, style: requestedStyle },
         (frame) => setCoverPreview(frame),
       );
       // Charge only after a redesign was generated successfully. Failed image
@@ -289,7 +298,7 @@ function CreateStoryRoute() {
         toast.success(`cover redesigned · ${COVER_REDESIGN_COST} coins`);
       }
       setHasGeneratedCover(true);
-      setCoverStyle(resolveCoverStyle(tags, coverStyle));
+      setCoverStyle(requestedStyle);
       setCoverSetupOpen(false);
       coverSetupSnapshot.current = null;
     } catch (e) {
@@ -300,7 +309,7 @@ function CreateStoryRoute() {
       coverGeneratingRef.current = false;
       setCoverGenerating(false);
     }
-  }, [balance, coverPrompt, coverStyle, openSignIn, openingBeat, qc, spendCoverRedesign, tags, tagline, title, user, walletLoading]);
+  }, [balance, coverPrompt, coverStyle, isPro, openSignIn, openStore, openingBeat, qc, spendCoverRedesign, tags, tagline, title, user, walletLoading]);
 
   const useThisCover = async () => {
     if (!coverPreview?.isFinal || coverSaving) return;
@@ -334,6 +343,10 @@ function CreateStoryRoute() {
 
   const removeInvite = (id: string) => setCoInvites((prev) => prev.filter((i) => i.id !== id));
   const launch = () => {
+    if (selectedProLocked) {
+      openStore();
+      return;
+    }
     if (!user) {
       openSignIn();
       return;
@@ -350,7 +363,7 @@ function CreateStoryRoute() {
         synopsis: tagline.trim(),
         gradient: DEFAULT_GRADIENT,
         coverUrl: coverUrl ?? undefined,
-        coverStyle: resolveCoverStyle(tags, coverStyle),
+        coverStyle: resolveCoverStyle(tags, coverStyle, isPro),
         openingBeat: openingBeat.trim(),
         tags,
         cadenceHours: cadence.hours,
@@ -471,7 +484,7 @@ function CreateStoryRoute() {
         <ul className="space-y-1.5 text-[11px] lowercase text-foreground/65">
           <li className="flex justify-between gap-2">
             <span>title</span>
-            <span className="truncate text-foreground/85">{title.trim() || "—"}</span>
+            <span className="truncate text-foreground/85 normal-case">{title.trim() || "—"}</span>
           </li>
           <li className="flex justify-between gap-2">
             <span>genre</span>
@@ -582,7 +595,13 @@ function CreateStoryRoute() {
                         type="button"
                         variant="outline"
                         aria-pressed={on}
-                        onClick={() => setCoverStyle(on ? null : s.id)}
+                        onClick={() => {
+                          if (s.pro && !isPro) {
+                            openStore();
+                            return;
+                          }
+                          setCoverStyle(on ? null : s.id);
+                        }}
                         disabled={coverGenerating}
                         className={cn(
                           "h-auto border-0 px-3 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors disabled:opacity-50",
@@ -592,10 +611,17 @@ function CreateStoryRoute() {
                         )}
                       >
                         {s.label}
+                        {s.pro && <ProStyleBadge />}
                       </Button>
                     );
                   })}
                 </div>
+                {selectedProLocked && isProArtStyle(coverStyle) && (
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5">
+                    <p className="text-[11px] leading-4 text-foreground/70"><strong className="font-medium text-foreground">{artStyleLabel(coverStyle)}</strong> is a Pro style for covers and shared productions.</p>
+                    <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={openStore}>Explore Pro</Button>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -617,9 +643,9 @@ function CreateStoryRoute() {
               </div>
               {coverSetupOpen && (
                 <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                  <Button onClick={() => generateCover("redesign")} disabled={walletLoading} className="min-w-0 flex-1 gap-2 whitespace-normal">
+                  <Button onClick={() => selectedProLocked ? openStore() : generateCover("redesign")} disabled={walletLoading} className="min-w-0 flex-1 gap-2 whitespace-normal">
                     <Sparkles className="size-4 shrink-0" />
-                    Generate redesign · {COVER_REDESIGN_COST} coins
+                    {selectedProLocked ? "Unlock this style with Pro" : `Generate redesign · ${COVER_REDESIGN_COST} coins`}
                   </Button>
                   <Button variant="ghost" onClick={cancelCoverSetup}>Cancel</Button>
                 </div>
@@ -721,12 +747,12 @@ function CreateStoryRoute() {
             {!coverPreview && !coverUrl && !coverGenerating && !coverError && (
               <div className="w-full max-w-[400px] flex flex-col items-stretch gap-2 pt-1">
                 <button
-                  onClick={() => generateCover(coverGenerationKind(hasGeneratedCover))}
+                  onClick={() => selectedProLocked ? openStore() : generateCover(coverGenerationKind(hasGeneratedCover))}
                   disabled={walletLoading}
                   className="w-full px-5 py-3 rounded-full bg-foreground text-background text-[12px] font-medium tracking-wide uppercase inline-flex items-center justify-center gap-2 text-center leading-snug shadow-md hover:opacity-90 transition-opacity disabled:opacity-40"
                 >
                   <Sparkles className="size-4" />
-                  {hasGeneratedCover ? `design the cover · ${COVER_REDESIGN_COST} coins` : "design the cover · free"}
+                  {selectedProLocked ? "unlock this style with pro" : hasGeneratedCover ? `design the cover · ${COVER_REDESIGN_COST} coins` : "design the cover · free"}
                 </button>
                 <CoverUploadButton onUploaded={(url) => setCoverUrl(url)} />
               </div>
@@ -737,7 +763,7 @@ function CreateStoryRoute() {
                 <p role="status" className="max-w-[320px] text-center text-[13px] leading-relaxed lowercase text-foreground/80 rounded-xl bg-foreground/[0.04] px-4 py-3">{coverError}</p>
                 <CoverUploadButton onUploaded={(url) => { setCoverUrl(url); setCoverError(null); }} />
                 <button
-                  onClick={() => generateCover(coverGenerationKind(hasGeneratedCover || !!coverUrl))}
+                  onClick={() => selectedProLocked ? openStore() : generateCover(coverGenerationKind(hasGeneratedCover || !!coverUrl))}
                   disabled={walletLoading}
                   className="px-4 py-2 rounded-full bg-foreground text-background text-[12px] lowercase inline-flex items-center gap-1.5 disabled:opacity-40"
                 >

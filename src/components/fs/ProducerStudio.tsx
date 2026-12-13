@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { producerStudioFn, generateCharacterCardFn, redesignCharacterCardFn, addCastMemberFn, scanCastFn } from '@/lib/producer-studio.functions';
 import { CHARACTER_CARD_COST } from '@/lib/producer-studio';
-import { ART_STYLES, DEFAULT_ART_STYLE, artStyleLabel, type ArtStyleId } from '@/lib/art-styles';
+import { ART_STYLES, DEFAULT_ART_STYLE, artStyleLabel, isProArtStyle, type ArtStyleId } from '@/lib/art-styles';
+import { ProStyleBadge } from './ProStyleBadge';
 import { CAST_MAX, CAST_NAME_MAX, CAST_ANCHOR_MAX } from '@/lib/cast';
 import { useFsUi } from './FsUiContext';
 import { useWallet } from '@/lib/use-wallet';
@@ -50,6 +51,7 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
   }, onSuccess: r => { toast.success(r.added ? `Found ${r.added} new character${r.added === 1 ? '' : 's'}` : 'No new characters found'); refresh(); }, onError: e => toast.error(e.message) });
   const studio = useQuery({ queryKey: ['producer-studio', target, user?.id], queryFn: () => load({ data: target }), enabled: open && !!user, refetchInterval: open ? 30_000 : false });
   const activeStyle = studio.data?.activeStyle ?? studio.data?.storyStyle ?? 'watercolor';
+  const proStyleLocked = isProArtStyle(activeStyle) && !studio.data?.isPro;
   const style = styleChoice ?? studio.data?.storyStyle ?? DEFAULT_ART_STYLE;
   const hasEstablishedStyle = studio.data?.cards.some(card => card.status !== 'failed') ?? false;
   const make = useMutation({ mutationFn: (request: { name: string; cardId?: string }) => {
@@ -57,6 +59,13 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
     if (request.cardId) return redesign({ data: { storyId: studio.data.storyId, cardId: request.cardId } });
     return generate({ data: { storyId: studio.data.storyId, name: request.name, style } });
   }, onSuccess: (_, request) => { toast.success(request.cardId ? 'Character card redesigned' : 'Character card locked'); refresh(); void qc.invalidateQueries({ queryKey: ['wallet'] }); }, onError: e => toast.error(e.message) });
+  const requestCard = (request: { name: string; cardId?: string }) => {
+    if (proStyleLocked) {
+      openStore();
+      return;
+    }
+    make.mutate(request);
+  };
 
   return <>
     {compact ? <button type="button" onClick={openStudio} className="flex items-center gap-1 rounded-full bg-background px-3 py-1.5 text-[11px] font-medium lowercase text-foreground/70 shadow-lg ring-1 ring-foreground/10 transition-colors hover:text-foreground/80 hover:ring-foreground/25"><Clapperboard className="size-3" />producer studio</button> : <Button variant="outline" size="sm" className="gap-2" onClick={openStudio}>{label === "Producer Studio" ? <Clapperboard className="size-4" /> : <UserRound className="size-4" />}{label}</Button>}
@@ -82,7 +91,7 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
 
           <StudioStep number="01" title="Style & world" aside={hasEstablishedStyle ? <span className="flex items-center gap-1 text-[10px] text-foreground/65"><Lock className="size-3" />Shared style</span> : studio.data.isPro ? <span className="text-[10px] font-semibold uppercase tracking-wide text-accent-foreground">Pro choice</span> : <Button variant="link" size="sm" className="h-auto p-0 text-[10px]" onClick={openStore}>Unlock variants with Pro</Button>}>
             {hasEstablishedStyle ? <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
-              <span className="font-serif text-xl">{artStyleLabel(activeStyle)}</span>
+              <span className="flex items-center gap-2 font-serif text-xl">{artStyleLabel(activeStyle)}{isProArtStyle(activeStyle) && <ProStyleBadge />}</span>
               <span className="text-right text-[10px] leading-4 text-foreground/65">Used by every portrait<br />and future scene</span>
             </div> : <>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Character card style">
@@ -90,12 +99,13 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
                   const selected = style === item.id;
                   const available = studio.data!.isPro || item.id === studio.data!.storyStyle;
                   return <Button key={item.id} type="button" variant={selected ? 'default' : 'outline'} size="sm" aria-pressed={selected} disabled={!available} title={!available ? 'Pro unlocks this style variant' : undefined} onClick={() => studio.data!.isPro && setStyleChoice(item.id)} className="h-8 gap-1 px-2.5 text-[11px]">
-                    {!available && <Lock className="size-3" />}{item.label}
+                    {!available && <Lock className="size-3" />}{item.label}{item.pro && <ProStyleBadge />}
                   </Button>;
                 })}
               </div>
               <p className="text-[11px] leading-4 text-foreground/65">{studio.data.isPro ? 'Your first portrait sets this production’s shared look.' : `Author’s cover style · ${artStyleLabel(studio.data.storyStyle)}. Your first portrait carries it into the production.`}</p>
             </>}
+            {proStyleLocked && <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5"><p className="text-[11px] leading-4 text-foreground/70">This production uses a Pro-exclusive style. Pro is required to generate new portraits.</p><Button variant="outline" size="sm" className="shrink-0" onClick={openStore}>Explore Pro</Button></div>}
           </StudioStep>
 
           <StudioStep number="02" title={`Cast & likeness · ${studio.data.cast.length}/${CAST_MAX}`} aside={<span className="text-[10px] text-foreground/65">50★ per portrait</span>}>
@@ -113,7 +123,7 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
                   </div>
                   <div className="space-y-2 p-2.5">
                     <div><h4 className="break-words font-serif text-lg leading-tight">{member.name}</h4><p className="mt-1 min-h-8 text-[11px] leading-4 text-foreground/70 line-clamp-2">{member.anchor || 'Appearance to be defined'}</p></div>
-                    {card ? card.status === 'ready' ? <Button variant="outline" size="sm" className="h-8 w-full gap-1 px-2 text-[10px]" disabled={make.isPending || balance < CHARACTER_CARD_COST} onClick={() => make.mutate({ name: member.name, cardId: card.id })}><RefreshCw className="size-3 shrink-0" />Redesign · {CHARACTER_CARD_COST}★</Button> : <p className="flex h-8 items-center justify-center gap-1 text-[10px] text-foreground/65"><Loader2 className="size-3 animate-spin" />In production</p> : <Button variant="outline" size="sm" className="h-8 w-full gap-1 px-2 text-[10px]" disabled={make.isPending || balance < CHARACTER_CARD_COST} onClick={() => make.mutate({ name: member.name })}><Sparkles className="size-3 shrink-0" />Generate · {CHARACTER_CARD_COST}★</Button>}
+                    {card ? card.status === 'ready' ? <Button variant="outline" size="sm" className="h-8 w-full gap-1 px-2 text-[10px]" disabled={make.isPending || balance < CHARACTER_CARD_COST} onClick={() => requestCard({ name: member.name, cardId: card.id })}><RefreshCw className="size-3 shrink-0" />Redesign · {CHARACTER_CARD_COST}★</Button> : <p className="flex h-8 items-center justify-center gap-1 text-[10px] text-foreground/65"><Loader2 className="size-3 animate-spin" />In production</p> : <Button variant="outline" size="sm" className="h-8 w-full gap-1 px-2 text-[10px]" disabled={make.isPending || balance < CHARACTER_CARD_COST} onClick={() => requestCard({ name: member.name })}><Sparkles className="size-3 shrink-0" />Generate · {CHARACTER_CARD_COST}★</Button>}
                     <p className="min-h-3 break-words text-[9px] leading-3 text-foreground/65">{card?.producer ? `Card by ${card.producer}` : card?.status === 'ready' ? 'Locked reference' : 'Shared cast member'}</p>
                   </div>
                 </article>;

@@ -80,6 +80,10 @@ export const updateStoryCoverFn = createServerFn({ method: "POST" })
     if (storyErr) throw new Error(storyErr.message);
     if (!story) throw new Error("Story not found");
     if (story.author_id !== context.userId) throw new Error("Not your story");
+    if (data.coverStyle) {
+      const { assertArtStyleAccess } = await import("./art-style-access.server");
+      await assertArtStyleAccess(context.userId, data.coverStyle);
+    }
 
     const { error: updErr } = await supabaseAdmin
       .from("stories")
