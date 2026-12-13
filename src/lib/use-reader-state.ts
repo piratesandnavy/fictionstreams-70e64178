@@ -15,8 +15,6 @@ import {
 import { useBookmark, type Bookmark } from "./use-bookmark";
 import { useFsUi } from "@/components/fs/FsUiContext";
 
-const EMPTY: ReaderState = { bookmark: null, highlights: [] };
-
 export function useReaderState(storyId: string) {
   const { user } = useFsUi();
   const qc = useQueryClient();
@@ -32,17 +30,16 @@ export function useReaderState(storyId: string) {
 
   const queryKey = useMemo(() => ["reader-state", user?.id ?? "guest", storyId], [user?.id, storyId]);
 
-  const { data } = useQuery({
+  const { data, isFetched } = useQuery({
     queryKey,
     queryFn: () => getState({ data: { storyId } }),
     enabled: !!user,
     staleTime: 30_000,
-    initialData: EMPTY,
   });
 
   // First sign-in migration: if local has a bookmark and server doesn't.
   useEffect(() => {
-    if (!user || migratedRef.current) return;
+    if (!user || !local.isReady || !isFetched || migratedRef.current) return;
     if (data?.bookmark) {
       migratedRef.current = true;
       return;
@@ -60,7 +57,7 @@ export function useReaderState(storyId: string) {
     } else {
       migratedRef.current = true;
     }
-  }, [user, data?.bookmark, local, pushBookmark, qc, queryKey, storyId]);
+  }, [user, isFetched, data?.bookmark, local, pushBookmark, qc, queryKey, storyId]);
 
   const bookmark: Bookmark = useMemo(() => {
     if (user && data?.bookmark) {
@@ -161,6 +158,7 @@ export function useReaderState(storyId: string) {
   );
 
   return {
+    isReady: local.isReady && (!user || isFetched),
     bookmark,
     setBookmark,
     clear,

@@ -446,7 +446,7 @@ function RailList({
           ? canonical.findIndex((b) => b.id === bookmarkBranch)
           : -1;
         const linkProps = voteTarget
-          ? { to: "/s/$storyId/read" as const, params: { storyId: s.id }, hash: "pending" as const }
+          ? { to: "/s/$storyId/read" as const, params: { storyId: s.id }, hash: "pending" as const, resetScroll: false, hashScrollIntoView: false }
           : { to: "/s/$storyId" as const, params: { storyId: s.id } };
         return (
           <Link
@@ -663,6 +663,8 @@ function StoryCard({ s }: { s: Story }) {
               >
                 <Link
                   to="/s/$storyId/read"
+                  resetScroll={false}
+                  hashScrollIntoView={false}
                   params={{ storyId: s.id }}
                   search={bookmark?.branchId ? { beat: bookmark.branchId } : {}}
                   tabIndex={flipped ? 0 : -1}
@@ -678,6 +680,8 @@ function StoryCard({ s }: { s: Story }) {
               >
                 <Link
                   to="/s/$storyId/read"
+                  resetScroll={false}
+                  hashScrollIntoView={false}
                   params={{ storyId: s.id }}
                   hash={participation === "lounge" ? "" : "pending"}
                   search={participation === "lounge" ? { lounge: true } : {}}
@@ -749,7 +753,7 @@ function Rail({
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-6 px-6 pb-1">
         {items.map((s) => {
           const linkProps = voteTarget
-            ? { to: "/s/$storyId/read" as const, params: { storyId: s.id }, hash: "pending" }
+            ? { to: "/s/$storyId/read" as const, params: { storyId: s.id }, hash: "pending", resetScroll: false, hashScrollIntoView: false }
             : { to: "/s/$storyId" as const, params: { storyId: s.id } };
           const urgent = s.status !== "ended" && isUrgent(s.closesAt);
           return (

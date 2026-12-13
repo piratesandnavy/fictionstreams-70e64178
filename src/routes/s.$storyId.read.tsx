@@ -8,7 +8,7 @@ import type { Branch } from "@/lib/mock-story";
 import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessagesSquare, GitBranch, Sparkles } from "lucide-react";
 import { InlineBranchBox } from "@/components/fs/InlineBranchBox";
 import { BackButton } from "@/components/fs/BackButton";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useShortcuts } from "@/lib/use-shortcuts";
@@ -29,6 +29,7 @@ import { useRecordStoryRead } from "@/lib/use-record-story-read";
 import { useBeatSelection } from "@/lib/use-beat-selection";
 import { StoryLoungeDrawer } from "@/components/fs/StoryLoungeDrawer";
 import { Button } from "@/components/ui/button";
+import { readerScrollTarget } from "@/lib/story-entry";
 
 
 const storyQueryOptions = (id: string) =>
@@ -116,6 +117,7 @@ function ReaderRoute() {
   const isEnded = story.status === "ended";
   const {
     bookmark,
+    isReady: bookmarkReady,
     setBookmark,
     clear,
     highlights,
@@ -137,7 +139,9 @@ function ReaderRoute() {
   }, [story.id, stories]);
 
   const [revealed, setRevealed] = useState<string | null>(deepLinkBeat ?? null);
-  const [ready, setReady] = useState(false);
+  const ready = true;
+  const [positionedEntry, setPositionedEntry] = useState<string | null>(null);
+  const entryKey = `${story.id}:${location.hash}:${deepLinkBeat ?? ""}`;
   const [activeChapter, setActiveChapter] = useState(0);
   const [currentBeatIndex, setCurrentBeatIndex] = useState(0);
   const [bookmarkOffscreen, setBookmarkOffscreen] = useState(false);
@@ -150,36 +154,8 @@ function ReaderRoute() {
   const branchRefs = useRef<Record<string, HTMLSpanElement | null>>({});
   const dividerRef = useRef<HTMLDivElement | null>(null);
   const articleRef = useRef<HTMLElement | null>(null);
-  const initialScrollDoneRef = useRef(false);
-  useRecordStoryRead(storyId, ready && !!user && canonical.length > 0, () => Object.values(branchRefs.current), canonical.length);
-
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 200);
-    return () => clearTimeout(t);
-  }, []);
-
-  // Voting deep links land on the shared carousel after the article mounts.
-  useEffect(() => {
-    if (!ready || location.hash !== "pending") return;
-    const timer = setTimeout(() => {
-      document.getElementById("pending")?.scrollIntoView({ behavior: "auto", block: "start" });
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [ready, location.hash, story.id]);
-
-
-  // If a deep-link beat is provided, set the bookmark to it and scroll once ready.
-  useEffect(() => {
-    if (!ready || !deepLinkBeat) return;
-    setBookmark(deepLinkBeat);
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const el = branchRefs.current[deepLinkBeat];
-        el?.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, deepLinkBeat]);
+  const initialScrollDoneRef = useRef<string | null>(null);
+  useRecordStoryRead(storyId, positionedEntry === entryKey && !!user && canonical.length > 0, () => Object.values(branchRefs.current), canonical.length);
 
   // One paragraph per beat — every canonical entry is its own block.
   const paragraphs: Branch[][] = useMemo(
@@ -203,35 +179,27 @@ function ReaderRoute() {
   }, []);
 
 
-  // Initial scroll: deep-link beat → bookmark → top. Runs once when ready.
-  useEffect(() => {
-    if (!ready || initialScrollDoneRef.current) return;
-    if (deepLinkBeat) {
-      initialScrollDoneRef.current = true;
-      return; // handled by the deep-link effect above
+  // Position the mounted article before revealing it; no competing resume timers.
+  useLayoutEffect(() => {
+    if (initialScrollDoneRef.current === entryKey) return;
+    if (location.hash !== "pending" && !deepLinkBeat && !bookmarkReady) return;
+    const target = readerScrollTarget(location.hash, deepLinkBeat, bookmark?.branchId, canonical.map((b) => b.id));
+    if (target.kind === "pending") {
+      dividerRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+    } else if (target.kind === "beat" || target.kind === "bookmark") {
+      branchRefs.current[target.id]?.scrollIntoView({ behavior: "instant", block: "center" });
+      setResumedAtBookmark(target.kind === "bookmark");
+      if (target.kind === "beat") setBookmark(target.id);
+    } else {
+      window.scrollTo({ top: 0, behavior: "instant" });
     }
-    initialScrollDoneRef.current = true;
-    if (bookmark && canonical.length > 0) {
-      const last = canonical[canonical.length - 1];
-      const isLast = bookmark.branchId === last?.id;
-      if (!isLast) {
-        setResumedAtBookmark(true);
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            const el = branchRefs.current[bookmark.branchId];
-            el?.scrollIntoView({ behavior: "auto", block: "center" });
-          });
-        });
-        return;
-      }
-    }
-    window.scrollTo({ top: 0, behavior: "auto" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+    initialScrollDoneRef.current = entryKey;
+    setPositionedEntry(entryKey);
+  }, [entryKey, location.hash, deepLinkBeat, bookmarkReady, bookmark?.branchId, canonical, setBookmark]);
 
   // intersection observer: track current paragraph for bookmark + floating button visibility
   useEffect(() => {
-    if (!ready) return;
+    if (positionedEntry !== entryKey) return;
     let lastSet = "";
     let timer: ReturnType<typeof setTimeout> | null = null;
     const obs = new IntersectionObserver(
@@ -257,7 +225,7 @@ function ReaderRoute() {
       obs.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, canonical.length]);
+  }, [positionedEntry, entryKey, canonical.length]);
 
   // observe whether the bookmarked branch is in the viewport — for floating resume
   useEffect(() => {
@@ -421,7 +389,8 @@ function ReaderRoute() {
       {showArticle && (
         <main
           className="mx-auto px-8 py-8 pb-20"
-          style={{ maxWidth: `${measurePx}px` }}
+          style={{ maxWidth: `${measurePx}px`, visibility: positionedEntry === entryKey ? "visible" : "hidden" }}
+          data-reader-positioned={positionedEntry === entryKey}
         >
 
 

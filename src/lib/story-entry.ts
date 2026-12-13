@@ -18,3 +18,13 @@ export function readerEntryRedirect(storyId: string, search: StoryEntrySearch, h
     replace: true,
   };
 }
+
+/** Explicit destinations always outrank saved reading progress. */
+export function readerScrollTarget(hash: string, beat: string | undefined, bookmark: string | undefined, canonicalIds: readonly string[]) {
+  if (hash === "pending") return { kind: "pending" } as const;
+  if (beat && canonicalIds.includes(beat)) return { kind: "beat", id: beat } as const;
+  if (bookmark && canonicalIds.includes(bookmark) && bookmark !== canonicalIds.at(-1)) {
+    return { kind: "bookmark", id: bookmark } as const;
+  }
+  return { kind: "top" } as const;
+}

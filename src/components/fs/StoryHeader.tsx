@@ -48,6 +48,8 @@ export function StoryHeader({
         <Button asChild className="h-auto min-h-12 min-w-0 gap-1.5 px-2 py-2 text-xs whitespace-normal leading-snug">
         <Link
           to="/s/$storyId/read"
+                  resetScroll={false}
+                  hashScrollIntoView={false}
           params={{ storyId: story.id }}
           search={beat || bookmark?.branchId ? { beat: beat ?? bookmark?.branchId } : {}}
         >
@@ -56,7 +58,9 @@ export function StoryHeader({
         </Link>
         </Button>
           <Button asChild variant="outline" className="h-auto min-h-12 min-w-0 gap-1.5 px-2 py-2 text-xs whitespace-normal leading-snug">
-            <Link to="/s/$storyId/read" params={{ storyId: story.id }} hash={participation === "lounge" ? "" : "pending"} search={participation === "lounge" ? { lounge: true } : {}}>
+            <Link to="/s/$storyId/read"
+                  resetScroll={false}
+                  hashScrollIntoView={false} params={{ storyId: story.id }} hash={participation === "lounge" ? "" : "pending"} search={participation === "lounge" ? { lounge: true } : {}}>
               <ParticipationIcon className="size-3.5 shrink-0" />
               <span>{PARTICIPATION_LABELS[participation]}</span>
             </Link>
