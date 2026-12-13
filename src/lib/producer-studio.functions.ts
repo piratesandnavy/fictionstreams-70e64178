@@ -22,6 +22,12 @@ export const generateCharacterCardFn = createServerFn({ method: 'POST' }).middle
   const { generateCharacterCard } = await import('./producer-studio.server');
   return generateCharacterCard(context.userId, data.storyId, data.name, data.style);
 });
+export const redesignCharacterCardFn = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).validator(d => z.object({ storyId: z.string().min(1).max(200), cardId: z.string().uuid() }).parse(d)).handler(async ({ data, context }) => {
+  const { data: story } = await context.supabase.from('stories').select('id').eq('id', data.storyId).is('archived_at', null).maybeSingle();
+  if (!story) throw new Error('Story unavailable');
+  const { redesignCharacterCard } = await import('./producer-studio.server');
+  return redesignCharacterCard(context.userId, data.storyId, data.cardId);
+});
 const storyOnly = z.object({ storyId: z.string().min(1).max(200) });
 export const addCastMemberFn = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).validator(d => storyOnly.extend({ name: z.string().trim().min(1).max(40), anchor: z.string().trim().max(60) }).parse(d)).handler(async ({ data }) => {
   const { addToStoryCast } = await import('./producer-studio.server');

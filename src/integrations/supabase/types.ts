@@ -1436,6 +1436,15 @@ export type Database = {
         Args: { _branch_id: string; _story_id: string }
         Returns: number
       }
+      redesign_character_card: {
+        Args: {
+          _card_id: string
+          _expected_media_path: string
+          _media_path: string
+          _user_id: string
+        }
+        Returns: string
+      }
       refund_visual_coins: {
         Args: { _cost: number; _user_id: string }
         Returns: undefined

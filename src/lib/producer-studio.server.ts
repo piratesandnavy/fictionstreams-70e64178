@@ -1,7 +1,7 @@
 import { generateImage } from '@lovable.dev/ai-gateway';
 import { supabaseAdmin } from '@/integrations/supabase/client.server';
 import { normalizeCast } from './cast';
-import { CHARACTER_CARD_COST, characterCardPrompt, type CharacterCard } from './producer-studio';
+import { CHARACTER_CARD_COST, characterCardPrompt, producerRank } from './producer-studio';
 import { type VisualStyle } from './visual-ladder';
 
 export async function studioData(userId: string, storyId: string) {
@@ -15,7 +15,7 @@ export async function studioData(userId: string, storyId: string) {
     return { id: r.id, name: r.character_name, anchor: r.anchor, style: r.style as VisualStyle, status: r.status, portraitUrl: signed?.data?.signedUrl ?? null, producer: r.profiles?.handle ?? null };
   }));
   const { count } = await supabaseAdmin.from('drop_visuals').select('id', { count: 'exact', head: true }).eq('producer_id', userId).eq('kind', 'video').eq('status', 'ready');
-  return { isProducer: (count ?? 0) > 0, cast: normalizeCast(story.story_cast), cards };
+  return { rank: producerRank(count ?? 0), cast: normalizeCast(story.story_cast), cards };
 }
 
 export async function generateCharacterCard(userId: string, storyId: string, name: string, chosenStyle: VisualStyle) {
@@ -43,6 +43,58 @@ export async function generateCharacterCard(userId: string, storyId: string, nam
     await supabaseAdmin.from('character_cards').delete().eq('id', card.id).eq('status', 'generating');
     console.error('Character card failed', error);
     throw new Error('Character card could not be completed. No stars were charged.');
+  }
+}
+
+export async function redesignCharacterCard(userId: string, storyId: string, cardId: string) {
+  const { data: card } = await supabaseAdmin.from('character_cards').select('id,story_id,character_name,anchor,style,media_path,status,cost').eq('id', cardId).eq('story_id', storyId).maybeSingle();
+  if (!card || card.status !== 'ready' || !card.media_path) throw new Error('Character card unavailable');
+  const { data: story } = await supabaseAdmin.from('stories').select('title,story_cast').eq('id', card.story_id).is('archived_at', null).maybeSingle();
+  const member = normalizeCast(story?.story_cast).find(m => m.name.toLowerCase() === card.character_name.toLowerCase());
+  if (!story || !member) throw new Error('Choose a character from the saved story cast');
+  const { data: wallet } = await supabaseAdmin.from('wallet_balances').select('available').eq('user_id', userId).maybeSingle();
+  if (Number(wallet?.available ?? 0) < CHARACTER_CARD_COST) throw new Error('A character card redesign costs 50 stars');
+
+  const previousPath = card.media_path;
+  let newPath: string | null = null;
+  let paymentAttempted = false;
+  try {
+    const lockedMember = { name: card.character_name, anchor: card.anchor };
+    const result = await generateImage({ model: 'openai/gpt-image-2.5-sunburst', prompt: characterCardPrompt(story.title, lockedMember, card.style as VisualStyle), size: '1024x1536', n: 1 });
+    const b64 = result.data?.[0]?.b64_json;
+    if (!b64) throw new Error('The portrait could not be drawn');
+    newPath = `characters/${card.id}-${crypto.randomUUID()}.png`;
+    const { error: uploadError } = await supabaseAdmin.storage.from('drop-visuals').upload(newPath, Uint8Array.from(atob(b64), c => c.charCodeAt(0)), { contentType: 'image/png' });
+    if (uploadError) throw new Error('The portrait could not be saved');
+    paymentAttempted = true;
+    const { data: replacedPath, error: paymentError } = await supabaseAdmin.rpc('redesign_character_card', { _card_id: card.id, _user_id: userId, _media_path: newPath, _expected_media_path: previousPath });
+    if (paymentError) throw paymentError;
+    if (replacedPath && replacedPath !== newPath) {
+      const { error: cleanupError } = await supabaseAdmin.storage.from('drop-visuals').remove([replacedPath]);
+      if (cleanupError) console.error('Previous character portrait cleanup failed', cleanupError.message);
+    }
+    newPath = null;
+    return { ok: true };
+  } catch (error) {
+    if (paymentAttempted && newPath) {
+      const { data: latest } = await supabaseAdmin.from('character_cards').select('media_path').eq('id', card.id).maybeSingle();
+      if (latest?.media_path === newPath) {
+        const { error: cleanupError } = await supabaseAdmin.storage.from('drop-visuals').remove([previousPath]);
+        if (cleanupError) console.error('Previous character portrait cleanup failed', cleanupError.message);
+        return { ok: true };
+      }
+      const confirmedRollback = typeof error === 'object' && error !== null && 'code' in error && error.code === 'P0001';
+      if (confirmedRollback) {
+        await supabaseAdmin.storage.from('drop-visuals').remove([newPath]);
+        console.error('Character card redesign rejected', error);
+        throw new Error('Character card could not be redesigned. The previous portrait is unchanged and no stars were charged.');
+      }
+      console.error('Character card redesign outcome uncertain', error);
+      throw new Error('The redesign could not be confirmed. Check the card and your stars before retrying.');
+    }
+    if (newPath) await supabaseAdmin.storage.from('drop-visuals').remove([newPath]);
+    console.error('Character card redesign failed', error);
+    throw new Error('Character card could not be redesigned. The previous portrait is unchanged and no stars were charged.');
   }
 }
 
