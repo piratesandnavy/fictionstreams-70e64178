@@ -26,6 +26,7 @@ function StudioStep({ number, title, aside, children }: { number: string; title:
 
 export function ProducerStudio({ target, compact = false, label = "Producer Studio" }: { target: { storyId: string } | { branchId: string }; compact?: boolean; label?: string }) {
   const [open, setOpen] = useState(false);
+  const [showStyles, setShowStyles] = useState(false);
   const [styleChoice, setStyleChoice] = useState<ArtStyleId | null>(null);
   const { user, openSignIn, openStore } = useFsUi();
   const { balance } = useWallet();
@@ -40,7 +41,7 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
   const [newAnchor, setNewAnchor] = useState('');
   const [preview, setPreview] = useState<{ url: string; name: string } | null>(null);
   const refresh = () => void qc.invalidateQueries({ queryKey: ['producer-studio'] });
-  const openStudio = () => { setStyleChoice(null); if (user) setOpen(true); else openSignIn(); };
+  const openStudio = () => { setStyleChoice(null); setShowStyles(false); if (user) setOpen(true); else openSignIn(); };
   const add = useMutation({ mutationFn: () => {
     if (!studio.data?.storyId) throw new Error('Story unavailable');
     return addFn({ data: { storyId: studio.data.storyId, name: newName, anchor: newAnchor } });
@@ -59,9 +60,10 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
     if (request.cardId) return redesign({ data: { storyId: studio.data.storyId, cardId: request.cardId } });
     return generate({ data: { storyId: studio.data.storyId, name: request.name, style } });
   }, onSuccess: (_, request) => { toast.success(request.cardId ? 'Character card redesigned' : 'Character card locked'); refresh(); void qc.invalidateQueries({ queryKey: ['wallet'] }); }, onError: e => toast.error(e.message) });
+  const openStudioStore = () => { setOpen(false); openStore(); };
   const requestCard = (request: { name: string; cardId?: string }) => {
-    if (proStyleLocked) {
-      openStore();
+    if (proStyleLocked || balance < CHARACTER_CARD_COST) {
+      openStudioStore();
       return;
     }
     make.mutate(request);
@@ -83,29 +85,23 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
             <span className="shrink-0 tabular-nums text-foreground/70">{balance.toLocaleString()} ★</span>
           </div>
 
-          <ol className="grid grid-cols-3 gap-1 rounded-lg border border-border p-1 text-center text-[9px] uppercase tracking-wide text-foreground/65 sm:text-[10px]">
-            <li className="rounded-md bg-muted px-1 py-2">01 · Style & world</li>
-            <li className="rounded-md bg-muted px-1 py-2">02 · Cast & likeness</li>
-            <li className="rounded-md bg-muted px-1 py-2">03 · Produce & earn</li>
-          </ol>
-
-          <StudioStep number="01" title="Style & world" aside={hasEstablishedStyle ? <span className="flex items-center gap-1 text-[10px] text-foreground/65"><Lock className="size-3" />Shared style</span> : studio.data.isPro ? <span className="text-[10px] font-semibold uppercase tracking-wide text-accent-foreground">Pro choice</span> : <Button variant="link" size="sm" className="h-auto p-0 text-[10px]" onClick={openStore}>Unlock variants with Pro</Button>}>
-            {hasEstablishedStyle ? <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
-              <span className="flex items-center gap-2 font-serif text-xl">{artStyleLabel(activeStyle)}{isProArtStyle(activeStyle) && <ProStyleBadge />}</span>
-              <span className="text-right text-[10px] leading-4 text-foreground/65">Used by every portrait<br />and future scene</span>
-            </div> : <>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Character card style">
-                {ART_STYLES.map(item => {
-                  const selected = style === item.id;
-                  const available = studio.data!.isPro || item.id === studio.data!.storyStyle;
-                  return <Button key={item.id} type="button" variant={selected ? 'default' : 'outline'} size="sm" aria-pressed={selected} disabled={!available} title={!available ? 'Pro unlocks this style variant' : undefined} onClick={() => studio.data!.isPro && setStyleChoice(item.id)} className="h-8 gap-1 px-2.5 text-[11px]">
-                    {!available && <Lock className="size-3" />}{item.label}{item.pro && <ProStyleBadge />}
-                  </Button>;
-                })}
+          <StudioStep number="01" title="Style & world">
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate font-serif text-xl">{artStyleLabel(hasEstablishedStyle ? activeStyle : style)}</p>
+                <p className="mt-0.5 text-[10px] leading-4 text-foreground/65">{hasEstablishedStyle ? 'Shared by every portrait and future scene' : studio.data.isPro ? 'Your first portrait sets the shared look' : `Author’s cover style · ${artStyleLabel(studio.data.storyStyle)}`}</p>
               </div>
-              <p className="text-[11px] leading-4 text-foreground/65">{studio.data.isPro ? 'Your first portrait sets this production’s shared look.' : `Author’s cover style · ${artStyleLabel(studio.data.storyStyle)}. Your first portrait carries it into the production.`}</p>
-            </>}
-            {proStyleLocked && <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5"><p className="text-[11px] leading-4 text-foreground/70">This production uses a Pro-exclusive style. Pro is required to generate new portraits.</p><Button variant="outline" size="sm" className="shrink-0" onClick={openStore}>Explore Pro</Button></div>}
+              {hasEstablishedStyle ? <span className="flex shrink-0 items-center gap-1 text-[10px] text-foreground/65"><Lock className="size-3" />Locked</span> : studio.data.isPro ? <Button variant="outline" size="sm" className="h-8 shrink-0 px-2.5 text-[10px]" aria-expanded={showStyles} onClick={() => setShowStyles(value => !value)}>{showStyles ? 'Hide styles' : 'Change style'}</Button> : <Button variant="outline" size="sm" className="h-8 shrink-0 gap-1 px-2.5 text-[10px]" onClick={openStudioStore}><Crown className="size-3 text-accent" />Change with Pro</Button>}
+            </div>
+            {showStyles && studio.data.isPro && !hasEstablishedStyle && <div className="flex flex-wrap gap-1.5" role="group" aria-label="Character card style">
+              {ART_STYLES.map(item => {
+                const selected = style === item.id;
+                return <Button key={item.id} type="button" variant={selected ? 'default' : 'outline'} size="sm" aria-pressed={selected} onClick={() => setStyleChoice(item.id)} className="h-8 gap-1 px-2.5 text-[11px]">
+                  {item.label}{item.pro && <ProStyleBadge />}
+                </Button>;
+              })}
+            </div>}
+            {proStyleLocked && <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5"><p className="text-[11px] leading-4 text-foreground/70">This production uses a Pro-exclusive style. Pro is required to generate new portraits.</p><Button variant="outline" size="sm" className="shrink-0" onClick={openStudioStore}>Explore Pro</Button></div>}
           </StudioStep>
 
           <StudioStep number="02" title={`Cast & likeness · ${studio.data.cast.length}/${CAST_MAX}`} aside={<span className="text-[10px] text-foreground/65">50★ per portrait</span>}>
@@ -123,7 +119,7 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
                   </div>
                   <div className="space-y-2 p-2.5">
                     <div><h4 className="break-words font-serif text-lg leading-tight">{member.name}</h4><p className="mt-1 min-h-8 text-[11px] leading-4 text-foreground/70 line-clamp-2">{member.anchor || 'Appearance to be defined'}</p></div>
-                    {card ? card.status === 'ready' ? <Button variant="outline" size="sm" className="h-8 w-full gap-1 px-2 text-[10px]" disabled={make.isPending || balance < CHARACTER_CARD_COST} onClick={() => requestCard({ name: member.name, cardId: card.id })}><RefreshCw className="size-3 shrink-0" />Redesign · {CHARACTER_CARD_COST}★</Button> : <p className="flex h-8 items-center justify-center gap-1 text-[10px] text-foreground/65"><Loader2 className="size-3 animate-spin" />In production</p> : <Button variant="outline" size="sm" className="h-8 w-full gap-1 px-2 text-[10px]" disabled={make.isPending || balance < CHARACTER_CARD_COST} onClick={() => requestCard({ name: member.name })}><Sparkles className="size-3 shrink-0" />Generate · {CHARACTER_CARD_COST}★</Button>}
+                    {card ? card.status === 'ready' ? <Button variant="outline" size="sm" className="h-8 w-full gap-1 px-2 text-[10px]" disabled={make.isPending} onClick={() => requestCard({ name: member.name, cardId: card.id })}><RefreshCw className="size-3 shrink-0" />Redesign · {CHARACTER_CARD_COST}★</Button> : <p className="flex h-8 items-center justify-center gap-1 text-[10px] text-foreground/65"><Loader2 className="size-3 animate-spin" />In production</p> : <Button variant="outline" size="sm" className="h-8 w-full gap-1 px-2 text-[10px]" disabled={make.isPending} onClick={() => requestCard({ name: member.name })}><Sparkles className="size-3 shrink-0" />Generate · {CHARACTER_CARD_COST}★</Button>}
                     <p className="min-h-3 break-words text-[9px] leading-3 text-foreground/65">{card?.producer ? `Card by ${card.producer}` : card?.status === 'ready' ? 'Locked reference' : 'Shared cast member'}</p>
                   </div>
                 </article>;
