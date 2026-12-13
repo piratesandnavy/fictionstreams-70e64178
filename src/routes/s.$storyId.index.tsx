@@ -84,7 +84,7 @@ export const Route = createFileRoute("/s/$storyId/")({
     <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
       <p className="font-serif text-2xl lowercase">story not found.</p>
       <Link to="/" className="mt-4 text-[12px] text-foreground/50 hover:text-foreground lowercase">
-        back to discovery →
+        ← back to discovery
       </Link>
     </div>
   ),

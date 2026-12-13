@@ -89,7 +89,7 @@ export const Route = createFileRoute("/s/$storyId/read")({
     <div className="min-h-screen flex flex-col items-center justify-center text-center px-6">
       <p className="font-serif text-2xl lowercase">story not found.</p>
       <Link to="/" className="mt-4 text-[12px] text-foreground/50 hover:text-foreground lowercase">
-        back to discovery →
+        ← back to discovery
       </Link>
     </div>
   ),
@@ -407,7 +407,6 @@ function ReaderRoute() {
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
           />
-          <Button variant="ghost" size="icon" aria-label="Open The Lounge" title="The Lounge" onClick={() => openLounge(null)}><MessagesSquare className="size-4" /></Button>
         </div>
         {inArticle && (
           <ReaderProgress current={currentBeatIndex} total={canonical.length} />
@@ -611,7 +610,7 @@ function ReaderRoute() {
                 <div className="pt-6">
                   <div className="mb-3 flex items-center justify-between gap-3">
                     <span className="text-[10px] tracking-[0.3em] uppercase text-foreground/35">keep reading</span>
-                    <Link to="/" className="text-[11px] text-foreground/50 hover:text-foreground lowercase font-sans">back to discovery →</Link>
+                    <Link to="/" className="text-[11px] text-foreground/50 hover:text-foreground lowercase font-sans">← back to discovery</Link>
                   </div>
                   <Link
                     to="/s/$storyId/read"
@@ -662,19 +661,28 @@ function ReaderRoute() {
 
 
 
-      {/* ====== Floating "jump back to bookmark" ====== */}
-      <div className="fixed bottom-5 right-5 z-30 flex flex-col items-end gap-2">
-
+      {/* ====== Floating reading controls ====== */}
+      <div className="pointer-events-none fixed inset-x-5 bottom-5 z-30 flex items-center justify-between gap-3">
         {showArticle && bookmark && bookmarkIndex >= 0 && bookmarkOffscreen && (
-        <button
-          onClick={scrollToBookmark}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-foreground text-background text-[12px] lowercase font-medium shadow-lg shadow-foreground/20 hover:opacity-90 transition-opacity animate-in fade-in slide-in-from-bottom-2 duration-300"
-          aria-label="jump to bookmark"
+          <button
+            onClick={scrollToBookmark}
+            className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-2.5 text-[12px] font-medium lowercase text-background shadow-lg shadow-foreground/20 transition-opacity animate-in fade-in slide-in-from-bottom-2 duration-300 hover:opacity-90"
+            aria-label="jump to bookmark"
+          >
+            <BookmarkCheck className="size-3.5 text-accent" />
+            jump to drop {bookmarkIndex + 1}
+          </button>
+        )}
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label="Open The Lounge"
+          title="The Lounge"
+          onClick={() => openLounge(null)}
+          className="pointer-events-auto ml-auto size-11 shrink-0 rounded-full border-foreground/10 bg-background/95 shadow-lg shadow-foreground/10 backdrop-blur-sm transition-transform active:scale-95"
         >
-          <BookmarkCheck className="size-3.5 text-accent" />
-          jump to drop {bookmarkIndex + 1}
-        </button>
-      )}
+          <MessagesSquare className="size-4" />
+        </Button>
       </div>
 
       <BeatSelectionBar

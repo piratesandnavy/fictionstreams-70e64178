@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from "react";
+import { type MouseEvent } from "react";
 import { Link, useRouter, type LinkProps } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,23 +17,15 @@ export function BackButton({
 }) {
   const router = useRouter();
   const exit = useSoftDissolveExit();
-  const [canGoBack, setCanGoBack] = useState(false);
-
-  useEffect(() => {
-    const idx = (window.history.state as { __TSR_index?: number } | null)?.__TSR_index ?? 0;
-    setCanGoBack(idx > 0);
-  }, []);
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    // Let modified clicks (cmd/ctrl/middle) open the fallback in a new tab.
+    // Let modified clicks (cmd/ctrl/middle) open the destination in a new tab.
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     exit(() => {
-      if (canGoBack) {
-        router.history.back();
-      } else {
-        router.navigate(fallback as LinkProps);
-      }
+      // App back controls move up to a known destination, not through hashes,
+      // drawers, or other transient entries in the browser history.
+      router.navigate(fallback as LinkProps);
     });
   };
 
@@ -43,7 +35,7 @@ export function BackButton({
       onClick={onClick}
       aria-label={label}
       className={cn(
-        "p-1 -ml-1 rounded-full hover:bg-foreground/5 text-foreground/50 hover:text-foreground transition-colors shrink-0",
+        "-ml-1 shrink-0 touch-manipulation rounded-full p-1 text-foreground/50 transition-[color,background-color,transform] duration-100 hover:bg-foreground/5 hover:text-foreground active:scale-95 active:bg-foreground/10",
         className,
       )}
     >
