@@ -8,6 +8,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { archiveStoryFn, updateStoryCoverFn } from "@/lib/stories.functions";
 import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
+import type { ArtStyleId } from "@/lib/art-styles";
 
 export function AuthorTools({
   visible,
@@ -51,10 +52,11 @@ export function AuthorTools({
     qc.invalidateQueries({ queryKey: ["story", storyId] });
     qc.invalidateQueries({ queryKey: ["stories"] });
     qc.invalidateQueries({ queryKey: ["author"] });
+    qc.invalidateQueries({ queryKey: ["producer-studio"] });
   };
 
   const coverMutation = useMutation({
-    mutationFn: (vars: { storyId: string; coverUrl: string | null }) =>
+    mutationFn: (vars: { storyId: string; coverUrl: string | null; coverStyle?: ArtStyleId }) =>
       updateCover({ data: vars }),
     onSuccess: () => {
       toast.success("cover updated");
@@ -195,9 +197,9 @@ export function AuthorTools({
           current={currentCover ?? null}
           title={storyTitle ?? ""}
           tagline={storyTagline ?? ""}
-          onPick={(url) => {
+          onPick={(url, coverStyle) => {
             if (!storyId) return;
-            coverMutation.mutate({ storyId, coverUrl: url });
+            coverMutation.mutate({ storyId, coverUrl: url, ...(coverStyle ? { coverStyle } : {}) });
             setCoverOpen(false);
           }}
         />

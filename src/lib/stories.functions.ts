@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fetchAllStories, fetchStoryById } from "./stories.server";
+import { ART_STYLE_IDS } from "./art-styles";
 
 export const listStoriesFn = createServerFn({ method: "GET" }).handler(async () => {
   return fetchAllStories();
@@ -64,6 +65,7 @@ export const updateStoryCoverFn = createServerFn({ method: "POST" })
       .object({
         storyId: z.string().min(1).max(120),
         coverUrl: z.string().url().max(500).nullable(),
+        coverStyle: z.enum(ART_STYLE_IDS).optional(),
       })
       .parse(input),
   )
@@ -81,7 +83,7 @@ export const updateStoryCoverFn = createServerFn({ method: "POST" })
 
     const { error: updErr } = await supabaseAdmin
       .from("stories")
-      .update({ cover_url: data.coverUrl })
+      .update({ cover_url: data.coverUrl, ...(data.coverStyle ? { cover_style: data.coverStyle } : {}) })
       .eq("id", data.storyId);
     if (updErr) throw new Error(updErr.message);
 

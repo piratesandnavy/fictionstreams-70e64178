@@ -15,6 +15,7 @@ import { createVisualFn, visualCooldownFn, visualCastFn, voteVisualFn } from "@/
 import { Button } from "@/components/ui/button";
 import { selectVisualCast } from "@/lib/visual-ladder";
 import { MUSIC_MOODS, SCENE_MAX, STYLES, VISUAL_COST, type MusicMood, type VisualKind } from "@/lib/visual-ladder";
+import { artStyleLabel } from "@/lib/art-styles";
 
 function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
   return (
@@ -137,7 +138,7 @@ export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchI
           </div>
           <ProducerStudio target={{ branchId }} label="Character Sheet" />
           {make.isPending ? <FilmCrew /> : (<>
-          <p className="text-xs text-muted-foreground">Style · {studio.data?.cards[0]?.style ?? style} <span className="text-foreground/40">— set in the character sheet</span></p>
+          <p className="text-xs text-muted-foreground">Style · {artStyleLabel(studio.data?.activeStyle ?? style)} <span className="text-foreground/65">— set by the story and character sheet</span></p>
           {kind === "video" && <>
             <Pills label="music" options={MUSIC_MOODS} value={music} onChange={setMusic} />
             <label className="flex items-center gap-2 text-sm cursor-pointer">

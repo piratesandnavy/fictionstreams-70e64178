@@ -18,6 +18,8 @@ import { uploadGeneratedCover } from "@/lib/cover.functions";
 import { optimizeForUpload } from "@/lib/cover-image";
 import { friendlyAiError } from "@/lib/ai-errors";
 import { CoverUploadButton } from "@/components/fs/CoverUploadButton";
+import { ART_STYLES, DEFAULT_ART_STYLE, type ArtStyleId } from "@/lib/art-styles";
+import { Button } from "@/components/ui/button";
 
 const GALLERY: { id: string; label: string; url: string }[] = [
   { id: "leather", label: "leather", url: leather.url },
@@ -42,13 +44,14 @@ export function CoverPickerDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
   current: string | null;
-  onPick: (url: string | null) => void;
+  onPick: (url: string | null, coverStyle?: ArtStyleId) => void;
   title?: string;
   tagline?: string;
   openingBeat?: string;
 }) {
   const [aiPrompt, setAiPrompt] = useState("");
-  const [preview, setPreview] = useState<{ dataUrl: string; b64: string; isFinal: boolean } | null>(
+  const [coverStyle, setCoverStyle] = useState<ArtStyleId>(DEFAULT_ART_STYLE);
+  const [preview, setPreview] = useState<{ dataUrl: string; b64: string; isFinal: boolean; style: ArtStyleId } | null>(
     null,
   );
   const [generating, setGenerating] = useState(false);
@@ -66,11 +69,12 @@ export function CoverPickerDialog({
     if (!hasStoryContext || generating) return;
     setGenerating(true);
     setPreview(null);
+    const requestedStyle = coverStyle;
     try {
       await streamImage(
         "/api/generate-cover",
-        { title, tagline, openingBeat, description: aiPrompt.trim() },
-        (frame) => setPreview(frame),
+        { title, tagline, openingBeat, description: aiPrompt.trim(), style: requestedStyle },
+        (frame) => setPreview({ ...frame, style: requestedStyle }),
       );
     } catch (e) {
       toast.error(friendlyAiError(e).message);
@@ -91,7 +95,7 @@ export function CoverPickerDialog({
       const { url } = await uploadCover({
         data: { b64: optimized.b64, contentType: optimized.contentType },
       });
-      onPick(url);
+      onPick(url, preview.style);
       setPreview(null);
       onOpenChange(false);
     } catch (e) {
@@ -168,8 +172,11 @@ export function CoverPickerDialog({
 
           <TabsContent value="ai" className="mt-3 space-y-3">
             <p className="text-[11px] text-foreground/65 lowercase">
-              manga / anime style, drawn from your title, tagline & first drop.
+              Choose the story’s visual identity. Producer Studio inherits this style.
             </p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Cover visual style">
+              {ART_STYLES.map((item) => <Button key={item.id} type="button" size="sm" variant={coverStyle === item.id ? "default" : "outline"} aria-pressed={coverStyle === item.id} onClick={() => setCoverStyle(item.id)} className="h-7 px-2.5 text-[10px]">{item.label}</Button>)}
+            </div>
             <textarea
               value={aiPrompt}
               onChange={(e) => setAiPrompt(e.target.value.slice(0, 200))}

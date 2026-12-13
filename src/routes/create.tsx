@@ -37,6 +37,7 @@ import {
   isJacketComplete,
   type CoverGenerationKind,
 } from "@/lib/cover-generation";
+import { ART_STYLES, isArtStyle, resolveCoverStyle, type ArtStyleId } from "@/lib/art-styles";
 
 export const Route = createFileRoute("/create")({
   head: () => ({
@@ -72,17 +73,6 @@ const ALL_TAGS: { id: StoryTag; label: string }[] = [
   { id: "poetry", label: "poetry" },
 ];
 
-const STYLE_PILLS: { id: string; label: string }[] = [
-  { id: "pixel", label: "pixel" },
-  { id: "claymation", label: "claymation" },
-  { id: "comic", label: "comic" },
-  { id: "manga", label: "manga" },
-  { id: "anime", label: "anime" },
-  { id: "noir", label: "noir" },
-  { id: "watercolor", label: "watercolor" },
-  { id: "photoreal", label: "photoreal" },
-];
-
 function CreateStoryRoute() {
   const navigate = useNavigate();
   const { user, openSignIn, addNotification } = useFsUi();
@@ -98,6 +88,7 @@ function CreateStoryRoute() {
       synopsis?: string;
       gradient: string;
       coverUrl?: string;
+      coverStyle: ArtStyleId;
       openingBeat: string;
       tags: StoryTag[];
       cadenceHours: number;
@@ -178,6 +169,7 @@ function CreateStoryRoute() {
         if (typeof d.openingBeat === "string") setOpeningBeat(d.openingBeat);
         if (typeof d.cadenceId === "string") setCadenceId(CADENCE.find((c) => c.id === d.cadenceId)?.id ?? DEFAULT_CADENCE.id);
         if (typeof d.coverUrl === "string") setCoverUrl(d.coverUrl);
+        if (isArtStyle(d.coverStyle)) setCoverStyle(d.coverStyle);
         if (Array.isArray(d.coInvites)) setCoInvites(d.coInvites.map((inv: PendingInvite) => ({ ...inv, role: "co_author" as const })));
         if (Array.isArray(d.cast)) setCast(normalizeCast(d.cast));
         if (typeof d.castFor === "string") setCastFor(d.castFor);
@@ -193,12 +185,12 @@ function CreateStoryRoute() {
     try {
       localStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({ title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step, cast, castFor }),
+        JSON.stringify({ title, tagline, tags, openingBeat, cadenceId, coverUrl, coverStyle, coInvites, step, cast, castFor }),
       );
     } catch {
       /* ignore */
     }
-  }, [draftLoaded, title, tagline, tags, openingBeat, cadenceId, coverUrl, coInvites, step, cast, castFor]);
+  }, [draftLoaded, title, tagline, tags, openingBeat, cadenceId, coverUrl, coverStyle, coInvites, step, cast, castFor]);
 
   const resetCreateState = () => {
     // Suspend persistence until this creation session unmounts. The celebration
@@ -286,7 +278,7 @@ function CreateStoryRoute() {
     try {
       await streamImage(
         "/api/generate-cover",
-        { title, tagline, openingBeat, description: coverPrompt.trim(), tags, style: coverStyle ?? undefined },
+        { title, tagline, openingBeat, description: coverPrompt.trim(), tags, style: resolveCoverStyle(tags, coverStyle) },
         (frame) => setCoverPreview(frame),
       );
       // Charge only after a redesign was generated successfully. Failed image
@@ -297,6 +289,7 @@ function CreateStoryRoute() {
         toast.success(`cover redesigned · ${COVER_REDESIGN_COST} coins`);
       }
       setHasGeneratedCover(true);
+      setCoverStyle(resolveCoverStyle(tags, coverStyle));
       setCoverSetupOpen(false);
       coverSetupSnapshot.current = null;
     } catch (e) {
@@ -357,6 +350,7 @@ function CreateStoryRoute() {
         synopsis: tagline.trim(),
         gradient: DEFAULT_GRADIENT,
         coverUrl: coverUrl ?? undefined,
+        coverStyle: resolveCoverStyle(tags, coverStyle),
         openingBeat: openingBeat.trim(),
         tags,
         cadenceHours: cadence.hours,
@@ -580,7 +574,7 @@ function CreateStoryRoute() {
                   style
                 </label>
                 <div className="flex flex-wrap gap-1.5">
-                  {STYLE_PILLS.map((s) => {
+                  {ART_STYLES.map((s) => {
                     const on = coverStyle === s.id;
                     return (
                       <Button

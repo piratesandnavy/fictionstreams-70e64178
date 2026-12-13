@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { ART_STYLE_IDS } from "./art-styles";
 
 function slugify(s: string): string {
   return s
@@ -23,6 +24,7 @@ export const createStoryFn = createServerFn({ method: "POST" })
         synopsis: z.string().trim().max(500).optional(),
         gradient: z.string().min(3).max(160),
         coverUrl: z.string().trim().min(1).max(500).optional(),
+        coverStyle: z.enum(ART_STYLE_IDS).optional(),
         openingBeat: z.string().trim().min(10).max(280),
         tags: z.array(z.string().min(1).max(32)).min(1).max(3),
         cadenceHours: z.number().min(0.25).max(24 * 14),
@@ -66,6 +68,7 @@ export const createStoryFn = createServerFn({ method: "POST" })
       author_id: userId,
       gradient: data.gradient,
       cover_url: data.coverUrl ?? null,
+      cover_style: data.coverStyle ?? null,
       status: "new",
       tags: data.tags,
       seasons_count: 1,

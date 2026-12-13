@@ -975,6 +975,7 @@ export type Database = {
           cadence_hours: number
           closes_at: string | null
           contributors_count: number
+          cover_style: string | null
           cover_url: string | null
           created_at: string
           gradient: string
@@ -997,6 +998,7 @@ export type Database = {
           cadence_hours?: number
           closes_at?: string | null
           contributors_count?: number
+          cover_style?: string | null
           cover_url?: string | null
           created_at?: string
           gradient?: string
@@ -1018,6 +1020,7 @@ export type Database = {
           cadence_hours?: number
           closes_at?: string | null
           contributors_count?: number
+          cover_style?: string | null
           cover_url?: string | null
           created_at?: string
           gradient?: string

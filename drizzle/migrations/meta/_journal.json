@@ -155,6 +155,13 @@
       "when": 1797128618583,
       "tag": "0021_redesign_character_cards",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797129845732,
+      "tag": "0022_story_cover_styles",
+      "breakpoints": true
     }
   ]
 }

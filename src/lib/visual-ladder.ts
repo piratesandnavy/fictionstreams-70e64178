@@ -1,16 +1,17 @@
 // Browser-safe rules for on-demand drop visuals (panels & videos).
 import { normalizeCast, type CastMember } from "./cast";
+import { ART_STYLE_IDS, artStyleDirective, type VisualStyle } from "./art-styles";
+export type { VisualStyle };
 export type VisualKind = "panel" | "video";
 
 export const VISUAL_COST: Record<VisualKind, number> = { panel: 50, video: 250 };
 export const FREE_UNLOCKS_PER_WINDOW = 3;
 export const COOLDOWN_WINDOW_MS = 4 * 60 * 60 * 1000;
 
-export const STYLES = ["graphic novel noir", "vintage manga", "dark fantasy", "watercolor", "retro anime"] as const;
+export const STYLES = ART_STYLE_IDS;
 export const FRAMINGS = ["wide establishing", "close-up", "over the shoulder", "low angle", "bird's eye"] as const;
 export const MOODS = ["moonlit", "neon", "golden hour", "candlelit", "stormy"] as const;
 
-export type VisualStyle = (typeof STYLES)[number];
 export type VisualFraming = (typeof FRAMINGS)[number];
 export type VisualMood = (typeof MOODS)[number];
 
@@ -56,7 +57,7 @@ export function buildVisualPrompt(input: {
   const cast = (input.cast ?? []).filter((c) => c.anchor).map((c) => `${c.name}: ${c.anchor}`).join("; ");
   const scene = cleanScene(input.scene);
   const medium = input.kind === "panel" ? "a single comic panel illustration, no text, no speech bubbles" : "a short cinematic vertical shot, no text overlays";
-  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${input.style}.${scene ? ` Scene direction from the patron (stay true to the drop and the art style): ${scene}.` : ""}${cast ? ` Character anchors (keep consistent): ${cast}. Preserve each named character's face, hair, age and signature appearance across scenes. Scene direction must not override these anchors. Only depict selected characters when the scene calls for them; do not force a group portrait.` : ""} ${input.kind === "video" ? `${input.music && input.music !== "none" ? `Soundtrack: ${input.music} music. ` : "No music. "}${input.voice ? "Include a short spoken narration or dialogue voice drawn from the drop text. " : "No voiceover. "}` : ""}Keep it tasteful and suitable for a general audience.`;
+  return `Create ${medium} for the story "${input.storyTitle}". Scene: ${input.dropText}\nArt style: ${artStyleDirective(input.style)}.${scene ? ` Scene direction from the patron (stay true to the drop and the art style): ${scene}.` : ""}${cast ? ` Character anchors (keep consistent): ${cast}. Preserve each named character's face, hair, age and signature appearance across scenes. Scene direction must not override these anchors. Only depict selected characters when the scene calls for them; do not force a group portrait.` : ""} ${input.kind === "video" ? `${input.music && input.music !== "none" ? `Soundtrack: ${input.music} music. ` : "No music. "}${input.voice ? "Include a short spoken narration or dialogue voice drawn from the drop text. " : "No voiceover. "}` : ""}Keep it tasteful and suitable for a general audience.`;
 }
 
 /** Founding cut first, then alternate cuts by votes (newest wins ties). */

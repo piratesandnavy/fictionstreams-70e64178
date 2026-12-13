@@ -27,6 +27,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import type { ArtStyleId } from "@/lib/art-styles";
 
 const normalizeHandle = (handle: string) => `@${handle.replace(/^@/, "").toLowerCase()}`;
 const authorOptions = (handle: string) => queryOptions({ queryKey: ["author", handle], queryFn: () => getAuthorProfileFn({ data: { handle } }) });
@@ -84,10 +85,11 @@ function ProfileRoute() {
     qc.invalidateQueries({ queryKey: ["profile-private"] });
     qc.invalidateQueries({ queryKey: ["stories"] });
     qc.invalidateQueries({ queryKey: ["story"] });
+    qc.invalidateQueries({ queryKey: ["producer-studio"] });
   };
   const edit = useMutation({ mutationFn: () => saveProfile({ data: { bio } }), onSuccess: () => { setEditOpen(false); refresh(); toast.success("Profile updated"); }, onError: (e) => toast.error(e.message) });
   const archiveMutation = useMutation({ mutationFn: (story: ProfileStory) => archive({ data: { storyId: story.id, archived: !story.archived } }), onSuccess: refresh, onError: (e) => toast.error(e.message) });
-  const coverMutation = useMutation({ mutationFn: (data: { storyId: string; coverUrl: string | null }) => updateCover({ data }), onSuccess: refresh, onError: (e) => toast.error(e.message) });
+  const coverMutation = useMutation({ mutationFn: (data: { storyId: string; coverUrl: string | null; coverStyle?: ArtStyleId }) => updateCover({ data }), onSuccess: refresh, onError: (e) => toast.error(e.message) });
 
   if (!author || !hub) return <main className="mx-auto max-w-3xl px-6 py-20"><h1 className="font-serif text-3xl">No such reader.</h1><Button asChild variant="link" className="mt-4"><Link to="/">Back to discovery</Link></Button></main>;
 
@@ -157,7 +159,7 @@ function ProfileRoute() {
     </Tabs>
 
     <Sheet open={editOpen} onOpenChange={setEditOpen}><SheetContent side="bottom" className="mx-auto max-w-lg rounded-t-lg bg-background"><SheetHeader><SheetTitle className="font-serif text-2xl font-normal">Edit profile</SheetTitle></SheetHeader><label className="mt-5 block text-xs text-muted-foreground" htmlFor="profile-bio">Bio</label><div className="relative mt-2"><textarea id="profile-bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={280} rows={4} className="w-full resize-none rounded-md border border-input bg-background p-3 pr-12 text-sm focus:outline-none focus:ring-1 focus:ring-ring" /><DictateButton className="absolute bottom-3 right-3" value={bio} onChange={setBio} maxLength={280} /></div><p className="mt-1 text-right text-[11px] text-muted-foreground">{bio.length}/280</p><div className="mt-4 flex justify-end gap-2"><Button variant="ghost" onClick={() => setEditOpen(false)}>Cancel</Button><Button disabled={edit.isPending} onClick={() => edit.mutate()}>{edit.isPending ? "Saving…" : "Save profile"}</Button></div></SheetContent></Sheet>
-    {activeCoverStory && <CoverPickerDialog open={!!coverEditFor} onOpenChange={(open) => { if (!open) setCoverEditFor(null); }} current={activeCoverStory.cover} title={activeCoverStory.title} tagline={activeCoverStory.tagline} onPick={(url) => { coverMutation.mutate({ storyId: activeCoverStory.id, coverUrl: url }); setCoverEditFor(null); }} />}
+    {activeCoverStory && <CoverPickerDialog open={!!coverEditFor} onOpenChange={(open) => { if (!open) setCoverEditFor(null); }} current={activeCoverStory.cover} title={activeCoverStory.title} tagline={activeCoverStory.tagline} onPick={(url, coverStyle) => { coverMutation.mutate({ storyId: activeCoverStory.id, coverUrl: url, ...(coverStyle ? { coverStyle } : {}) }); setCoverEditFor(null); }} />}
     <AlertDialog open={signOutOpen} onOpenChange={setSignOutOpen}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Sign out?</AlertDialogTitle><AlertDialogDescription>Your stories, stars, and follows stay with your account.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => signOut()}>Sign out</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
   </main>;
 }

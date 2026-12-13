@@ -2,29 +2,35 @@ import { generateImage } from '@lovable.dev/ai-gateway';
 import { supabaseAdmin } from '@/integrations/supabase/client.server';
 import { normalizeCast } from './cast';
 import { CHARACTER_CARD_COST, characterCardPrompt, producerRank } from './producer-studio';
-import { type VisualStyle } from './visual-ladder';
+import { DEFAULT_ART_STYLE, isArtStyle, resolveCharacterCardStyle, type ArtStyleId, type VisualStyle } from './art-styles';
+import { loadVisualAccess } from './visual-access.server';
 
 export async function studioData(userId: string, storyId: string) {
-  const [{ data: story, error }, { data: rows, error: cardsError }] = await Promise.all([
-    supabaseAdmin.from('stories').select('story_cast').eq('id', storyId).is('archived_at', null).maybeSingle(),
+  const [{ data: story, error }, { data: rows, error: cardsError }, access, { count }] = await Promise.all([
+    supabaseAdmin.from('stories').select('story_cast,cover_style').eq('id', storyId).is('archived_at', null).maybeSingle(),
     supabaseAdmin.from('character_cards').select('id,character_name,anchor,style,media_path,status,profiles:producer_id(handle)').eq('story_id', storyId).order('created_at').limit(6),
+    loadVisualAccess(userId),
+    supabaseAdmin.from('drop_visuals').select('id', { count: 'exact', head: true }).eq('producer_id', userId).eq('kind', 'video').eq('status', 'ready'),
   ]);
   if (error || cardsError || !story) throw new Error('Story unavailable');
   const cards = await Promise.all((rows ?? []).map(async r => {
     const signed = r.status === 'ready' && r.media_path ? await supabaseAdmin.storage.from('drop-visuals').createSignedUrl(r.media_path, 60) : null;
     return { id: r.id, name: r.character_name, anchor: r.anchor, style: r.style as VisualStyle, status: r.status, portraitUrl: signed?.data?.signedUrl ?? null, producer: r.profiles?.handle ?? null };
   }));
-  const { count } = await supabaseAdmin.from('drop_visuals').select('id', { count: 'exact', head: true }).eq('producer_id', userId).eq('kind', 'video').eq('status', 'ready');
-  return { rank: producerRank(count ?? 0), cast: normalizeCast(story.story_cast), cards };
+  const storyStyle = isArtStyle(story.cover_style) ? story.cover_style : DEFAULT_ART_STYLE;
+  const activeStyle = resolveCharacterCardStyle({ coverStyle: storyStyle, chosenStyle: storyStyle, existingStyles: rows ?? [], isPro: access.isPro });
+  return { rank: producerRank(count ?? 0), cast: normalizeCast(story.story_cast), cards, isPro: access.isPro, storyStyle, activeStyle };
 }
 
-export async function generateCharacterCard(userId: string, storyId: string, name: string, chosenStyle: VisualStyle) {
-  const { data: story } = await supabaseAdmin.from('stories').select('title,story_cast').eq('id', storyId).is('archived_at', null).maybeSingle();
+export async function generateCharacterCard(userId: string, storyId: string, name: string, chosenStyle: ArtStyleId) {
+  const [{ data: story }, access] = await Promise.all([
+    supabaseAdmin.from('stories').select('title,story_cast,cover_style').eq('id', storyId).is('archived_at', null).maybeSingle(),
+    loadVisualAccess(userId),
+  ]);
   const member = normalizeCast(story?.story_cast).find(m => m.name.toLowerCase() === name.toLowerCase());
   if (!story || !member) throw new Error('Choose a character from the saved story cast');
   const { data: existing } = await supabaseAdmin.from('character_cards').select('id,status,style').eq('story_id', storyId).order('created_at').limit(6);
-  const prior = existing?.find(c => c.status !== 'failed');
-  const style = (prior?.style ?? chosenStyle) as VisualStyle;
+  const style = resolveCharacterCardStyle({ coverStyle: story.cover_style, chosenStyle, existingStyles: existing ?? [], isPro: access.isPro });
   const { data: wallet } = await supabaseAdmin.from('wallet_balances').select('available').eq('user_id', userId).maybeSingle();
   if (Number(wallet?.available ?? 0) < CHARACTER_CARD_COST) throw new Error('A character card costs 50 stars');
   const { data: card, error } = await supabaseAdmin.from('character_cards').insert({ story_id: storyId, character_name: member.name, anchor: member.anchor, style, producer_id: userId, cost: CHARACTER_CARD_COST }).select('id').single();
