@@ -13,7 +13,6 @@ import { BackButton } from "@/components/fs/BackButton";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { createStoryFn } from "@/lib/story.functions";
-import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { PublishCelebrationOverlay } from "@/components/fs/intro/FirstPublishOverlay";
 import { inviteCollaboratorsFn, type CollabRole } from "@/lib/collaborators.functions";
 import { streamImage } from "@/lib/streamImage";
@@ -415,94 +414,6 @@ function CreateStoryRoute() {
     );
   };
 
-  const stepDone = (i: number) => {
-    if (i === 0) return step0Ok && step > 0;
-    if (i === 1) return !!coverUrl;
-    return false;
-  };
-
-  const railLeft = (
-    <RailSection label="steps">
-      <ol className="space-y-1">
-        {STEPS.map((label, i) => {
-          const state = stepDone(i) ? "done" : i === step ? "active" : i < step ? "done" : "todo";
-          return (
-            <li key={label}>
-              <button
-                onClick={() => i <= step && goStep(i)}
-                disabled={i > step}
-                className={cn(
-                  "w-full text-left flex items-center gap-2.5 px-2 py-2 rounded-md text-[12px] lowercase transition-colors",
-                  state === "active" && "bg-foreground/[0.04] text-foreground",
-                  state === "done" && "text-foreground/70 hover:bg-foreground/[0.03]",
-                  state === "todo" && "text-foreground/60 cursor-not-allowed",
-                )}
-              >
-                <span
-                  className={cn(
-                    "size-5 rounded-full inline-flex items-center justify-center text-[10px] tabular-nums",
-                    state === "active" && "bg-foreground text-background",
-                    state === "done" && "bg-foreground/70 text-background",
-                    state === "todo" && "bg-foreground/10",
-                  )}
-                >
-                  {i + 1}
-                </span>
-                {label}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </RailSection>
-  );
-
-  const railRight = (
-    <div>
-      <RailSection label="live preview">
-        <div
-          className={cn(
-            "aspect-[4/5] w-full rounded-xl bg-gradient-to-br relative overflow-hidden ring-1 ring-foreground/5",
-            DEFAULT_GRADIENT,
-          )}
-        >
-          {coverUrl && (
-            <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-foreground/70 via-foreground/10 to-transparent" />
-          <div className="absolute bottom-3 left-3 right-3">
-            <div className="font-serif text-base text-background line-clamp-2 leading-tight">
-              {title.trim() || "untitled story"}
-            </div>
-            <div className="text-[10px] text-background/80 mt-1 line-clamp-2">
-              {tagline.trim() || "a line that pulls a reader in."}
-            </div>
-          </div>
-        </div>
-      </RailSection>
-      <RailSection label="summary">
-        <ul className="space-y-1.5 text-[11px] lowercase text-foreground/65">
-          <li className="flex justify-between gap-2">
-            <span>title</span>
-            <span className="truncate text-foreground/85 normal-case">{title.trim() || "—"}</span>
-          </li>
-          <li className="flex justify-between gap-2">
-            <span>genre</span>
-            <span className="truncate text-foreground/85">{tags.join(", ") || "—"}</span>
-          </li>
-          <li className="flex justify-between gap-2">
-            <span>cadence</span>
-            <span className="truncate text-foreground/85">{cadence.label}</span>
-          </li>
-          <li className="flex justify-between gap-2">
-            <span>opening drop</span>
-            <span className="tabular-nums text-foreground/85">{beatLen}/280</span>
-          </li>
-        </ul>
-      </RailSection>
-    </div>
-  );
-
   if (firstPublishStoryId && publishedStory) {
     return (
         <PublishCelebrationOverlay
@@ -517,7 +428,7 @@ function CreateStoryRoute() {
   return (
     <SoftDissolve className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
-        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3 lg:max-w-[1280px]">
+        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3 lg:max-w-[640px]">
           <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <ol className="flex-1 flex items-center justify-center gap-4 sm:gap-6">
             {STEPS.map((label, i) => (
@@ -547,8 +458,7 @@ function CreateStoryRoute() {
         </div>
       </header>
 
-      <DesktopShell railTopClassName="top-14" left={railLeft} right={railRight} center={
-      <main className={cn("max-w-[520px] mx-auto pt-2 pb-28", step === 1 ? "px-4 sm:px-6" : "px-6", step === 0 && "lg:max-w-[1040px]")}>
+      <main className={cn("max-w-[520px] mx-auto pt-2 pb-28", step === 1 ? "px-4 sm:px-6" : "px-6", step === 0 && "lg:max-w-[640px]")}>
         {step === 0 && !user && (
           <div className="mb-4 p-3 rounded-xl bg-foreground/[0.04] text-[11px] text-foreground/70 lowercase flex items-center justify-between gap-3">
             <span>drafting as a guest. your draft is saved on this device — sign in to launch.</span>
@@ -871,17 +781,16 @@ function CreateStoryRoute() {
           </div>
         )}
       </main>
-      } />
 
       {/* sticky bottom action bar */}
       <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5 z-30">
         {step === 0 && !step0Ok && missingHint && isJacketComplete(title, tagline, tags.length) && (
-          <p className="max-w-[520px] mx-auto px-6 pt-2 -mb-2 text-[10px] text-foreground/65 lowercase text-right">
+          <p className="max-w-[520px] lg:max-w-[640px] mx-auto px-6 pt-2 -mb-2 text-[10px] text-foreground/65 lowercase text-right">
             {missingHint}
           </p>
         )}
         {step === 0 && !isJacketComplete(title, tagline, tags.length) ? (
-        <div className="max-w-[520px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-center">
+        <div className="max-w-[520px] lg:max-w-[640px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-center">
           <span
             aria-disabled="true"
             className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[12px] lowercase text-foreground/65 ring-1 ring-foreground/20 bg-foreground/[0.03] cursor-not-allowed select-none animate-in fade-in duration-300"
@@ -891,7 +800,7 @@ function CreateStoryRoute() {
           </span>
         </div>
         ) : (
-        <div className="max-w-[520px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-between gap-3 animate-in fade-in duration-300">
+        <div className="max-w-[520px] lg:max-w-[640px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-between gap-3 animate-in fade-in duration-300">
           <button
             onClick={() => (step === 0 ? navigate({ to: "/" }) : goStep(step - 1))}
             className="text-[12px] text-foreground/75 hover:text-foreground lowercase"
@@ -1063,14 +972,6 @@ function PitchStep({
   const revealed = useRef(jacketComplete);
   const jacketRef = useRef<HTMLDivElement>(null);
   const [jacketCollapsed, setJacketCollapsed] = useState(jacketComplete);
-  const [isDesktop, setIsDesktop] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const sync = () => setIsDesktop(mq.matches);
-    sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
-  }, []);
   const focusOpening = () => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.setTimeout(() => {
@@ -1085,25 +986,24 @@ function PitchStep({
       // Never collapse the jacket out from under someone still typing in it.
       if (jacketRef.current?.contains(document.activeElement) && document.activeElement?.tagName === "TEXTAREA") return;
       revealed.current = true;
-      if (window.matchMedia("(min-width: 1024px)").matches) return;
       setJacketCollapsed(true);
       focusOpening();
     }, 520);
     return () => window.clearTimeout(timer);
   }, [jacketComplete]);
   const onJacketBlur = (e: FocusEvent<HTMLDivElement>) => {
-    if (!jacketComplete || revealed.current || isDesktop) return;
+    if (!jacketComplete || revealed.current) return;
     if (e.relatedTarget && jacketRef.current?.contains(e.relatedTarget as Node)) return;
     revealed.current = true;
     setJacketCollapsed(true);
     focusOpening();
   };
-  const showOpening = jacketComplete || isDesktop;
-  const collapsed = jacketCollapsed && jacketComplete && !isDesktop;
+  const showOpening = jacketComplete;
+  const collapsed = jacketCollapsed && jacketComplete;
   const genreLabels = tags.map((id) => ALL_TAGS.find((t) => t.id === id)?.label ?? id).join(", ");
 
   return (
-    <div className={cn("pt-4 animate-in fade-in duration-300 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-12 lg:items-start", slideCls)}>
+    <div className={cn("pt-4 animate-in fade-in duration-300", slideCls)}>
       {collapsed && (
         <button
           type="button"
@@ -1119,7 +1019,7 @@ function PitchStep({
           <span className="shrink-0 text-[11px] text-foreground/65 underline underline-offset-4">edit</span>
         </button>
       )}
-      <div ref={jacketRef} onBlur={onJacketBlur} hidden={collapsed} className="space-y-5 lg:sticky lg:top-20">
+      <div ref={jacketRef} onBlur={onJacketBlur} hidden={collapsed} className="space-y-5">
       <Field label="front cover title">
         <div className="relative">
           <textarea
@@ -1182,7 +1082,7 @@ function PitchStep({
         inert={!showOpening}
         aria-hidden={!showOpening}
         className={cn(
-          "grid transition-all duration-500 ease-out scroll-mt-20 lg:pt-0",
+          "grid transition-all duration-500 ease-out scroll-mt-20",
           showOpening
             ? cn("grid-rows-[1fr] opacity-100 translate-y-0", collapsed ? "pt-5" : "pt-8")
             : "grid-rows-[0fr] opacity-0 -translate-y-2 pointer-events-none",
@@ -1203,7 +1103,7 @@ function PitchStep({
                     el.style.height = `${el.scrollHeight}px`;
                   }
                 }}
-                className="w-full min-h-40 lg:min-h-64 bg-transparent outline-none font-serif text-xl leading-relaxed placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors pt-2 pb-11 resize-none overflow-hidden"
+                className="w-full min-h-40 bg-transparent outline-none font-serif text-xl leading-relaxed placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors pt-2 pb-11 resize-none overflow-hidden"
               />
               <DictateButton
                 inactiveClassName="text-foreground/65 group-focus-within:text-foreground/75"
@@ -1229,7 +1129,7 @@ function PitchStep({
           </Field>
         </div>
       </div>
-      <div className="pt-5 lg:col-start-2">
+      <div className="pt-5">
       <Field label="genre · pick up to 3">
         <div ref={genrePillsRef} role="group" aria-label="Genre choices" className="genre-bubbles flex flex-wrap gap-1.5 pt-1">
           {shownTags.map((t) => {
