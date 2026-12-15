@@ -54,12 +54,12 @@ export function StoreDialog() {
 
   const checkout = useMutation({
     mutationFn: (item: "stars_100" | "stars_300" | "stars_750" | "stars_2000" | "pro_monthly") => createCheckout({ data: { item } }),
-    onSuccess: ({ url }) => { window.open(url, "_blank", "noopener"); },
+    onSuccess: ({ url }) => { window.location.assign(url); },
     onError: () => toast.error("Checkout couldn't open. Please try again."),
   });
   const portal = useMutation({
     mutationFn: () => openPortal(),
-    onSuccess: ({ url }) => { window.open(url, "_blank", "noopener"); },
+    onSuccess: ({ url }) => { window.location.assign(url); },
     onError: () => toast.error("Couldn't open subscription settings."),
   });
   const buy = (item: Parameters<typeof checkout.mutate>[0]) => {
