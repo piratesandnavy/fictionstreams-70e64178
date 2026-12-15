@@ -218,6 +218,13 @@
       "when": 1797322983801,
       "tag": "0030_security_hardening_bets_roles_story_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797359852442,
+      "tag": "0031_profile_avatars_owner_only_listing",
+      "breakpoints": true
     }
   ]
 }

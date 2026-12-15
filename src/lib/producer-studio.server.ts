@@ -5,13 +5,24 @@ import { CHARACTER_CARD_COST, characterCardPrompt, producerRank } from './produc
 import { DEFAULT_ART_STYLE, isArtStyle, resolveCharacterCardStyle, type ArtStyleId, type VisualStyle } from './art-styles';
 import { loadVisualAccess } from './visual-access.server';
 import { assertArtStyleAccess } from './art-style-access.server';
+import { canEditStoryCast } from './security-guards';
+
+/** Whether this account is the story's creator or an invited co-author/editor. */
+export async function isCastEditor(userId: string, storyId: string) {
+  const [{ data: story }, { data: collab }] = await Promise.all([
+    supabaseAdmin.from('stories').select('author_id').eq('id', storyId).is('archived_at', null).maybeSingle(),
+    supabaseAdmin.from('story_collaborators').select('role').eq('story_id', storyId).eq('user_id', userId).maybeSingle(),
+  ]);
+  return !!story && canEditStoryCast(userId, story.author_id, collab?.role);
+}
 
 export async function studioData(userId: string, storyId: string) {
-  const [{ data: story, error }, { data: rows, error: cardsError }, access, { count }] = await Promise.all([
+  const [{ data: story, error }, { data: rows, error: cardsError }, access, { count }, canEditCast] = await Promise.all([
     supabaseAdmin.from('stories').select('story_cast,cover_style').eq('id', storyId).is('archived_at', null).maybeSingle(),
     supabaseAdmin.from('character_cards').select('id,character_name,anchor,style,media_path,status,profiles:producer_id(handle)').eq('story_id', storyId).order('created_at').limit(6),
     loadVisualAccess(userId),
     supabaseAdmin.from('drop_visuals').select('id', { count: 'exact', head: true }).eq('producer_id', userId).eq('kind', 'video').eq('status', 'ready'),
+    isCastEditor(userId, storyId),
   ]);
   if (error || cardsError || !story) throw new Error('Story unavailable');
   const cards = await Promise.all((rows ?? []).map(async r => {
@@ -20,7 +31,7 @@ export async function studioData(userId: string, storyId: string) {
   }));
   const storyStyle = isArtStyle(story.cover_style) ? story.cover_style : DEFAULT_ART_STYLE;
   const activeStyle = resolveCharacterCardStyle({ coverStyle: storyStyle, chosenStyle: storyStyle, existingStyles: rows ?? [], isPro: access.isPro });
-  return { rank: producerRank(count ?? 0), cast: normalizeCast(story.story_cast), cards, isPro: access.isPro, storyStyle, activeStyle };
+  return { rank: producerRank(count ?? 0), cast: normalizeCast(story.story_cast), cards, isPro: access.isPro, storyStyle, activeStyle, canEditCast };
 }
 
 export async function generateCharacterCard(userId: string, storyId: string, name: string, chosenStyle: ArtStyleId) {
@@ -107,8 +118,9 @@ export async function redesignCharacterCard(userId: string, storyId: string, car
   }
 }
 
-/** Append characters to the saved story cast; normalizeCast dedupes and caps at CAST_MAX. */
-export async function addToStoryCast(storyId: string, members: { name: string; anchor: string }[]) {
+/** Append characters to the saved story cast (creator and invited writers only); normalizeCast dedupes and caps at CAST_MAX. */
+export async function addToStoryCast(userId: string, storyId: string, members: { name: string; anchor: string }[]) {
+  if (!(await isCastEditor(userId, storyId))) throw new Error("Only the story's writers can change its cast");
   const { data: story } = await supabaseAdmin.from('stories').select('story_cast').eq('id', storyId).is('archived_at', null).maybeSingle();
   if (!story) throw new Error('Story unavailable');
   const before = normalizeCast(story.story_cast);

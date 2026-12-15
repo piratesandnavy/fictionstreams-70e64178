@@ -125,8 +125,8 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
                 </article>;
               })}
             </div>
-            {studio.data.cast.length === 0 && !adding && <p className="text-sm text-foreground/65">Add a character or scan the canon drops to begin casting.</p>}
-            {studio.data.cast.length < CAST_MAX && (adding ? <form className="space-y-2 rounded-lg border border-border p-3" onSubmit={e => { e.preventDefault(); if (newName.trim()) add.mutate(); }}>
+            {studio.data.cast.length === 0 && !adding && <p className="text-sm text-foreground/65">{studio.data.canEditCast ? 'Add a character or scan the canon drops to begin casting.' : "The story's writers haven't added a cast yet."}</p>}
+            {studio.data.canEditCast && studio.data.cast.length < CAST_MAX && (adding ? <form className="space-y-2 rounded-lg border border-border p-3" onSubmit={e => { e.preventDefault(); if (newName.trim()) add.mutate(); }}>
               <p className="text-sm font-medium">Add character to cast</p>
               <input aria-label="Character name" value={newName} maxLength={CAST_NAME_MAX} onChange={e => setNewName(e.target.value)} placeholder="Name" className="w-full border-b border-border bg-transparent py-1 text-sm outline-hidden focus:border-foreground/40" />
               <input aria-label="Look or role" value={newAnchor} maxLength={CAST_ANCHOR_MAX} onChange={e => setNewAnchor(e.target.value)} placeholder="Look or role, e.g. leather jacket, dark bun" className="w-full border-b border-border bg-transparent py-1 text-sm outline-hidden focus:border-foreground/40" />

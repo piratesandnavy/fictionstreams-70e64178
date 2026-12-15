@@ -22,3 +22,9 @@ export function invitationBelongsTo(inv: InvitationTarget, viewer: InvitationVie
   if (inv.invitee_email) return !!viewer.email && viewer.email.toLowerCase() === inv.invitee_email.toLowerCase();
   return true;
 }
+
+/** The saved cast belongs to the story's writers: its creator and invited co-authors or editors, never viewers or other readers. */
+export function canEditStoryCast(userId: string, authorId: string | null | undefined, collaboratorRole: string | null | undefined): boolean {
+  if (!userId) return false;
+  return authorId === userId || collaboratorRole === "co_author" || collaboratorRole === "editor";
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PRIMARY_ORIGIN, invitationBelongsTo, safeReturnOrigin } from "./security-guards.ts";
+import { PRIMARY_ORIGIN, canEditStoryCast, invitationBelongsTo, safeReturnOrigin } from "./security-guards.ts";
 
 describe("safeReturnOrigin", () => {
   it("keeps the app's own sites and previews", () => {
@@ -25,5 +25,18 @@ describe("invitationBelongsTo", () => {
     assert.equal(invitationBelongsTo({ ...open, invitee_handle: "@julian" }, viewer), false);
     assert.equal(invitationBelongsTo({ ...open, invitee_email: "other@example.com" }, viewer), false);
     assert.equal(invitationBelongsTo({ ...open, invitee_email: "maya@example.com" }, { ...viewer, email: null }), false);
+  });
+});
+
+describe("canEditStoryCast", () => {
+  it("lets the creator and invited writers change the cast", () => {
+    assert.equal(canEditStoryCast("u1", "u1", null), true);
+    assert.equal(canEditStoryCast("u2", "u1", "co_author"), true);
+    assert.equal(canEditStoryCast("u2", "u1", "editor"), true);
+  });
+  it("refuses other readers and view-only collaborators", () => {
+    assert.equal(canEditStoryCast("u2", "u1", null), false);
+    assert.equal(canEditStoryCast("u2", "u1", "viewer"), false);
+    assert.equal(canEditStoryCast("", "", null), false);
   });
 });
