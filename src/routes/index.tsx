@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
 import { listStoriesFn } from "@/lib/stories.functions";
 import { listContinueReadingFn } from "@/lib/reader.functions";
-import { Search, Flame, Sparkles, BookmarkCheck, PenSquare, BookOpen, Vote, GitBranch, RotateCcw, Users, MessagesSquare, Pause, Play } from "lucide-react";
+import { Search, Flame, Sparkles, BookmarkCheck, PenSquare, BookOpen, Vote, GitBranch, RotateCcw, Users, MessagesSquare } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { useFsUi } from "@/components/fs/FsUiContext";
@@ -42,7 +42,10 @@ export const Route = createFileRoute("/")({
     ],
     links: [{ rel: "canonical", href: "https://fictionstreams.com/" }],
   }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(storiesQueryOptions),
+  loader: async ({ context }) => {
+    await context.queryClient.ensureQueryData(storiesQueryOptions);
+    return { headlineIndex: Math.floor(Math.random() * HERO_HEADLINES.length) };
+  },
   component: Discovery,
   errorComponent: ({ error }) => (
     <div className="min-h-screen flex items-center justify-center px-6 text-center">
@@ -97,6 +100,7 @@ function parseStakes(s: string): number {
 }
 
 function Discovery() {
+  const { headlineIndex } = Route.useLoaderData();
   const { data: stories } = useSuspenseQuery(storiesQueryOptions);
   const [filter, setFilter] = useState<FilterId>("all");
   const [tag, setTag] = useState<StoryTag | "any">("any");
@@ -325,7 +329,7 @@ function Discovery() {
         center={
           <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
             <section className="mb-8">
-              <RotatingHeadline />
+              <HeroHeadline index={headlineIndex} />
               <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide inline-flex items-center gap-2 flex-wrap">
                 collaborative
                 <span
@@ -430,53 +434,17 @@ function Discovery() {
   );
 }
 
-function RotatingHeadline() {
-  const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
+function HeroHeadline({ index }: { index: number }) {
   const headline = HERO_HEADLINES[index] ?? HERO_HEADLINES[0];
 
-  useEffect(() => {
-    setPlaying(!window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  }, []);
-
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(
-      () => setIndex((current) => (current + 1) % HERO_HEADLINES.length),
-      6000,
-    );
-    return () => window.clearInterval(timer);
-  }, [playing]);
-
   return (
-    <>
-      <h2
-        className="min-h-[3.15em] font-serif italic text-[46px] sm:text-[56px] leading-[1.05] tracking-tight text-foreground text-balance"
-        aria-live="off"
-      >
-        <span
-          key={index}
-          className="block animate-in fade-in slide-in-from-bottom-2 duration-500"
-        >
-          {headline.map((line, lineIndex) => (
-            <span key={line} className={cn("block", lineIndex > 0 && "text-foreground/85")}>
-              {line}
-            </span>
-          ))}
+    <h2 className="min-h-[3.15em] font-serif italic text-[46px] sm:text-[56px] leading-[1.05] tracking-tight text-foreground text-balance">
+      {headline.map((line, lineIndex) => (
+        <span key={line} className={cn("block", lineIndex > 0 && "text-foreground/85")}>
+          {line}
         </span>
-      </h2>
-      <div className="mt-1 flex justify-end">
-        <button
-          type="button"
-          onClick={() => setPlaying((current) => !current)}
-          className="inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[10px] text-foreground/45 transition-colors hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          aria-label={playing ? "Pause rotating headline" : "Play rotating headline"}
-        >
-          {playing ? <Pause className="size-3" /> : <Play className="size-3" />}
-          {playing ? "pause headline" : "play headline"}
-        </button>
-      </div>
-    </>
+      ))}
+    </h2>
   );
 }
 
