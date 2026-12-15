@@ -18,11 +18,11 @@ export const producerStudioFn = createServerFn({ method: 'GET' }).middleware([re
   const { studioData } = await import('./producer-studio.server');
   return { ...(await studioData(context.userId, storyId)), storyId, canonText };
 });
-export const generateCharacterCardFn = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).validator(d => z.object({ storyId: z.string().min(1).max(200), name: z.string().min(1).max(40), style: z.enum(STYLES) }).parse(d)).handler(async ({ data, context }) => {
+export const generateCharacterCardFn = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).validator(d => z.object({ storyId: z.string().min(1).max(200), name: z.string().min(1).max(40), style: z.enum(STYLES), title: z.string().trim().max(40).optional() }).parse(d)).handler(async ({ data, context }) => {
   const { data: story } = await context.supabase.from('stories').select('id').eq('id', data.storyId).is('archived_at', null).maybeSingle();
   if (!story) throw new Error('Story unavailable');
   const { generateCharacterCard } = await import('./producer-studio.server');
-  return generateCharacterCard(context.userId, data.storyId, data.name, data.style);
+  return generateCharacterCard(context.userId, data.storyId, data.name, data.style, data.title);
 });
 export const redesignCharacterCardFn = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).validator(d => z.object({ storyId: z.string().min(1).max(200), cardId: z.string().uuid() }).parse(d)).handler(async ({ data, context }) => {
   const { data: story } = await context.supabase.from('stories').select('id').eq('id', data.storyId).is('archived_at', null).maybeSingle();

@@ -221,7 +221,8 @@ export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode
         <Clapperboard className="size-3 shrink-0 text-accent" aria-hidden />
         <span className="min-w-0 truncate">
           {formatLabel}
-          {v.producer ? ` by ${v.producer}` : ""} · {v.unlockPrice}★
+          {v.producer ? ` by ${v.producer}` : ""}
+          {v.castBy ? ` · Cast by ${v.castBy}` : ""} · {v.unlockPrice}★
         </span>
         <span className="h-px min-w-4 flex-1 bg-border" aria-hidden />
       </button>
@@ -372,6 +373,19 @@ export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode
           <p className="mt-2 text-[11px] font-medium text-accent">
             Founding Producer · first{" "}
             {v.panelCount > 1 ? "storyboard" : v.kind === "panel" ? "panel" : "film clip"}
+          </p>
+        )}
+        {v.castBy && (
+          <p className="mt-2 text-[11px] text-foreground/65">
+            Cast by{" "}
+            <Link
+              to="/u/$handle"
+              params={{ handle: v.castBy.replace(/^@+/, "") }}
+              className="underline underline-offset-2"
+            >
+              {v.castBy}
+            </Link>
+            {v.kind === "video" && " · 2★ per paid unlock"}
           </p>
         )}
         {v.author && (

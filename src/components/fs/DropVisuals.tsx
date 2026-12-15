@@ -45,6 +45,7 @@ import {
   type StoryboardPanelCount,
 } from "@/lib/visual-ladder";
 import { artStyleLabel, DEFAULT_ART_STYLE, isProArtStyle } from "@/lib/art-styles";
+import { CAST_ROYALTY, deckLabel, defaultDeck } from "@/lib/producer-studio";
 
 function Pills<T extends string>({
   label,
@@ -127,6 +128,11 @@ export function DropVisuals({
   const [panelCount, setPanelCount] = useState<StoryboardPanelCount>(2);
   const [panelDirections, setPanelDirections] = useState<string[]>(["", "", ""]);
   const style = DEFAULT_ART_STYLE;
+  // undefined = not chosen yet, so the producer's own (else the author's) deck is used.
+  const [deckChoice, setDeckChoice] = useState<string | undefined>(undefined);
+  const decks = studio.data?.decks ?? [];
+  const deck = decks.find((d) => d.id === deckChoice) ?? defaultDeck(decks);
+  const borrowedDeck = !!deck && !deck.isMine;
   const [scene, setScene] = useState("");
   const [music, setMusic] = useState<MusicMood>("cinematic strings");
   const [voice, setVoice] = useState(false);
@@ -156,6 +162,7 @@ export function DropVisuals({
           panelCount,
           panelDirections: kind === "storyboard" ? panelDirections.slice(0, panelCount) : [],
           style,
+          ...(deck ? { deckId: deck.id } : {}),
           scene,
           music,
           voice,
@@ -204,13 +211,14 @@ export function DropVisuals({
   const formatName =
     kind === "storyboard" ? "Storyboard" : kind === "panel" ? "Panel" : "Film Clip";
   const locked = !!cd?.locked;
-  const styleLocked = !!studio.data && isProArtStyle(studio.data.activeStyle) && !studio.data.isPro;
+  const sceneStyle = deck?.style ?? studio.data?.storyStyle ?? DEFAULT_ART_STYLE;
+  const styleLocked = !!studio.data && isProArtStyle(sceneStyle) && !studio.data.isPro;
   const openSceneStore = () => {
     setOpen(false);
     openStore();
   };
   const refsReady = selectedCast.filter((member) =>
-    studio.data?.cards.some(
+    deck?.cards.some(
       (card) => card.name.toLowerCase() === member.name.toLowerCase() && card.status === "ready",
     ),
   );
@@ -341,16 +349,57 @@ export function DropVisuals({
                     Retry loading continuity
                   </Button>
                 )}
-                {studio.data && (
+                {studio.data && decks.length === 0 && (
                   <div className="flex items-center gap-2 rounded-lg ring-1 ring-foreground/10 px-3 py-2 text-xs">
                     <Lock className="size-3 shrink-0 text-accent" />
                     <span>
-                      Style · <b>{artStyleLabel(studio.data.activeStyle)}</b>
+                      Style · <b>{artStyleLabel(sceneStyle)}</b>
                       <span className="block text-foreground/65">
-                        Shared story look · not changed by scene direction
+                        No cast deck yet · start one in Character Sheet to lock likenesses
                       </span>
                     </span>
                   </div>
+                )}
+                {decks.length > 0 && (
+                  <section className="space-y-2">
+                    <h3 className="text-xs font-medium">Cast deck · look and likenesses</h3>
+                    <div className="space-y-1.5" role="radiogroup" aria-label="Cast deck">
+                      {decks.map((item) => {
+                        const selected = deck?.id === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            data-testid="cut-deck"
+                            onClick={() => setDeckChoice(item.id)}
+                            className={cn(
+                              "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs ring-1",
+                              selected ? "ring-accent bg-accent/10" : "ring-foreground/15",
+                            )}
+                          >
+                            <Check
+                              className={cn("size-3 shrink-0 text-accent", !selected && "invisible")}
+                            />
+                            <span className="min-w-0 flex-1">
+                              <b className="font-medium">{deckLabel(item)}</b>
+                              <span className="text-foreground/65">
+                                {" "}
+                                · {artStyleLabel(item.style)}
+                                {item.isMine ? " · yours" : item.owner ? ` · by ${item.owner}` : ""}
+                              </span>
+                              {!item.isMine && kind === "video" && (
+                                <span className="block text-[11px] text-foreground/65">
+                                  Its owner earns {CAST_ROYALTY}★ of your 9★ per unlock
+                                </span>
+                              )}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
                 )}
                 {castQuery.isLoading && (
                   <p role="status" className="text-xs text-foreground/65">
@@ -420,7 +469,7 @@ export function DropVisuals({
                               )}
                             </dt>
                             <dd className="mt-0.5 leading-relaxed text-foreground/65">
-                              {studio.data?.cards.find(
+                              {deck?.cards.find(
                                 (c) =>
                                   c.name.toLowerCase() === member.name.toLowerCase() &&
                                   c.status === "ready",
@@ -568,7 +617,7 @@ export function DropVisuals({
                   </p>
                   <p className="mt-1 text-foreground/65">
                     Produced by you · original writer stays credited. You earn{" "}
-                    {unlockSplit(storedKind).producer}★ per paid{" "}
+                    {unlockSplit(storedKind, borrowedDeck).producer}★ per paid{" "}
                     {kind === "storyboard" ? "storyboard" : kind === "panel" ? "panel" : "clip"}{" "}
                     unlock.{kind === "storyboard" && " One unlock opens the whole sequence."}
                     {kind === "video" && " The drop’s writer earns 3★."}

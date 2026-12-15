@@ -83,6 +83,7 @@ export const createVisualFn = createServerFn({ method: "POST" })
           .max(3)
           .default([]),
         style: z.enum(STYLES),
+        deckId: z.string().uuid().optional(),
         scene: z
           .string()
           .max(SCENE_MAX * 2)

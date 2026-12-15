@@ -120,11 +120,13 @@ export function orderCuts<T extends { is_founding: boolean; votes: number; creat
 /** Permanent unlock prices and funded producer / canon-author / platform shares. */
 export const UNLOCK_PRICE: Record<VisualKind, number> = { panel: 2, video: 20 };
 
-export function unlockSplit(kind: VisualKind) {
+/** borrowedDeck: the cut used another producer's cast deck; on videos its owner takes 2★ of the producer's share. */
+export function unlockSplit(kind: VisualKind, borrowedDeck = false) {
   const price = UNLOCK_PRICE[kind];
-  const producer = kind === "video" ? 9 : 1;
+  const cast = kind === "video" && borrowedDeck ? 2 : 0;
+  const producer = (kind === "video" ? 9 : 1) - cast;
   const author = kind === "video" ? 3 : 0;
-  return { price, producer, author, treasury: price - producer - author };
+  return { price, producer, author, cast, treasury: price - producer - author - cast };
 }
 
 /** Producers always see their own visuals; everyone else needs a paid unlock. */

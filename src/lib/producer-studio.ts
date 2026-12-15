@@ -1,6 +1,22 @@
 import type { CastMember } from './cast';
-import { artStyleDirective, type VisualStyle } from './art-styles';
+import { artStyleDirective, artStyleLabel, type VisualStyle } from './art-styles';
 export const CHARACTER_CARD_COST = 50;
+/** Stars a deck's owner earns per paid video unlock when another producer used the deck. */
+export const CAST_ROYALTY = 2;
+export const DECK_TITLE_MAX = 40;
+export type CastDeck = { id: string; title: string | null; style: VisualStyle; owner: string | null; isMine: boolean; official: boolean; scenes: number; cards: CharacterCard[] };
+
+export function cleanDeckTitle(title: string | null | undefined) {
+  return (title ?? '').replace(/\s+/g, ' ').trim().slice(0, DECK_TITLE_MAX) || null;
+}
+/** A deck's own title, else "Canon" for the story author's deck, else its style. */
+export function deckLabel(deck: { title: string | null; official: boolean; style: string }) {
+  return deck.title || (deck.official ? 'Canon' : `${artStyleLabel(deck.style)} Cut`);
+}
+/** The deck a producer starts on: their own, else the author's, else the first listed. */
+export function defaultDeck<T extends { isMine: boolean; official: boolean }>(decks: T[]): T | null {
+  return decks.find(d => d.isMine) ?? decks.find(d => d.official) ?? decks[0] ?? null;
+}
 export type CharacterCard = { id: string; name: string; anchor: string; style: VisualStyle; portraitUrl: string | null; producer: string | null; status: string };
 
 export function producerRank(videoCount: number) {

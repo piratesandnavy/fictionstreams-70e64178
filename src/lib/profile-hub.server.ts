@@ -113,6 +113,7 @@ export async function publicProfileHub(handle: string) {
       status: "ready",
       isFounding: v.is_founding,
       producer: handle,
+      castBy: null,
       author: null,
       createdAt: v.created_at,
       votes: 0,
@@ -215,6 +216,14 @@ export async function privateProfileHub(client: SupabaseClient<Database>, userId
     .order("created_at", { ascending: false })
     .limit(200);
   if (authorError) throw new Error("Could not load your author royalties");
+  const { data: castReceipts, error: castError } = await supabaseAdmin
+    .from("drop_visual_unlocks")
+    .select("cast_share,created_at,visual_id")
+    .eq("cast_owner_id", userId)
+    .gt("cast_share", 0)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (castError) throw new Error("Could not load your cast deck royalties");
   return {
     shelf: (stories ?? [])
       .filter((s) => shelfIds.includes(s.id))
@@ -231,9 +240,17 @@ export async function privateProfileHub(client: SupabaseClient<Database>, userId
           ),
         ),
     ],
-    producerEarned: (receipts ?? []).reduce((sum, r) => sum + r.producer_share, 0),
+    producerEarned:
+      (receipts ?? []).reduce((sum, r) => sum + r.producer_share, 0) +
+      (castReceipts ?? []).reduce((sum, r) => sum + r.cast_share, 0),
     unlockCount: (receipts ?? []).length,
     activity: [
+      ...(castReceipts ?? []).map((r) => ({
+        id: `cast:${r.visual_id}:${r.created_at}`,
+        amount: r.cast_share,
+        date: r.created_at,
+        label: "Cast deck royalty",
+      })),
       ...(authorReceipts ?? []).map((r) => ({
         id: `author:${r.visual_id}:${r.created_at}`,
         amount: r.author_share,

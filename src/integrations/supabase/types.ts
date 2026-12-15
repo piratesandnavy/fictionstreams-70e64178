@@ -289,12 +289,56 @@ export type Database = {
           },
         ]
       }
+      cast_decks: {
+        Row: {
+          created_at: string
+          id: string
+          owner_id: string
+          story_id: string
+          style: string
+          title: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          owner_id: string
+          story_id: string
+          style: string
+          title?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          owner_id?: string
+          story_id?: string
+          style?: string
+          title?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cast_decks_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cast_decks_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       character_cards: {
         Row: {
           anchor: string
           character_name: string
           cost: number
           created_at: string
+          deck_id: string | null
           id: string
           media_path: string | null
           producer_id: string
@@ -308,6 +352,7 @@ export type Database = {
           character_name: string
           cost?: number
           created_at?: string
+          deck_id?: string | null
           id?: string
           media_path?: string | null
           producer_id: string
@@ -320,6 +365,7 @@ export type Database = {
           character_name?: string
           cost?: number
           created_at?: string
+          deck_id?: string | null
           id?: string
           media_path?: string | null
           producer_id?: string
@@ -328,6 +374,13 @@ export type Database = {
           style?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "character_cards_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "cast_decks"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "character_cards_producer_id_fkey"
             columns: ["producer_id"]
@@ -373,6 +426,8 @@ export type Database = {
         Row: {
           author_id: string | null
           author_share: number
+          cast_owner_id: string | null
+          cast_share: number
           cost: number
           created_at: string
           producer_share: number
@@ -383,6 +438,8 @@ export type Database = {
         Insert: {
           author_id?: string | null
           author_share?: number
+          cast_owner_id?: string | null
+          cast_share?: number
           cost: number
           created_at?: string
           producer_share: number
@@ -392,6 +449,8 @@ export type Database = {
         Update: {
           author_id?: string | null
           author_share?: number
+          cast_owner_id?: string | null
+          cast_share?: number
           cost?: number
           created_at?: string
           producer_share?: number
@@ -440,6 +499,7 @@ export type Database = {
           branch_id: string
           cost: number
           created_at: string
+          deck_id: string | null
           framing: string
           id: string
           is_founding: boolean
@@ -458,6 +518,7 @@ export type Database = {
           branch_id: string
           cost?: number
           created_at?: string
+          deck_id?: string | null
           framing: string
           id?: string
           is_founding?: boolean
@@ -475,6 +536,7 @@ export type Database = {
           branch_id?: string
           cost?: number
           created_at?: string
+          deck_id?: string | null
           framing?: string
           id?: string
           is_founding?: boolean
@@ -494,6 +556,13 @@ export type Database = {
             columns: ["branch_id"]
             isOneToOne: false
             referencedRelation: "branches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "drop_visuals_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "cast_decks"
             referencedColumns: ["id"]
           },
           {

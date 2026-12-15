@@ -40,6 +40,8 @@ export type VisualDTO = {
   status: string;
   isFounding: boolean;
   producer: string | null;
+  /** Owner of the cast deck, only when it is someone other than the producer. */
+  castBy: string | null;
   author: string | null;
   votes: number;
   votedByMe: boolean;
@@ -84,7 +86,7 @@ async function loadVisuals(
   let q = supabaseAdmin
     .from("drop_visuals")
     .select(
-      "id, branch_id, kind, style, framing, mood, media_url, panel_urls, status, is_founding, created_at, producer_id, profiles:producer_id(handle), branches!inner(profiles:author_id(handle)), drop_visual_votes(user_id), stories!inner(archived_at)",
+      "id, branch_id, kind, style, framing, mood, media_url, panel_urls, status, is_founding, created_at, producer_id, profiles:producer_id(handle), cast_decks(owner_id, profiles:owner_id(handle)), branches!inner(profiles:author_id(handle)), drop_visual_votes(user_id), stories!inner(archived_at)",
     )
     .is("stories.archived_at", null);
   if (filter.branchId) q = q.eq("branch_id", filter.branchId);
@@ -157,6 +159,10 @@ async function loadVisuals(
         status: r.status,
         isFounding: r.is_founding,
         producer: prof?.handle ?? null,
+        castBy:
+          r.cast_decks && r.cast_decks.owner_id !== r.producer_id
+            ? (r.cast_decks.profiles?.handle ?? null)
+            : null,
         author: r.branches?.profiles?.handle ?? null,
         votes: votes.length,
         votedByMe: !!userId && votes.some((v) => v.user_id === userId),
@@ -283,6 +289,7 @@ export async function createVisual(
     panelCount: StoryboardPanelCount;
     panelDirections: string[];
     style: ArtStyleId;
+    deckId?: string | undefined;
     scene: string;
     characters?: string[] | undefined;
     music?: MusicMood;
@@ -314,12 +321,24 @@ export async function createVisual(
   if (Number(w?.available ?? 0) < cost)
     return { ok: false as const, reason: "coins" as const, readyAt: null };
 
-  const { data: cards, error: cardsError } = await supabaseAdmin
-    .from("character_cards")
-    .select("character_name,anchor,style,media_path,status")
-    .eq("story_id", branch.story_id)
-    .order("created_at")
-    .limit(6);
+  // The chosen cast deck supplies both the locked style and the portraits; no deck means the cover style.
+  const { data: deck, error: deckError } = input.deckId
+    ? await supabaseAdmin
+        .from("cast_decks")
+        .select("id, style")
+        .eq("id", input.deckId)
+        .eq("story_id", branch.story_id)
+        .maybeSingle()
+    : { data: null, error: null };
+  if (deckError || (input.deckId && !deck)) throw new Error("That cast deck isn't available");
+  const { data: cards, error: cardsError } = deck
+    ? await supabaseAdmin
+        .from("character_cards")
+        .select("character_name,anchor,style,media_path,status")
+        .eq("deck_id", deck.id)
+        .order("created_at")
+        .limit(6)
+    : { data: [], error: null };
   if (cardsError) throw new Error("Could not load character references");
   const selected = selectVisualCast(story.story_cast, input.characters);
   const references = (cards ?? []).filter(
@@ -328,7 +347,7 @@ export async function createVisual(
   const style = resolveCharacterCardStyle({
     coverStyle: story.cover_style,
     chosenStyle: input.style,
-    existingStyles: cards ?? [],
+    existingStyles: deck ? [{ status: "ready", style: deck.style }] : [],
     isPro: false,
   });
   const { assertArtStyleAccess } = await import("./art-style-access.server");
@@ -348,6 +367,7 @@ export async function createVisual(
     story_id: branch.story_id,
     branch_id: branch.id,
     producer_id: userId,
+    deck_id: deck?.id ?? null,
     kind: storedKind,
     style,
     framing: FRAMINGS[0],
