@@ -2,12 +2,13 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { safeReturnOrigin } from "./security-guards";
 
 const emailOf = (claims: unknown) => {
   const e = (claims as { email?: unknown } | undefined)?.email;
   return typeof e === "string" && e ? e : undefined;
 };
-const originOf = () => getRequestHeader("origin") ?? "https://www.fictionstreams.com";
+const originOf = () => safeReturnOrigin(getRequestHeader("origin"));
 
 export const createCheckoutFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

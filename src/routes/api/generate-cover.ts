@@ -34,6 +34,10 @@ export const Route = createFileRoute("/api/generate-cover")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        // Image generation is paid for by the app, so only signed-in accounts may use it.
+        const { requestUserId } = await import("@/lib/art-style-access.server");
+        if (!(await requestUserId(request))) return new Response("Sign in to generate a cover.", { status: 401 });
+
         const key = process.env.LOVABLE_API_KEY;
         if (!key) return new Response("Missing LOVABLE_API_KEY", { status: 500 });
 

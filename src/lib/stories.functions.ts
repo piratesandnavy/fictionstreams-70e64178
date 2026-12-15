@@ -11,7 +11,10 @@ export const listStoriesFn = createServerFn({ method: "GET" }).handler(async () 
 export const getStoryFn = createServerFn({ method: "GET" })
   .validator((input) => z.object({ id: z.string().min(1).max(120) }).parse(input))
   .handler(async ({ data }) => {
-    return fetchStoryById(data.id);
+    // Optional sign-in: only the author may open their own archived story.
+    const { getRequest } = await import("@tanstack/react-start/server");
+    const { requestUserId } = await import("./art-style-access.server");
+    return fetchStoryById(data.id, await requestUserId(getRequest()));
   });
 
 export const archiveStoryFn = createServerFn({ method: "POST" })

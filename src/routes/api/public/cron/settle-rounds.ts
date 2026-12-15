@@ -5,12 +5,10 @@ export const Route = createFileRoute("/api/public/cron/settle-rounds")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        // Lightweight protection: require apikey header to match the publishable key.
-        const apikey = request.headers.get("apikey");
-        const expected = process.env['SUPABASE_PUBLISHABLE_KEY'];
-        if (!apikey || !expected || apikey !== expected) {
-          return new Response("unauthorized", { status: 401 });
-        }
+        // Settlement moves stars, so only the scheduler's private secret may trigger it.
+        const { authenticateCronRequest } = await import("@/integrations/supabase/cron-auth");
+        const denied = await authenticateCronRequest(request);
+        if (denied) return denied;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 

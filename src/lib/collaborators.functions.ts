@@ -288,7 +288,7 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
 
     const { data: inv, error } = await supabaseAdmin
       .from("story_invitations")
-      .select("id,story_id,role,status,expires_at,invited_by")
+      .select("id,story_id,role,status,expires_at,invited_by,invitee_user_id,invitee_handle,invitee_email")
       .eq("token", data.token)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -297,6 +297,13 @@ export const acceptInvitationFn = createServerFn({ method: "POST" })
     if (new Date(inv.expires_at).getTime() < Date.now()) {
       await supabaseAdmin.from("story_invitations").update({ status: "expired" }).eq("id", inv.id);
       throw new Error("invitation expired");
+    }
+    // Invites addressed to a person can only be accepted by that person; open links stay open.
+    const { invitationBelongsTo } = await import("./security-guards");
+    const { data: me } = await supabaseAdmin.from("profiles").select("handle").eq("id", userId).maybeSingle();
+    const myEmail = (context.claims as { email?: unknown } | undefined)?.email;
+    if (!invitationBelongsTo(inv, { userId, handle: me?.handle ?? null, email: typeof myEmail === "string" ? myEmail : null })) {
+      throw new Error("this invitation was sent to someone else");
     }
 
     const { error: colErr } = await supabaseAdmin

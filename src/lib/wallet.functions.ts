@@ -71,6 +71,11 @@ export const grantFirstPublishBonusFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { userId } = context;
+    // The reward is only for accounts that have actually published a story.
+    const { data: published, error: publishedErr } = await supabaseAdmin
+      .from("stories").select("id").eq("author_id", userId).limit(1);
+    if (publishedErr) throw new Error("Could not check your stories");
+    if (!published?.length) return { granted: false, amount: 0 };
     // Idempotent insert: unique (user_id, reason) constraint prevents duplicates.
     const { error: insertErr } = await supabaseAdmin
       .from("wallet_rewards")

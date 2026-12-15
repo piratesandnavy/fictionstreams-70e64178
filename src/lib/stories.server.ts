@@ -157,7 +157,8 @@ export async function fetchAllStories(): Promise<Story[]> {
   );
 }
 
-export async function fetchStoryById(id: string): Promise<Story | null> {
+/** Archived stories are returned only to their author; everyone else gets null. */
+export async function fetchStoryById(id: string, viewerId: string | null = null): Promise<Story | null> {
   const [storyRes, branchesRes, seasonsRes, profilesRes, votersRes] = await Promise.all([
     supabaseAdmin.from("stories").select("*").eq("id", id).maybeSingle(),
     supabaseAdmin.from("branches").select("*").eq("story_id", id),
@@ -169,6 +170,7 @@ export async function fetchStoryById(id: string): Promise<Story | null> {
   ]);
   if (storyRes.error) throw new Error(storyRes.error.message);
   if (!storyRes.data) return null;
+  if (storyRes.data.archived_at && storyRes.data.author_id !== viewerId) return null;
   if (branchesRes.error) throw new Error(branchesRes.error.message);
   if (seasonsRes.error) throw new Error(seasonsRes.error.message);
   if (profilesRes.error) throw new Error(profilesRes.error.message);

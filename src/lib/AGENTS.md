@@ -5,3 +5,8 @@
 - Anyone signed in may add or AI-scan characters into stories.story_cast via producer-studio.functions (server-side normalizeCast, ≤6); redesigns retain the saved style and anchor and never accept client-supplied references.
 - Cover and production art share art-styles.ts; stories.cover_style is the default, only verified Pro may select or generate Pro-exclusive styles, and the first active card then locks portraits and scenes to one resolved style. Client badges are advisory; server functions, the cover route, and the stories Pro-style trigger verify entitlements, so keep the trigger's Pro-style list synchronized with art-styles.ts.
 - Discovery and jacket participation actions share story-participation.ts; only a confirmed running round with proposals advertises voting, without changing server voting or restart rules.
+
+- Cron routes under /api/public/cron authenticate only with authenticateCronRequest (the private scheduler secret); the publishable key is public and never a gate.
+- Routes and server functions that spend the app's AI budget require a verified signed-in bearer first; Stripe return URLs come from safeReturnOrigin (security-guards.ts) so a forged Origin cannot redirect payers off-site.
+- getStoryFn reads the optional bearer and returns archived stories only to their author; invites addressed to an account, handle or email are accepted only by that person (invitationBelongsTo), while open links stay open.
+- Bets are refused in apply_stake_to_wallet when stars are insufficient, and protect_open_bets blocks authors from ending, archiving or deleting a story with pending bets; rounds settle only through votes plus the scheduler, with no author or reader early-close action.
