@@ -1173,35 +1173,6 @@ function PitchStep({
         </div>
       </Field>
 
-      <Field label="genre · pick up to 3">
-        <div ref={genrePillsRef} role="group" aria-label="Genre choices" className="genre-bubbles flex flex-wrap gap-1.5 pt-1">
-          {shownTags.map((t) => {
-            const on = tags.includes(t.id);
-            return (
-              <button
-                key={t.id}
-                onClick={() => toggleTag(t.id)}
-                className={cn(
-                  "whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 transition-colors",
-                  on
-                    ? "bg-foreground text-background ring-foreground"
-                    : "ring-foreground/20 text-foreground/75 hover:ring-foreground/30 hover:text-foreground",
-                )}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-          {hiddenCount > 0 && (
-            <button
-              onClick={() => setExpanded((v) => !v)}
-              className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 ring-foreground/20 text-foreground/75 hover:text-foreground hover:ring-foreground/30 transition-colors"
-            >
-              {expanded ? "– less" : `+ more`}
-            </button>
-          )}
-        </div>
-      </Field>
 
 
       </div>
@@ -1253,6 +1224,37 @@ function PitchStep({
             <div className="grid grid-cols-2 gap-1.5"><OpeningCliffhangerDialog text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} /><SpellCheckButton text={openingBeat} setText={setOpeningBeat} /></div>
           </Field>
         </div>
+      </div>
+      <div className="pt-5 lg:col-start-2">
+      <Field label="genre · pick up to 3">
+        <div ref={genrePillsRef} role="group" aria-label="Genre choices" className="genre-bubbles flex flex-wrap gap-1.5 pt-1">
+          {shownTags.map((t) => {
+            const on = tags.includes(t.id);
+            return (
+              <button
+                key={t.id}
+                onClick={() => toggleTag(t.id)}
+                className={cn(
+                  "whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 transition-colors",
+                  on
+                    ? "bg-foreground text-background ring-foreground"
+                    : "ring-foreground/20 text-foreground/75 hover:ring-foreground/30 hover:text-foreground",
+                )}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+          {hiddenCount > 0 && (
+            <button
+              onClick={() => setExpanded((v) => !v)}
+              className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 ring-foreground/20 text-foreground/75 hover:text-foreground hover:ring-foreground/30 transition-colors"
+            >
+              {expanded ? "– less" : `+ more`}
+            </button>
+          )}
+        </div>
+      </Field>
       </div>
     </div>
   );
