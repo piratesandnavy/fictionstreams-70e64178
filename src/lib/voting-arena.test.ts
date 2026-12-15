@@ -30,9 +30,7 @@ it('celebrates a known pending proposal becoming canon, not old or unseen drops'
   assert.deepEqual(newlyElected(['old', 'winner'], ['loser'], ['old', 'winner']), []);
 });
 
-import { writerRake } from "./voting-arena";
-describe("writerRake", () => {
-  test("pays 20% of the losing pool, whole stars", () => expect(writerRake(150, 50)).toBe(20));
-  test("rounds down", () => expect(writerRake(59, 50)).toBe(1));
-  test("nothing when no one backed the winner (refund)", () => expect(writerRake(100, 0)).toBe(0));
-});
+import { writerRake } from './voting-arena';
+it('pays the winning writer 20% of the losing pool in whole stars', () => assert.equal(writerRake(150, 50), 20));
+it('rounds the writer rake down', () => assert.equal(writerRake(59, 50), 1));
+it('pays no writer rake when nobody backed the winner', () => assert.equal(writerRake(100, 0), 0));
