@@ -25,7 +25,9 @@
 - Ad passes use an account-locked service-only RPC and unique receipts; no client completion endpoint before provider verification exists.
 - Visual unlocks move stars atomically in the service-role-only unlock_visual function (debit viewer, credit producer and canon author shares, record unlock once).
 - Collaborator invites are link-first: @handles get in-app/push invites, everyone else gets an open invite link (no handle/email) the creator shares via native share or clipboard; never promise email delivery until an email sender exists.
-- Profile public content uses a publishable client and visible-parent reads; privileged network projections expose only claimed handles and avatar hues, never raw follow relationships or financial state.
+- Profile public content uses a publishable client and visible-parent reads; privileged network projections expose only claimed handles, avatar hues and optional avatar photos, never raw follow relationships or financial state.
+- Profile photos are browser-compressed squares in the public profile-avatars bucket, with owner-folder storage policies; both the profile save function and a database trigger accept only the signed-in user's own avatar object URL, while missing photos render monograms rather than procedural sigils.
+- Profile shelves use real story/bookmark fields for roles, countdowns and canon progress; cover selection opens Story View and only the explicit reading action deep-links to Reader Mode.
 - Profile owner details take identity only from authenticated middleware; reading shelves, balances and producer receipts remain private, while portfolio media reuses permanent unlock checks and signed URLs.
 - Reading, highlights, visual playback and readership tracking live in Reader Mode; the jacket mounts no reading observers or visual polling.
 - Story mode is a cover-and-credits jacket; its reading and voting links target Reader Mode.

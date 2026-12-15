@@ -29,9 +29,9 @@ function Privacy() {
       <Section id="collection" title="1. Information we handle">
         <ul>
           <li>
-            Account email, authentication records, public handle, avatar hue and any profile
-            information you provide. Our authentication service manages password credentials; do not
-            send passwords to our contact email.
+            Account email, authentication records, public handle, avatar hue, optional profile photo
+            and any profile information you provide. Our authentication service manages password
+            credentials; do not send passwords to our contact email.
           </li>
           <li>
             Stories, drops, proposals, prompts, cast references, generated media, Lounge messages
@@ -55,10 +55,10 @@ function Privacy() {
         <p>
           Handles, profile details you publish, visible story contributions, Lounge activity and
           producer credits are visible to the story or profile audience. Story participants may be
-          shown by public handle and avatar hue. Public vote tallies are aggregated; contributor
-          participation may still be visible. Do not post personal information you do not want
-          others to copy. Public author networks show the handles and avatar hues of followers and
-          followed authors; these author relationships are not private.
+          shown by public handle, avatar hue and optional profile photo. Public vote tallies are
+          aggregated; contributor participation may still be visible. Do not post personal
+          information you do not want others to copy. Public author networks show the handles and
+          avatar hues of followers and followed authors; these author relationships are not private.
         </p>
         <p>
           Wallet balances, individual stakes, private bookmarks, reading shelves and story follows

@@ -779,6 +779,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar_url: string | null
           bio: string | null
           created_at: string
           handle: string | null
@@ -788,6 +789,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          avatar_url?: string | null
           bio?: string | null
           created_at?: string
           handle?: string | null
@@ -796,6 +798,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          avatar_url?: string | null
           bio?: string | null
           created_at?: string
           handle?: string | null
