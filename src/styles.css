@@ -118,6 +118,12 @@
 }
 .animate-urgent-ring { animation: urgent-ring 1.8s ease-in-out infinite; }
 
+@keyframes canon-election {
+  0% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 25%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.animate-canon-election { animation: canon-election 1.2s ease-out both; }
+
 @keyframes settlement-sweep {
   0% { transform: translateX(-100%); opacity: 0; }
   30% { opacity: 1; }
@@ -155,7 +161,7 @@
   animation: soft-dissolve-grain 180ms cubic-bezier(0.4, 0, 0.6, 1) reverse both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .soft-dissolve, .soft-dissolve-out, .soft-dissolve-grain { animation: none !important; }
+  .animate-canon-election, .animate-urgent-pulse, .animate-urgent-ring, .soft-dissolve, .soft-dissolve-out, .soft-dissolve-grain { animation: none !important; }
   .soft-dissolve-grain { display: none; }
 }
 

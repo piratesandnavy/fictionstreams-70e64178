@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { PendingProposal } from "@/components/fs/PendingProposal";
+import { arenaStanding } from "@/lib/voting-arena";
 import { cn } from "@/lib/utils";
 import type { Proposal } from "@/lib/mock-story";
 
 type Tally = { totalStake: number; stakerCount: number; voterCount: number };
 
 interface Props {
+  compareTarget?: { branchId: string; revision: number } | null;
   proposals: Proposal[];
   storyId: string;
   closesAt?: string;
@@ -16,11 +18,13 @@ interface Props {
 
 export function PendingBranchesCarousel({
   proposals,
+  compareTarget,
   storyId,
   closesAt,
   closed,
   talliesByBranch,
 }: Props) {
+  const handledCompare = useRef<Props["compareTarget"]>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const slideRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [active, setActive] = useState(0);
@@ -53,6 +57,16 @@ export function PendingBranchesCarousel({
     });
   };
 
+  useEffect(() => {
+    if (!compareTarget || handledCompare.current === compareTarget) return;
+    const index = proposals.findIndex(p => p.id === compareTarget.branchId);
+    if (index < 0) return;
+    handledCompare.current = compareTarget;
+    setActive(index);
+    slideRefs.current[index]?.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
+  }, [compareTarget, proposals]);
+
+  const standing = arenaStanding(proposals.map(p => ({ branchId: p.id, voterCount: talliesByBranch.get(p.id)?.voterCount ?? 0 })));
   const totalVotes = [...talliesByBranch.values()].reduce((sum, t) => sum + t.voterCount, 0);
 
   return (
@@ -122,6 +136,8 @@ export function PendingBranchesCarousel({
                 totalStake={totalStake}
                 stakerCount={t?.stakerCount ?? 0}
                 voterCount={t?.voterCount ?? 0}
+                leader={standing.leaderId === p.id}
+                tiedLeader={standing.tied && standing.best > 0 && t?.voterCount === standing.best}
               />
             </div>
           );

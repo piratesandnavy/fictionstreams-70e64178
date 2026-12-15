@@ -33,3 +33,5 @@
 - Auth emails send from notify.fictionstreams.com via the /lovable/email routes; /lovable/* bypasses app middleware because each route authenticates itself.
 - Quick "add branch" posts join the current pool; edits allowed 60s until a vote/bet, via pure canEditBranch re-checked server-side.
 
+
+- Voting Arena derives leaders and ties from public distinct-vote tallies only; quorum is not canon confirmation. Celebrate only a previously pending branch entering canon in the open reader, never initial loads, to avoid false victories.

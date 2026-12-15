@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import type { Proposal } from "@/lib/mock-story";
 import { AuthorLink } from "./AuthorLink";
 import { StakePopover } from "./StakePopover";
-import { CountdownPill } from "./CountdownPill";
 import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { cn } from "@/lib/utils";
@@ -11,6 +10,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useStoryVote } from "@/lib/use-story-vote";
 import { voteActionState } from "@/lib/story-vote-action";
+import { QuorumMeter } from "./VotingArena";
 import { renderInline } from "@/lib/inline-md";
 
 export function PendingProposal({
@@ -23,6 +23,8 @@ export function PendingProposal({
   totalStake = 0,
   stakerCount = 0,
   voterCount = 0,
+  leader = false,
+  tiedLeader = false,
 }: {
   proposal: Proposal;
   storyId: string;
@@ -33,6 +35,8 @@ export function PendingProposal({
   totalStake?: number;
   stakerCount?: number;
   voterCount?: number;
+  leader?: boolean;
+  tiedLeader?: boolean;
 }) {
   const serverPct = sharePct ?? proposal.votePct;
   const voteState = useStoryVote(storyId);
@@ -89,8 +93,7 @@ export function PendingProposal({
   };
 
   const pct = serverPct;
-  const trending = voterCount > 0 && pct >= 40;
-  const quorum = Math.min(100, Math.round(voterCount / CANON_QUORUM * 100));
+  const trending = leader;
 
   return (
     <div
@@ -101,24 +104,19 @@ export function PendingProposal({
         closed && "opacity-60",
       )}
     >
+      {(leader || tiedLeader) && <span className="inline-flex rounded-full bg-accent/15 px-2.5 py-1 text-[10px] font-semibold text-accent-foreground">{leader ? "Leading branch" : "Tied for the lead"}</span>}
       <p
-        className={cn(
-          "text-[17px] font-book text-pretty leading-[1.6] text-foreground",
-          trending ? "text-foreground/90" : "text-foreground/75",
-        )}
+        className="text-[17px] font-book text-pretty leading-[1.6] text-foreground"
       >
         {renderInline(proposal.text)}
       </p>
 
-      <div className="h-0.5 rounded-full bg-foreground/5 overflow-hidden">
-        <div
-          className={cn(
-            "h-full rounded-full transition-all duration-500",
-            trending ? "bg-accent" : "bg-foreground/30",
-            pulse && "scale-x-105",
-          )}
-          style={{ width: `${quorum}%` }}
-        />
+      <div className={cn("space-y-2", pulse && "motion-safe:animate-pulse")}>
+        <QuorumMeter votes={voterCount} />
+        <div className="flex justify-between gap-2 text-[11px] text-foreground/75 tabular-nums">
+          <span>{voterCount >= CANON_QUORUM ? `${voterCount} votes · quorum met` : `${voterCount}/${CANON_QUORUM} votes · ${CANON_QUORUM - voterCount} more for quorum`}</span>
+          <span>{pct}% of votes</span>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -131,24 +129,12 @@ export function PendingProposal({
           >
             {proposal.beat}
           </span>
-          <span className="text-[10px] text-foreground/40 truncate">
+          <span className="text-[10px] text-foreground/65 truncate">
             <AuthorLink handle={proposal.author} />
-          </span>
-          {closesAt && !closed && <CountdownPill closesAt={closesAt} quorumVotes={voterCount} />}
-          <span
-            className={cn(
-              "px-1.5 py-px rounded-full text-[10px] lowercase tabular-nums shrink-0",
-              voterCount >= CANON_QUORUM ? "bg-accent/15 text-accent" : "bg-foreground/5 text-foreground/50",
-            )}
-            title={`needs ${CANON_QUORUM} voters to become canon`}
-          >
-            {voterCount >= CANON_QUORUM
-              ? `${voterCount} votes`
-              : `${voterCount}/${CANON_QUORUM} votes`}
           </span>
           {closed && <span className="text-[10px] text-foreground/40 lowercase">closed</span>}
           {totalStake > 0 && (
-            <span className="text-[10px] text-foreground/45 lowercase tabular-nums">
+            <span className="text-[10px] text-foreground/65 lowercase tabular-nums">
               {totalStake}★ in bets · {stakerCount} {stakerCount === 1 ? "backer" : "backers"}
             </span>
           )}
@@ -178,14 +164,7 @@ export function PendingProposal({
           ) : (
             !closed && <StakePopover onStake={stake} label="bet" />
           )}
-          <span
-            className={cn(
-              "text-[10px] tabular-nums",
-              trending ? "text-accent" : "text-foreground/40",
-            )}
-          >
-            {pct}%
-          </span>
+
         </div>
       </div>
     </div>

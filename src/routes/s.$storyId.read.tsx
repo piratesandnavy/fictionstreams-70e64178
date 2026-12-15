@@ -29,6 +29,7 @@ import { useRecordStoryRead } from "@/lib/use-record-story-read";
 import { useBeatSelection } from "@/lib/use-beat-selection";
 import { StoryLoungeDrawer } from "@/components/fs/StoryLoungeDrawer";
 import { Button } from "@/components/ui/button";
+import { useCanonCelebration } from "@/lib/use-canon-celebration";
 import { readerScrollTarget } from "@/lib/story-entry";
 
 
@@ -113,6 +114,7 @@ function ReaderRoute() {
   const [loungeBranch, setLoungeBranch] = useState<string | null>(openLoungeInitially ? deepLinkBeat ?? null : null);
   const openLounge = (branchId: string | null) => { setLoungeBranch(branchId); setLoungeOpen(true); };
   const canonical = story.canonical ?? [];
+  const electedIds = useCanonCelebration(story.id, canonical.map(b => b.id), (story.proposals ?? []).map(p => p.id));
   const { data: storyVisuals = [] } = useVisuals({ storyId: story.id });
   const isEnded = story.status === "ended";
   const {
@@ -481,6 +483,7 @@ function ReaderRoute() {
                             data-bid={b.id}
                             className={cn(
                               "group/beat inline-block rounded px-0.5 transition-colors",
+                              electedIds.includes(b.id) && "animate-canon-election ring-1 ring-accent/40 bg-accent/10",
                               revealed === b.id
                                 ? "bg-accent/10"
                                 : bookmark?.branchId === b.id
@@ -496,6 +499,7 @@ function ReaderRoute() {
                               setBookmark(b.id);
                             }}
                           >
+                            {electedIds.includes(b.id) && <span className="mb-2 block font-sans text-xs font-semibold leading-normal text-accent-foreground">✦ Elected to canon by the community</span>}
                             <BeatText
                               text={b.text}
                               highlights={beatHls}
@@ -564,6 +568,13 @@ function ReaderRoute() {
                 )}
               </div>
 
+              {electedIds.length > 0 && <div role="status" className="my-4 rounded-2xl border border-accent/40 bg-accent/10 p-4 font-sans text-sm leading-normal">
+                <p className="font-semibold">✦ Your community elected a new drop</p>
+                <button type="button" className="mt-2 min-h-11 text-xs font-medium underline underline-offset-4" onClick={() => {
+                  const id = electedIds[electedIds.length - 1];
+                  if (id) { setRevealed(id); branchRefs.current[id]?.scrollIntoView({ behavior: "instant", block: "center" }); }
+                }}>Read winning drop</button>
+              </div>}
               {!isEnded && story.status !== "upcoming" && (
                 <ReaderPendingBranches
                   storyId={story.id}

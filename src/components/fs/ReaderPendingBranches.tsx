@@ -1,4 +1,3 @@
-import { bestVoterCount } from "@/lib/quorum";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -6,7 +5,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PendingBranchesCarousel } from "./PendingBranchesCarousel";
-import { CountdownPill } from "./CountdownPill";
+import { VotingArena } from "./VotingArena";
 import { YourPosition } from "./YourPosition";
 import { ComposerDialog } from "./ComposerDialog";
 import { useFsUi } from "./FsUiContext";
@@ -27,11 +26,17 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
   const { stake } = useWallet();
   const propose = useServerFn(proposeBranchFn);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [compareTarget, setCompareTarget] = useState<{ branchId: string; revision: number } | null>(null);
   const [roundClosed] = useLocalState<boolean>(`fs_closed_${storyId}`, false);
   const [pinnedBeat] = useLocalState<string | undefined>(`fs_pinned_${storyId}`, undefined);
-  const { data: tallies } = useQuery({
+  const { data: tallies, isPending: talliesLoading, isError: talliesFailed } = useQuery({
     queryKey: ["proposalTallies", storyId],
-    queryFn: () => getProposalTalliesFn({ data: { storyId } }),
+    queryFn: async () => {
+      const result = await getProposalTalliesFn({ data: { storyId } });
+      // Refresh the public story clock too, including votes restarting an expired round in another tab.
+      void qc.invalidateQueries({ queryKey: ["story", storyId] });
+      return result;
+    },
     refetchInterval: 10_000,
     staleTime: 5_000,
   });
@@ -67,15 +72,18 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
   return (
     <section className="space-y-4 pt-6 font-sans text-base leading-normal">
       {proposeButton}
-      {(proposals.length > 0 || roundClosed) && <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[10px] tracking-widest text-foreground/30 uppercase font-normal">pending branches</h2>
-        {roundClosed ? (
-          <span className="text-[10px] text-foreground/40 lowercase">closed by author</span>
-        ) : proposals.length === 0 ? null : closesAt ? <CountdownPill closesAt={closesAt} variant="loud" quorumVotes={bestVoterCount((tallies ?? []).map((t) => t.voterCount))} /> : null}
-      </div>}
+      {proposals.length > 0 && <VotingArena
+        closesAt={closesAt}
+        tallies={proposals.map(p => ({ branchId: p.id, voterCount: talliesByBranch.get(p.id)?.voterCount ?? 0 }))}
+        loading={talliesLoading}
+        failed={talliesFailed}
+        closed={roundClosed}
+        onCompare={(branchId) => setCompareTarget({ branchId, revision: Date.now() })}
+      />}
       {pinnedBeat && <p className="text-[11px] text-foreground/45 lowercase italic">next round pinned to {pinnedBeat}.</p>}
       {proposals.length > 0 ? (
         <PendingBranchesCarousel
+          compareTarget={compareTarget}
           proposals={proposals}
           storyId={storyId}
           closesAt={closesAt}
