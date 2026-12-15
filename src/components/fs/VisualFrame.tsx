@@ -13,6 +13,7 @@ import {
   Lock,
   Play,
   Star,
+  X,
 } from "lucide-react";
 import { artStyleLabel } from "@/lib/art-styles";
 import { Button } from "@/components/ui/button";
@@ -182,9 +183,10 @@ function StoryboardPanels({ urls, style }: { urls: string[]; style: string }) {
 
 /** A ready visual, or its locked teaser with a one-tap star unlock. */
 export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode }) {
-  const { balance } = useWallet();
+  const { balance, isLoading: walletLoading } = useWallet();
   const { user, openStore, openSignIn } = useFsUi();
   const [now, setNow] = useState(0);
+  const [opened, setOpened] = useState(false);
   useEffect(() => {
     if (!v.adAccess?.readyAt) return;
     setNow(Date.now());
@@ -199,8 +201,47 @@ export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode
       : `${Math.floor(wait / 3600)}h ${Math.floor((wait % 3600) / 60)}m ${wait % 60}s`;
   const unlock = useUnlockVisual();
   const busy = unlock.isPending && unlock.variables === v.id;
+  const cantAfford =
+    (v.locked || !v.mediaUrl) && !walletLoading && (!user || balance < v.unlockPrice);
+  const formatLabel =
+    v.panelCount > 1 ? "Storyboard" : v.kind === "panel" ? "Illustrated" : "Animated";
+  if (cantAfford && !opened) {
+    return (
+      <button
+        type="button"
+        data-testid="visual-whisper"
+        aria-expanded={false}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpened(true);
+        }}
+        className="group my-1 flex w-full items-center gap-2 py-1.5 text-[11px] text-muted-foreground transition-colors hover:text-foreground/80 focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <span className="h-px w-4 shrink-0 bg-border" aria-hidden />
+        <Clapperboard className="size-3 shrink-0 text-accent" aria-hidden />
+        <span className="min-w-0 truncate">
+          {formatLabel}
+          {v.producer ? ` by ${v.producer}` : ""} · {v.unlockPrice}★
+        </span>
+        <span className="h-px min-w-4 flex-1 bg-border" aria-hidden />
+      </button>
+    );
+  }
   return (
-    <figure className="rounded-xl overflow-hidden ring-1 ring-foreground/10 bg-foreground/[0.02] animate-in fade-in duration-500">
+    <figure className="relative rounded-xl overflow-hidden ring-1 ring-foreground/10 bg-foreground/[0.02] animate-in fade-in duration-500">
+      {cantAfford && (
+        <button
+          type="button"
+          aria-label="Fold away this visual"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpened(false);
+          }}
+          className="absolute right-2 top-2 z-10 rounded-full p-1.5 text-muted-foreground hover:text-foreground"
+        >
+          <X className="size-3.5" />
+        </button>
+      )}
       {v.locked || !v.mediaUrl ? (
         <div className="flex flex-col items-center justify-center gap-2 py-10 px-4 bg-linear-to-b from-foreground/[0.04] to-foreground/[0.08] text-center">
           {v.panelCount > 1 ? (
