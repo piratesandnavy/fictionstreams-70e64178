@@ -129,7 +129,7 @@ export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchI
         <DialogContent className="max-w-md max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] overflow-hidden rounded-xl flex flex-col gap-3 p-5">
           <div className="min-h-0 overflow-y-auto space-y-4 pr-1">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 font-serif text-3xl tracking-tight"><Clapperboard className="size-6 text-accent" />Imagine Drop</DialogTitle>
+            <DialogTitle className="flex items-center gap-2 font-serif text-3xl tracking-tight"><Clapperboard className="size-6 text-accent" />Producer Cut</DialogTitle>
             <DialogDescription className="text-xs text-foreground/65">Direct this scene. The story stays canon; your cut brings it to the screen.</DialogDescription>
           </DialogHeader>
           {studio.data?.canonText && <details className="rounded-lg bg-foreground/[0.03] p-3">

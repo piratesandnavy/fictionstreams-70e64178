@@ -139,7 +139,7 @@ export function ProducerStudio({ target, compact = false, label = "Producer Stud
               <div className="rounded-lg border border-border p-3"><ImageIcon className="size-4 text-foreground/65" /><p className="mt-2 font-medium">Panel · 50★</p><p className="mt-1 text-[11px] leading-4 text-foreground/65">Readers unlock for 2★<br /><strong className="text-foreground">You earn 1★</strong></p></div>
               <div className="rounded-lg border border-border p-3"><Video className="size-4 text-foreground/65" /><p className="mt-2 font-medium">Video · 250★</p><p className="mt-1 text-[11px] leading-4 text-foreground/65">Readers unlock for 20★<br /><strong className="text-foreground">You earn 9★</strong></p></div>
             </div>
-            <p className="text-[11px] leading-4 text-foreground/65">Open a canon drop and tap <strong className="text-foreground">Imagine Drop</strong>. Your shared cast carries into the scene; video writers also earn 3★.</p>
+            <p className="text-[11px] leading-4 text-foreground/65">Open a canon drop and tap <strong className="text-foreground">Producer Cut</strong>. Your shared cast carries into the scene; video writers also earn 3★.</p>
           </StudioStep>
         </>}
         <Button variant="outline" disabled={make.isPending} onClick={() => setOpen(false)}>Done — choose a drop to produce</Button>

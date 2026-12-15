@@ -5,7 +5,7 @@ import { queryOptions, useSuspenseQuery, useQueryClient } from "@tanstack/react-
 import { useServerFn } from "@tanstack/react-start";
 import { getStoryFn, listStoriesFn } from "@/lib/stories.functions";
 import type { Branch } from "@/lib/mock-story";
-import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Link2, Share2, MessagesSquare, GitBranch, Sparkles } from "lucide-react";
+import { ArrowUp, BookmarkCheck, BookOpen, ArrowRight, Clapperboard, Link2, Share2, MessagesSquare, GitBranch } from "lucide-react";
 import { InlineBranchBox } from "@/components/fs/InlineBranchBox";
 import { BackButton } from "@/components/fs/BackButton";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -742,8 +742,8 @@ function RevealedBeatPanel({ branch, storyId, poolParentId, onLounge }: { branch
               : "ring-foreground/5 text-foreground/45 hover:ring-foreground/20 hover:text-foreground/70",
           )}
         >
-          <Sparkles className="size-3" />
-          <span>imagine drop</span>
+          <Clapperboard className="size-3" />
+          <span>producer cut</span>
         </Button>
         <Button variant="ghost"
           type="button"
