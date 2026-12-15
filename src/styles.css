@@ -109,6 +109,12 @@
 }
 
 
+/* Hide the initial slots until the measured, viewport-bottom entrance starts. */
+.genre-bubbles:not([data-ready]) > button { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .genre-bubbles > button { opacity: 1 !important; transform: none !important; }
+}
+
 @keyframes urgent-pulse {
   0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 45%, transparent); }
   50% { transform: scale(1.04); box-shadow: 0 0 0 6px color-mix(in oklab, var(--accent) 0%, transparent); }

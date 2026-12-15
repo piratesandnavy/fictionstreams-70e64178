@@ -1021,6 +1021,42 @@ function PitchStep({
   const collapsedTags = ALL_TAGS.filter((t) => visibleIds.has(t.id));
   const shownTags = expanded ? ALL_TAGS : collapsedTags;
   const hiddenCount = ALL_TAGS.length - collapsedTags.length;
+  const genrePillsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const group = genrePillsRef.current;
+    if (!group) return;
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Measure resting slots before applying any transforms. Every bubble
+    // starts just below the viewport, regardless of which row it belongs to.
+    const pills = Array.from(group.querySelectorAll("button")).map((pill) => ({
+      pill,
+      distance: Math.max(0, window.innerHeight - pill.getBoundingClientRect().top + 12),
+    }));
+    group.dataset["ready"] = "true";
+    if (motion.matches) return;
+    const animations = pills.map(({ pill, distance }, i) => {
+      const animation = pill.animate([
+        { transform: `translateY(${distance}px)`, opacity: 0, offset: 0, easing: "linear" },
+        { transform: `translateY(${distance * 2 / 3}px)`, opacity: 0, offset: 1 / 3, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" },
+        { transform: "translateY(0)", opacity: 1, offset: 1 },
+      ], {
+        duration: 1800,
+        delay: i * 55 + (i % 3) * 25,
+        fill: "both",
+      });
+      animation.onfinish = () => animation.cancel();
+      return animation;
+    });
+    const stop = () => {
+      if (motion.matches) animations.forEach((animation) => animation.cancel());
+    };
+    motion.addEventListener("change", stop);
+    return () => {
+      motion.removeEventListener("change", stop);
+      animations.forEach((animation) => animation.cancel());
+    };
+  }, []);
 
   const jacketComplete = isJacketComplete(title, tagline, tags.length);
   const openingSection = useRef<HTMLDivElement>(null);
@@ -1138,16 +1174,15 @@ function PitchStep({
       </Field>
 
       <Field label="genre · pick up to 3">
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {shownTags.map((t, i) => {
+        <div ref={genrePillsRef} role="group" aria-label="Genre choices" className="genre-bubbles flex flex-wrap gap-1.5 pt-1">
+          {shownTags.map((t) => {
             const on = tags.includes(t.id);
             return (
               <button
                 key={t.id}
                 onClick={() => toggleTag(t.id)}
-                style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}
                 className={cn(
-                  "whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 transition-colors animate-in fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none",
+                  "whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 transition-colors",
                   on
                     ? "bg-foreground text-background ring-foreground"
                     : "ring-foreground/20 text-foreground/75 hover:ring-foreground/30 hover:text-foreground",
@@ -1160,8 +1195,7 @@ function PitchStep({
           {hiddenCount > 0 && (
             <button
               onClick={() => setExpanded((v) => !v)}
-              style={{ animationDelay: `${Math.min(shownTags.length, 12) * 35}ms` }}
-              className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 ring-foreground/20 text-foreground/75 hover:text-foreground hover:ring-foreground/30 transition-colors animate-in fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none"
+              className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 ring-foreground/20 text-foreground/75 hover:text-foreground hover:ring-foreground/30 transition-colors"
             >
               {expanded ? "– less" : `+ more`}
             </button>
