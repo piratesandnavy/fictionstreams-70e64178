@@ -1139,14 +1139,15 @@ function PitchStep({
 
       <Field label="genre · pick up to 3">
         <div className="flex flex-wrap gap-1.5 pt-1">
-          {shownTags.map((t) => {
+          {shownTags.map((t, i) => {
             const on = tags.includes(t.id);
             return (
               <button
                 key={t.id}
                 onClick={() => toggleTag(t.id)}
+                style={{ animationDelay: `${Math.min(i, 12) * 35}ms` }}
                 className={cn(
-                  "whitespace-nowrap px-3 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors",
+                  "whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 transition-colors animate-in fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none",
                   on
                     ? "bg-foreground text-background ring-foreground"
                     : "ring-foreground/20 text-foreground/75 hover:ring-foreground/30 hover:text-foreground",
@@ -1159,7 +1160,8 @@ function PitchStep({
           {hiddenCount > 0 && (
             <button
               onClick={() => setExpanded((v) => !v)}
-              className="whitespace-nowrap px-3 py-1 rounded-full text-[11px] lowercase ring-1 ring-foreground/20 text-foreground/75 hover:text-foreground hover:ring-foreground/30 transition-colors"
+              style={{ animationDelay: `${Math.min(shownTags.length, 12) * 35}ms` }}
+              className="whitespace-nowrap px-3.5 py-1.5 rounded-full text-[13px] lowercase ring-1 ring-foreground/20 text-foreground/75 hover:text-foreground hover:ring-foreground/30 transition-colors animate-in fade-in slide-in-from-bottom-2 duration-500 motion-reduce:animate-none"
             >
               {expanded ? "– less" : `+ more`}
             </button>
