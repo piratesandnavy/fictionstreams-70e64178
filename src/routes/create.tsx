@@ -964,6 +964,11 @@ function CreateStoryRoute() {
   );
 }
 
+/** Title fields share one normalization: single line, title case, 60 chars. */
+function normalizeTitle(value: string) {
+  return titleCaseWords(value.replace(/\s*\n\s*/g, " ")).slice(0, 60);
+}
+
 function Field({
   label,
   hint,
@@ -1080,28 +1085,34 @@ function PitchStep({
       )}
       <div ref={jacketRef} onBlur={onJacketBlur} hidden={collapsed} className="space-y-5 lg:sticky lg:top-20">
       <Field label="front cover title">
-        <textarea
-          value={title}
-          onChange={(e) =>
-            setTitle(titleCaseWords(e.target.value.replace(/\s*\n\s*/g, " ")).slice(0, 60))
-          }
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              (e.target as HTMLTextAreaElement).blur();
-            }
-          }}
-          placeholder="Your Story Title"
-          maxLength={60}
-          rows={1}
-          ref={(el) => {
-            if (el) {
-              el.style.height = "auto";
-              el.style.height = `${el.scrollHeight}px`;
-            }
-          }}
-          className="w-full bg-transparent outline-none text-[2.25rem] leading-tight font-serif placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 resize-none overflow-hidden"
-        />
+        <div className="relative">
+          <textarea
+            value={title}
+            onChange={(e) => setTitle(normalizeTitle(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                (e.target as HTMLTextAreaElement).blur();
+              }
+            }}
+            placeholder="Your Story Title"
+            maxLength={60}
+            rows={1}
+            ref={(el) => {
+              if (el) {
+                el.style.height = "auto";
+                el.style.height = `${el.scrollHeight}px`;
+              }
+            }}
+            className="w-full bg-transparent outline-none text-[2.25rem] leading-tight font-serif placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
+          />
+          <DictateButton
+            className="absolute bottom-2 right-0"
+            value={title}
+            onChange={(next) => setTitle(normalizeTitle(next))}
+            maxLength={60}
+          />
+        </div>
       </Field>
 
       <Field label="back cover tagline">
