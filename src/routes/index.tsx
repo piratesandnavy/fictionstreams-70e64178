@@ -330,7 +330,7 @@ function Discovery() {
           <main className="max-w-[480px] mx-auto px-6 pt-4 pb-20">
             <section className="mb-8">
               <HeroHeadline index={headlineIndex} />
-              <p className="font-serif text-[22px] text-foreground/65 mt-5 lowercase tracking-wide inline-flex items-center gap-2 flex-wrap">
+              <p className="font-serif text-[22px] text-foreground/65 mt-4 lowercase tracking-wide inline-flex items-center gap-2 flex-wrap">
                 collaborative
                 <span
                   className="size-2 rounded-full bg-accent animate-pulse inline-block"
@@ -438,7 +438,7 @@ function HeroHeadline({ index }: { index: number }) {
   const headline = HERO_HEADLINES[index] ?? HERO_HEADLINES[0];
 
   return (
-    <h2 className="min-h-[3.15em] font-serif italic text-[46px] sm:text-[56px] leading-[1.05] tracking-tight text-foreground text-balance">
+    <h2 className="font-serif italic text-[46px] sm:text-[56px] leading-[1.05] tracking-tight text-foreground text-balance">
       {headline.map((line, lineIndex) => (
         <span key={line} className={cn("block", lineIndex > 0 && "text-foreground/85")}>
           {line}
