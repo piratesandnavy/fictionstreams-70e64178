@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -173,11 +173,23 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** One fast blur-dissolve for every page change, so transitions stay consistent app-wide. */
+/** Animate the stable shell, never remount the outlet or fade a page to blank. */
 function RouteDissolve() {
   const pathname = useRouterState({ select: (st) => st.location.pathname });
+  const shell = useRef<HTMLDivElement>(null);
+  const previousPath = useRef(pathname);
+  useLayoutEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animation = shell.current?.animate(
+      [{ opacity: 0.98 }, { opacity: 1 }],
+      { duration: 160, easing: "ease-out" },
+    );
+    return () => animation?.cancel();
+  }, [pathname]);
   return (
-    <div key={pathname} className="soft-dissolve">
+    <div ref={shell} data-testid="route-shell">
       <Outlet />
     </div>
   );

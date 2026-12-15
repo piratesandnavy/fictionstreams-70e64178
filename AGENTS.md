@@ -1,4 +1,5 @@
 # Architecture rules
+- Preload links on intent with a short delay and keep preload stale time zero so Query owns freshness; never key the root Outlet shell on pathname, which remounts route state and creates blank frames.
 - On publish, clear creation storage and form state together; keep celebration data separate and suspend draft saving to prevent published content returning as a draft.
 - Resolve visual character selections against saved cast server-side; clients send names, not anchors. Share cadence presets in story-cadence.ts so creation choices remain testable.
 - Story selection lands on `/s/$storyId` (Story View); its route redirects to Reader Mode only for `beat` deep links, preserving hash with replace history, so shared drop links still open the drop.

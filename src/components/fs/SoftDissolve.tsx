@@ -1,12 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type ExitFn = (after: () => void) => void;
@@ -19,56 +11,17 @@ export function useSoftDissolveExit(): ExitFn {
 }
 
 /**
- * Soft dissolve page transition — a blurred, grainy reveal that gradually
- * settles, evoking a powerpoint dissolve rather than a flat fade. Also
- * exposes an imperative `exit()` for symmetrical dissolve-out before
- * navigation.
+ * Layout and legacy navigation context. The stable root shell owns the only
+ * transition; navigation starts immediately without fading the source away.
  */
-export function SoftDissolve({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  const [grain, setGrain] = useState(true);
-  const [exiting, setExiting] = useState(false);
-  const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    const id = setTimeout(() => setGrain(false), 280);
-    return () => clearTimeout(id);
-  }, []);
-
-  useEffect(() => () => {
-    if (exitTimer.current) clearTimeout(exitTimer.current);
-  }, []);
-
+export function SoftDissolve({ children, className }: { children: ReactNode; className?: string }) {
   const exit = useCallback<ExitFn>((after) => {
-    const reduce =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      after();
-      return;
-    }
-    setGrain(true);
-    setExiting(true);
-    exitTimer.current = setTimeout(() => after(), 170);
+    after();
   }, []);
 
   return (
     <SoftDissolveContext.Provider value={{ exit }}>
-      <div
-        className={cn(
-          "relative",
-          exiting && "soft-dissolve-out",
-          className,
-        )}
-      >
-        {exiting && grain && <span className="soft-dissolve-grain" aria-hidden />}
-        {children}
-      </div>
+      <div className={cn("relative", className)}>{children}</div>
     </SoftDissolveContext.Provider>
   );
 }

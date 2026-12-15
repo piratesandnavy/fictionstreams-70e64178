@@ -387,6 +387,11 @@ function ReaderRoute() {
 
 
       {/* ====== ARTICLE ====== */}
+      {positionedEntry !== entryKey && (
+        <div role="status" className="fixed inset-x-0 top-24 z-10 text-center text-sm text-muted-foreground">
+          Finding your reading place…
+        </div>
+      )}
       {/* Reader is intentionally single-column on desktop — side rails removed for focus. */}
       {showArticle && (
         <main
