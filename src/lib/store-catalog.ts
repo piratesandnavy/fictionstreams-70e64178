@@ -14,7 +14,7 @@ export const PRO_PLAN = {
   priceCents: 499,
   interval: "month",
   stripePriceId: "price_1UmqBwJ1lLcvh7oPBxssNAY5",
-  perks: ["Watch existing panels and videos — no stars or ads", "No ad or generation cooldowns", "Six exclusive art styles for covers and productions", "Regenerate story covers", "Pro badge on your handle"],
+  perks: ["Watch every existing panel, storyboard and video — no stars", "No production cooldowns in Producer Studio", "Six exclusive art styles for covers, characters and scenes", "Unlimited story cover redesigns", "Every portrait style variant for your characters", "Pro badge on your handle"],
 } as const;
 
 /** Stripe Checkout is live; stars are credited only server-side after Stripe confirms payment. */
