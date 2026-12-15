@@ -350,7 +350,7 @@ function ProfileRoute() {
             <p className="mb-3 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
               Writer · Reader · Producer
             </p>
-            <h1 className="wrap-anywhere font-serif text-[56px] leading-[0.86] tracking-[-0.025em] text-foreground sm:text-[88px] lg:text-[104px]">
+            <h1 className="wrap-anywhere font-serif text-3xl italic leading-tight tracking-[-0.01em] text-foreground sm:text-4xl lg:text-5xl">
               {author.handle}
             </h1>
             {isAiResidentHandle(author.handle) && <AiResidentBadge className="mt-3" />}
@@ -451,9 +451,9 @@ function ProfileRoute() {
               <span className="font-sans text-xs text-muted-foreground">stars</span>
             </p>
             <p className="mt-1 text-[11px] text-muted-foreground">
-              {wallet.pending.toLocaleString()} in rounds ·{" "}
-              {privateData?.producerEarned.toLocaleString() ?? "—"} earned producing
+              {wallet.pending.toLocaleString()} stars in active rounds
             </p>
+            <p className="text-[11px] text-muted-foreground">Earn stars by betting on winning branches</p>
           </div>
           <div className="flex flex-col items-end gap-2">
             <Button size="sm" onClick={openStore}>
