@@ -2,6 +2,7 @@ import { useCountdown } from '@/lib/use-countdown';
 import { arenaStanding, arenaUrgency, type ArenaTally } from '@/lib/voting-arena';
 import { CANON_QUORUM } from '@/lib/quorum';
 import { cn } from '@/lib/utils';
+import { WRITER_RAKE_PCT } from '@/lib/voting-arena';
 
 export function QuorumMeter({ votes }: { votes: number }) {
   return <div role="meter" aria-label="Votes toward canon quorum" aria-valuemin={0} aria-valuemax={CANON_QUORUM} aria-valuenow={Math.min(CANON_QUORUM, votes)} aria-valuetext={`${votes} votes; ${CANON_QUORUM} needed for quorum`} className="flex gap-1.5">
@@ -9,8 +10,8 @@ export function QuorumMeter({ votes }: { votes: number }) {
   </div>;
 }
 
-export function VotingArena({ closesAt, tallies, loading, failed, closed, onCompare }: {
-  closesAt?: string; tallies: ArenaTally[]; loading: boolean; failed: boolean; closed: boolean;
+export function VotingArena({ closesAt, tallies, loading, failed, closed, onCompare, pot = 0 }: {
+  closesAt?: string; pot?: number; tallies: ArenaTally[]; loading: boolean; failed: boolean; closed: boolean;
   onCompare: (branchId: string) => void;
 }) {
   const countdown = useCountdown(closesAt);
@@ -37,6 +38,10 @@ export function VotingArena({ closesAt, tallies, loading, failed, closed, onComp
         <span className="font-semibold tabular-nums">{t.voterCount} {t.voterCount === 1 ? 'vote' : 'votes'}</span>
       </button>)}
     </div>}
-    <p className="text-[10px] text-foreground/65">Votes choose canon. Star bets are a separate pool.</p>
+    {pot > 0 && <div data-testid="arena-pot" className="flex items-baseline justify-between gap-2 rounded-xl bg-foreground/5 px-3 py-2">
+      <span className="text-[10px] uppercase tracking-widest text-foreground/65">Round pot</span>
+      <span className="text-sm font-semibold tabular-nums">{pot.toLocaleString()}★</span>
+    </div>}
+    <p className="text-[10px] leading-relaxed text-foreground/65">Votes choose canon. Star bets are a separate pool · the winning writer earns {WRITER_RAKE_PCT}% of stars bet on losing branches.</p>
   </div>;
 }

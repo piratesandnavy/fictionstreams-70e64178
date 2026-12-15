@@ -37,3 +37,4 @@
 - Voting Arena derives leaders and ties from public distinct-vote tallies only; quorum is not canon confirmation. Celebrate only a previously pending branch entering canon in the open reader, never initial loads, to avoid false victories.
 
 - Imagine Drop reuses canon text and saved portraits without accepting client anchors; visual credits expose only a server-counted ready-video rank, never producer account IDs or balances.
+- The writer's rake (WRITER_RAKE_PCT in voting-arena.ts) is paid inside settle_story_vote_round; change both together so the arena copy matches the actual payout.

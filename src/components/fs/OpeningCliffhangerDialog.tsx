@@ -74,8 +74,8 @@ export function OpeningCliffhangerDialog({ text, setText, context, parentText = 
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={show} disabled={!text.trim() || (tooLong && !selected)} className="rounded-full text-foreground border-border" title={tooLong ? "Leave at least 20 characters for an ending" : undefined}>
-        <Sparkles /> Add a Cliffhanger
+      <Button type="button" variant="outline" onClick={show} disabled={!text.trim() || (tooLong && !selected)} className="w-full min-w-0 h-9 px-2.5 text-xs rounded-full text-foreground border-border" title={tooLong ? "Leave at least 20 characters for an ending" : undefined}>
+        <Sparkles /> Cliffhanger
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] rounded-lg p-0 flex flex-col gap-0 overflow-hidden border-border" onOpenAutoFocus={(event) => event.preventDefault()}>

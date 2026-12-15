@@ -198,7 +198,7 @@ export function ComposerDialog({
               )}
             </div>
             {!preview && (
-              <div className="mt-2 flex flex-wrap gap-2">
+              <div className="mt-2 grid grid-cols-2 gap-1.5">
                 <OpeningCliffhangerDialog text={text} setText={setText} parentText={parentText ?? ""} {...(storyId ? { storyId } : {})} />
                 <SpellCheckButton text={text} setText={setText} />
               </div>

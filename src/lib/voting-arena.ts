@@ -27,3 +27,10 @@ export function newlyElected(previousCanon: string[], previousProposals: string[
   const pending = new Set(previousProposals);
   return canon.filter(id => !old.has(id) && pending.has(id));
 }
+
+/** Share of stars bet on losing branches paid to the winning drop's author. Mirrors settle_story_vote_round. */
+export const WRITER_RAKE_PCT = 20;
+export function writerRake(totalPool: number, winningPool: number): number {
+  if (winningPool <= 0) return 0;
+  return Math.floor(Math.max(0, totalPool - winningPool) * WRITER_RAKE_PCT / 100);
+}

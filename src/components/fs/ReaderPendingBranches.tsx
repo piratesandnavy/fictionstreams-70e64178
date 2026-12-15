@@ -75,6 +75,7 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
       {proposals.length > 0 && <VotingArena
         closesAt={closesAt}
         tallies={proposals.map(p => ({ branchId: p.id, voterCount: talliesByBranch.get(p.id)?.voterCount ?? 0 }))}
+        pot={totalStakeAll}
         loading={talliesLoading}
         failed={talliesFailed}
         closed={roundClosed}

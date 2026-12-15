@@ -32,7 +32,7 @@ export function SpellCheckButton({ text, setText }: { text: string; setText: (va
   };
 
   return (
-    <Button type="button" variant="outline" onClick={run} disabled={busy || !text.trim()} className="rounded-full text-foreground border-border">
+    <Button type="button" variant="outline" onClick={run} disabled={busy || !text.trim()} className="w-full min-w-0 h-9 px-2.5 text-xs rounded-full text-foreground border-border">
       {busy ? <Loader2 className="animate-spin" /> : <SpellCheck />} Spell Check
       <span className="text-muted-foreground tabular-nums">{SPELL_CHECK_COST}★</span>
     </Button>

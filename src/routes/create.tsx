@@ -1203,7 +1203,7 @@ function PitchStep({
             >
               {beatLen} / 280
             </div>
-            <div className="flex flex-wrap gap-2"><OpeningCliffhangerDialog text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} /><SpellCheckButton text={openingBeat} setText={setOpeningBeat} /></div>
+            <div className="grid grid-cols-2 gap-1.5"><OpeningCliffhangerDialog text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} /><SpellCheckButton text={openingBeat} setText={setOpeningBeat} /></div>
           </Field>
         </div>
       </div>
