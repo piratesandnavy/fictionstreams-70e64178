@@ -44,7 +44,7 @@ export async function publicProfileHub(handle: string) {
     supabaseAdmin
       .from("drop_visuals")
       .select(
-        "id,branch_id,story_id,kind,style,framing,mood,is_founding,created_at,stories!inner(title,archived_at)",
+        "id,branch_id,story_id,kind,style,framing,mood,panel_urls,is_founding,created_at,stories!inner(title,archived_at)",
       )
       .eq("producer_id", profile.id)
       .eq("status", "ready")
@@ -105,6 +105,8 @@ export async function publicProfileHub(handle: string) {
       framing: v.framing,
       mood: v.mood,
       mediaUrl: null,
+      panelUrls: [],
+      panelCount: (v.panel_urls ?? []).length || 1,
       locked: true,
       unlockPrice: unlockSplit(v.kind as VisualKind).price,
       isMine: false,
@@ -261,7 +263,7 @@ export async function profileVisualMedia(userId: string, visualIds: string[]) {
   const [visuals, unlocks, access] = await Promise.all([
     supabaseAdmin
       .from("drop_visuals")
-      .select("id,producer_id,media_url,stories!inner(archived_at)")
+      .select("id,producer_id,media_url,panel_urls,stories!inner(archived_at)")
       .in("id", visualIds)
       .eq("status", "ready")
       .is("stories.archived_at", null),
@@ -301,7 +303,20 @@ export async function profileVisualMedia(userId: string, visualIds: string[]) {
               .createSignedUrl(mediaPath(v.media_url), seconds)
           : { data: null, error: null };
         if (error) throw new Error("Couldn't open this visual");
-        return { id: v.id, mediaUrl: data?.signedUrl ?? null, isMine: v.producer_id === userId };
+        const panelUrls: string[] = [];
+        for (const url of v.panel_urls ?? []) {
+          const { data: panel, error: panelError } = await supabaseAdmin.storage
+            .from("drop-visuals")
+            .createSignedUrl(mediaPath(url), seconds);
+          if (panelError) throw new Error("Couldn't open this storyboard");
+          if (panel?.signedUrl) panelUrls.push(panel.signedUrl);
+        }
+        return {
+          id: v.id,
+          mediaUrl: data?.signedUrl ?? null,
+          panelUrls,
+          isMine: v.producer_id === userId,
+        };
       }),
   );
 }

@@ -447,6 +447,7 @@ export type Database = {
           kind: string
           media_url: string | null
           mood: string
+          panel_urls: string[]
           producer_id: string
           status: string
           story_id: string
@@ -464,6 +465,7 @@ export type Database = {
           kind: string
           media_url?: string | null
           mood: string
+          panel_urls?: string[]
           producer_id: string
           status?: string
           story_id: string
@@ -480,6 +482,7 @@ export type Database = {
           kind?: string
           media_url?: string | null
           mood?: string
+          panel_urls?: string[]
           producer_id?: string
           status?: string
           story_id?: string

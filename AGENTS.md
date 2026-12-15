@@ -40,5 +40,5 @@
 
 - Voting Arena derives leaders and ties from public distinct-vote tallies only; quorum is not canon confirmation. Celebrate only a previously pending branch entering canon in the open reader, never initial loads, to avoid false victories.
 
-- Imagine Drop reuses canon text and saved portraits without accepting client anchors; visual credits expose only a server-counted ready-video rank, never producer account IDs or balances.
+- Producer Cut reuses canon text and saved portraits without accepting client anchors. Storyboards store 2–3 ordered panel URLs on one panel visual so votes, permanent unlocks and royalties apply once per cut; charge only after every image succeeds, and use tap/previous/next controls rather than horizontal swipe. Visual credits expose only a server-counted ready-video rank, never producer account IDs or balances.
 - The writer's rake (WRITER_RAKE_PCT in voting-arena.ts) is paid inside settle_story_vote_round; change both together so the arena copy matches the actual payout.

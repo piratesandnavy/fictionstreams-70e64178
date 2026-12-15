@@ -296,6 +296,7 @@ function ProfileRoute() {
     return {
       ...v,
       mediaUrl: access?.mediaUrl ?? null,
+      panelUrls: access?.panelUrls ?? [],
       locked: !access?.mediaUrl,
       isMine: access?.isMine ?? false,
     };

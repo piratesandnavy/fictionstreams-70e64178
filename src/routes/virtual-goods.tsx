@@ -60,18 +60,21 @@ function VirtualGoods() {
       </Section>
       <Section id="production" title="3. Production and viewing">
         <p>
-          Current new-scene generation costs are 50★ for a panel and 250★ for a film clip. Panels
-          charge after a successful image; videos charge when rendering begins and refund Stars on
-          rendering failure. Generated results are not guaranteed to match a creative preference. A
-          successful but disliked result does not automatically qualify as a failed job.
+          Current new-scene generation costs are 50★ for a panel, 100★ for a two-panel storyboard,
+          150★ for a three-panel storyboard and 250★ for a film clip. Panels and storyboards charge
+          only after every requested image succeeds; videos charge when rendering begins and refund
+          Stars on rendering failure. Generated results are not guaranteed to match a creative
+          preference. A successful but disliked result does not automatically qualify as a failed
+          job.
         </p>
         <p>
-          Current permanent paid viewing unlocks cost 2★ per panel and 20★ per video. Panel shares
-          are 1★ producer / 1★ platform; video shares are 9★ producer / 3★ canon drop author / 8★
-          platform. These are virtual-credit allocations, not cash payments. Pro viewing, if
-          activated, lasts only while entitlement is active and does not waive generation costs.
-          “Permanent” unlocks last for the lifetime of the available content and service, not a
-          promise of perpetual hosting; lawful removal and service closure remain possible.
+          Current permanent paid viewing unlocks cost 2★ per single panel or complete storyboard and
+          20★ per video. Panel and storyboard shares are 1★ producer / 1★ platform per cut; video
+          shares are 9★ producer / 3★ canon drop author / 8★ platform. These are virtual-credit
+          allocations, not cash payments. Pro viewing, if activated, lasts only while entitlement is
+          active and does not waive generation costs. “Permanent” unlocks last for the lifetime of
+          the available content and service, not a promise of perpetual hosting; lawful removal and
+          service closure remain possible.
         </p>
       </Section>
       <Section id="checkout" title="4. Purchases, renewals and refunds">
