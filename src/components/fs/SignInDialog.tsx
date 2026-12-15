@@ -6,6 +6,7 @@ import { lovable } from "@/integrations/lovable/index";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Loader2, Mail, Lock, ArrowLeft, MailCheck } from "lucide-react";
+import { LegalLinks } from "./LegalPage";
 
 type Mode = "menu" | "email" | "magic" | "forgot" | "confirm";
 
@@ -161,6 +162,13 @@ export function SignInDialog() {
             {mode === "confirm" && "check your inbox"}
           </DialogTitle>
         </DialogHeader>
+
+        {(mode === "menu" || mode === "email" || mode === "magic") && (
+          <div className="space-y-3 rounded-lg border border-border p-3 text-xs leading-relaxed text-muted-foreground">
+            <p>By continuing with Google, creating an account or requesting a sign-in link, you agree to the Terms, Content rights, Stars & payments and Community rules, and acknowledge the Privacy Policy. You must be at least 18 and the age of majority where you live.</p>
+            <LegalLinks onNavigate={onClose} />
+          </div>
+        )}
 
         {mode === "menu" && (
           <div className="space-y-2 mt-1">

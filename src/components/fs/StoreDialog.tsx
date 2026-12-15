@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useWallet } from "@/lib/use-wallet";
 import { CHECKOUT_ENABLED, PRO_PLAN, STAR_PACKAGES, formatPrice } from "@/lib/store-catalog";
 import { useFsUi } from "./FsUiContext";
+import { LegalLinks } from "./LegalPage";
 
 export function StoreDialog() {
   const { storeOpen, closeStore } = useFsUi();
@@ -45,7 +46,8 @@ export function StoreDialog() {
         </ul>
         {notice && <p role="status" className="rounded-lg bg-muted p-3 text-center text-sm">Checkout opens soon. Purchases are not available yet.</p>}
         <p className="text-center text-xs text-muted-foreground">Rewarded-ad visual passes are not available yet. Reading and free votes stay free.</p>
-        <p className="text-center text-[11px] text-muted-foreground">Stars are non-refundable digital credits. Pro renews monthly until cancelled.</p>
+        <p className="text-center text-xs leading-relaxed text-muted-foreground">Stars cannot be redeemed for cash. Optional bets can lose the entire stake. Mandatory refund rights still apply. Checkout is unavailable; no subscription starts here. Any future Pro purchase must disclose renewal and cancellation before payment.</p>
+        <LegalLinks onNavigate={closeStore} />
       </DialogContent>
     </Dialog>
   );

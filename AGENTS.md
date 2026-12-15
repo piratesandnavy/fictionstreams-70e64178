@@ -1,4 +1,5 @@
 # Architecture rules
+- Legal documents use the shared LegalPage layout and LegalLinks navigation; disclosures must match actual service behavior and preserve non-waivable rights, without claiming regulatory immunity or recorded acceptance from UI notices alone.
 - Preload links on intent with a short delay and keep preload stale time zero so Query owns freshness; never key the root Outlet shell on pathname, which remounts route state and creates blank frames.
 - On publish, clear creation storage and form state together; keep celebration data separate and suspend draft saving to prevent published content returning as a draft.
 - Resolve visual character selections against saved cast server-side; clients send names, not anchors. Share cadence presets in story-cadence.ts so creation choices remain testable.

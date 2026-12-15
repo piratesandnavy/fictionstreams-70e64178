@@ -22,6 +22,7 @@ import { SignInDialog } from "@/components/fs/SignInDialog";
 import { ClaimHandleDialog } from "@/components/fs/ClaimHandleDialog";
 import { KeymapOverlay } from "@/components/fs/KeymapOverlay";
 import { GlobalShortcuts } from "@/components/fs/GlobalShortcuts";
+import { LegalLinks } from "@/components/fs/LegalPage";
 
 function NotFoundComponent() {
   return (
@@ -220,6 +221,9 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <FsUiProvider>
         <RouteDissolve />
+        <footer className="border-t border-border bg-background px-5 py-5">
+          <LegalLinks />
+        </footer>
         <AuthorSheet />
         <WalletDrawer />
         <StoreDialog />

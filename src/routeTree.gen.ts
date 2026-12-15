@@ -10,10 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ContentRightsRouteImport } from './routes/content-rights'
 import { Route as CreateRouteImport } from './routes/create'
+import { Route as GuidelinesRouteImport } from './routes/guidelines'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as TermsRouteImport } from './routes/terms'
+import { Route as VirtualGoodsRouteImport } from './routes/virtual-goods'
 import { Route as ApiGenerateCoverRouteImport } from './routes/api/generate-cover'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as SStoryIdRouteImport } from './routes/s.$storyId'
@@ -30,9 +35,24 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContentRightsRoute = ContentRightsRouteImport.update({
+  id: '/content-rights',
+  path: '/content-rights',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CreateRoute = CreateRouteImport.update({
   id: '/create',
   path: '/create',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidelinesRoute = GuidelinesRouteImport.update({
+  id: '/guidelines',
+  path: '/guidelines',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -48,6 +68,16 @@ const SearchRoute = SearchRouteImport.update({
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VirtualGoodsRoute = VirtualGoodsRouteImport.update({
+  id: '/virtual-goods',
+  path: '/virtual-goods',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGenerateCoverRoute = ApiGenerateCoverRouteImport.update({
@@ -105,10 +135,15 @@ const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/content-rights': typeof ContentRightsRoute
   '/create': typeof CreateRoute
+  '/guidelines': typeof GuidelinesRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
+  '/virtual-goods': typeof VirtualGoodsRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/invite/$token': typeof InviteTokenRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
@@ -122,10 +157,15 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/content-rights': typeof ContentRightsRoute
   '/create': typeof CreateRoute
+  '/guidelines': typeof GuidelinesRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
+  '/virtual-goods': typeof VirtualGoodsRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/invite/$token': typeof InviteTokenRoute
   '/u/$handle': typeof UHandleRoute
@@ -139,10 +179,15 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/content-rights': typeof ContentRightsRoute
   '/create': typeof CreateRoute
+  '/guidelines': typeof GuidelinesRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/terms': typeof TermsRoute
+  '/virtual-goods': typeof VirtualGoodsRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/invite/$token': typeof InviteTokenRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
@@ -158,10 +203,15 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/content-rights'
     | '/create'
+    | '/guidelines'
+    | '/privacy'
     | '/reset-password'
     | '/search'
     | '/sitemap.xml'
+    | '/terms'
+    | '/virtual-goods'
     | '/api/generate-cover'
     | '/invite/$token'
     | '/s/$storyId'
@@ -175,10 +225,15 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/content-rights'
     | '/create'
+    | '/guidelines'
+    | '/privacy'
     | '/reset-password'
     | '/search'
     | '/sitemap.xml'
+    | '/terms'
+    | '/virtual-goods'
     | '/api/generate-cover'
     | '/invite/$token'
     | '/u/$handle'
@@ -191,10 +246,15 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/content-rights'
     | '/create'
+    | '/guidelines'
+    | '/privacy'
     | '/reset-password'
     | '/search'
     | '/sitemap.xml'
+    | '/terms'
+    | '/virtual-goods'
     | '/api/generate-cover'
     | '/invite/$token'
     | '/s/$storyId'
@@ -209,10 +269,15 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ContentRightsRoute: typeof ContentRightsRoute
   CreateRoute: typeof CreateRoute
+  GuidelinesRoute: typeof GuidelinesRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  TermsRoute: typeof TermsRoute
+  VirtualGoodsRoute: typeof VirtualGoodsRoute
   ApiGenerateCoverRoute: typeof ApiGenerateCoverRoute
   InviteTokenRoute: typeof InviteTokenRoute
   SStoryIdRoute: typeof SStoryIdRouteWithChildren
@@ -232,11 +297,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/content-rights': {
+      id: '/content-rights'
+      path: '/content-rights'
+      fullPath: '/content-rights'
+      preLoaderRoute: typeof ContentRightsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/create': {
       id: '/create'
       path: '/create'
       fullPath: '/create'
       preLoaderRoute: typeof CreateRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guidelines': {
+      id: '/guidelines'
+      path: '/guidelines'
+      fullPath: '/guidelines'
+      preLoaderRoute: typeof GuidelinesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -258,6 +344,20 @@ declare module '@tanstack/react-router' {
       path: '/sitemap.xml'
       fullPath: '/sitemap.xml'
       preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/virtual-goods': {
+      id: '/virtual-goods'
+      path: '/virtual-goods'
+      fullPath: '/virtual-goods'
+      preLoaderRoute: typeof VirtualGoodsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/generate-cover': {
@@ -349,10 +449,15 @@ const SStoryIdRouteWithChildren = SStoryIdRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ContentRightsRoute: ContentRightsRoute,
   CreateRoute: CreateRoute,
+  GuidelinesRoute: GuidelinesRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  TermsRoute: TermsRoute,
+  VirtualGoodsRoute: VirtualGoodsRoute,
   ApiGenerateCoverRoute: ApiGenerateCoverRoute,
   InviteTokenRoute: InviteTokenRoute,
   SStoryIdRoute: SStoryIdRouteWithChildren,
