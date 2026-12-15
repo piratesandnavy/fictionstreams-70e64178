@@ -43,6 +43,7 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-legal-link: var(--legal-link);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
@@ -79,6 +80,8 @@
   --secondary-foreground: var(--foreground);
   --muted: oklch(0.96 0.003 90);
   --muted-foreground: oklch(0.45 0.01 90);
+  /* Quiet legal links: lighter than muted ink, still above 4.5:1 on parchment. */
+  --legal-link: oklch(0.55 0.01 90);
   /* yellow accent #eab308 */
   --accent: oklch(0.78 0.16 85);
   --accent-foreground: oklch(0.21 0.003 90);

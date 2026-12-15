@@ -8,21 +8,21 @@ export function LegalLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <nav
       aria-label="Legal documents"
-      className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground"
+      className="flex flex-wrap justify-center gap-x-4 gap-y-2 text-xs text-legal-link"
     >
-      <Link to="/terms" onClick={onNavigate} className="underline underline-offset-4">
+      <Link to="/terms" onClick={onNavigate} className="transition-colors hover:text-muted-foreground">
         Terms
       </Link>
-      <Link to="/privacy" onClick={onNavigate} className="underline underline-offset-4">
+      <Link to="/privacy" onClick={onNavigate} className="transition-colors hover:text-muted-foreground">
         Privacy
       </Link>
-      <Link to="/virtual-goods" onClick={onNavigate} className="underline underline-offset-4">
+      <Link to="/virtual-goods" onClick={onNavigate} className="transition-colors hover:text-muted-foreground">
         Stars & payments
       </Link>
-      <Link to="/content-rights" onClick={onNavigate} className="underline underline-offset-4">
+      <Link to="/content-rights" onClick={onNavigate} className="transition-colors hover:text-muted-foreground">
         Content rights
       </Link>
-      <Link to="/guidelines" onClick={onNavigate} className="underline underline-offset-4">
+      <Link to="/guidelines" onClick={onNavigate} className="transition-colors hover:text-muted-foreground">
         Community rules
       </Link>
     </nav>
