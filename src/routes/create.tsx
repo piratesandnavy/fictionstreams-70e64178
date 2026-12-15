@@ -1203,7 +1203,7 @@ function PitchStep({
                     el.style.height = `${el.scrollHeight}px`;
                   }
                 }}
-                className="w-full min-h-40 lg:min-h-64 bg-transparent outline-none font-serif text-xl leading-relaxed placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors py-2 pr-10 resize-none overflow-hidden"
+                className="w-full min-h-40 lg:min-h-64 bg-transparent outline-none font-serif text-xl leading-relaxed placeholder:text-foreground/65 border-b border-foreground/10 focus:border-foreground/40 transition-colors pt-2 pb-11 resize-none overflow-hidden"
               />
               <DictateButton
                 inactiveClassName="text-foreground/65 group-focus-within:text-foreground/75"
@@ -1212,6 +1212,11 @@ function PitchStep({
                 onChange={setOpeningBeat}
                 maxLength={280}
               />
+              {/* Sibling of the mic (not a wrapper): DictateButton finds the textarea through its parent. */}
+              <div className="absolute bottom-2 right-9 flex h-7 items-center gap-1.5">
+                <OpeningCliffhangerDialog compact text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} />
+                <SpellCheckButton compact text={openingBeat} setText={setOpeningBeat} />
+              </div>
             </div>
             <div
               className={cn(
@@ -1221,7 +1226,6 @@ function PitchStep({
             >
               {beatLen} / 280
             </div>
-            <div className="grid grid-cols-2 gap-1.5"><OpeningCliffhangerDialog text={openingBeat} setText={setOpeningBeat} context={{ title: title.trim(), tagline: tagline.trim(), genres: tags, cast }} /><SpellCheckButton text={openingBeat} setText={setOpeningBeat} /></div>
           </Field>
         </div>
       </div>

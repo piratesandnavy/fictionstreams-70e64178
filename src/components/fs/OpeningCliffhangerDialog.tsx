@@ -16,9 +16,11 @@ type Props = {
   context?: { title: string; tagline: string; genres: string[]; cast: CastMember[] };
   parentText?: string;
   storyId?: string;
+  /** Small pill that sits beside the dictation mic. */
+  compact?: boolean;
 };
 
-export function OpeningCliffhangerDialog({ text, setText, context, parentText = "", storyId }: Props) {
+export function OpeningCliffhangerDialog({ text, setText, context, parentText = "", storyId, compact = false }: Props) {
   const { user, openSignIn } = useFsUi();
   const qc = useQueryClient();
   const generate = useServerFn(generateCliffhangersFn);
@@ -74,8 +76,8 @@ export function OpeningCliffhangerDialog({ text, setText, context, parentText = 
 
   return (
     <>
-      <Button type="button" variant="outline" onClick={show} disabled={!text.trim() || (tooLong && !selected)} className="w-full min-w-0 h-9 px-2.5 text-xs rounded-full text-foreground border-border" title={tooLong ? "Leave at least 20 characters for an ending" : undefined}>
-        <Sparkles /> Cliffhanger
+      <Button type="button" variant="outline" onClick={show} disabled={!text.trim() || (tooLong && !selected)} className={cn("rounded-full text-foreground border-border", compact ? "h-6 shrink-0 gap-1 px-2 text-[11px] [&_svg]:size-3" : "w-full min-w-0 h-9 px-2.5 text-xs")} title={tooLong ? "Leave at least 20 characters for an ending" : undefined}>
+        <Sparkles className={compact ? "size-3" : "size-4"} /> Cliffhanger
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] rounded-lg p-0 flex flex-col gap-0 overflow-hidden border-border" onOpenAutoFocus={(event) => event.preventDefault()}>

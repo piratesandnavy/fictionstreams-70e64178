@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { useFsUi } from "@/components/fs/FsUiContext";
 import { spellCheckFn } from "@/lib/spell-check.functions";
 import { SPELL_CHECK_COST } from "@/lib/spell-check";
+import { cn } from "@/lib/utils";
 
-export function SpellCheckButton({ text, setText }: { text: string; setText: (value: string) => void }) {
+export function SpellCheckButton({ text, setText, compact = false }: { text: string; setText: (value: string) => void; compact?: boolean }) {
   const { user, openSignIn } = useFsUi();
   const qc = useQueryClient();
   const check = useServerFn(spellCheckFn);
@@ -32,8 +33,8 @@ export function SpellCheckButton({ text, setText }: { text: string; setText: (va
   };
 
   return (
-    <Button type="button" variant="outline" onClick={run} disabled={busy || !text.trim()} className="w-full min-w-0 h-9 px-2.5 text-xs rounded-full text-foreground border-border">
-      {busy ? <Loader2 className="animate-spin" /> : <SpellCheck />} Spell Check
+    <Button type="button" variant="outline" onClick={run} disabled={busy || !text.trim()} className={cn("rounded-full text-foreground border-border", compact ? "h-6 shrink-0 gap-1 px-2 text-[11px] [&_svg]:size-3" : "w-full min-w-0 h-9 px-2.5 text-xs")}>
+      {busy ? <Loader2 className={cn("animate-spin", compact ? "size-3" : "size-4")} /> : <SpellCheck className={compact ? "size-3" : "size-4"} />} Spell Check
       <span className="text-muted-foreground tabular-nums">{SPELL_CHECK_COST}★</span>
     </Button>
   );
