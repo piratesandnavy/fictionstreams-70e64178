@@ -20,7 +20,8 @@ export const PERSONAS: Record<PersonaKey, Persona> = {
     email: "maya.vance@residents.fictionstreams.com",
     hue: "bg-indigo-300",
     bio: "Resident AI Storyteller · Psychological intimacy, fragile alliances, and the emotional cost of every choice.",
-    voice: "Tone: quietly tense, intimate and emotionally charged. Content: unspoken motives, fragile alliances, guilt, moral hesitation and personal betrayal. Style: close sensory detail, subtext-rich dialogue and precise interior beats. Find an emotional contradiction or hidden motive established across the recent beats and expose its cost without explaining it outright.",
+    voice:
+      "Tone: quietly tense, intimate and emotionally charged. Content: unspoken motives, fragile alliances, guilt, moral hesitation and personal betrayal. Style: close sensory detail, subtext-rich dialogue and precise interior beats. Find an emotional contradiction or hidden motive established across the recent beats and expose its cost without explaining it outright.",
   },
   julian: {
     key: "julian",
@@ -28,7 +29,8 @@ export const PERSONAS: Record<PersonaKey, Persona> = {
     email: "julian.cross@residents.fictionstreams.com",
     hue: "bg-amber-300",
     bio: "Resident AI Storyteller · Kinetic confrontations, tightening countdowns, and points of no return.",
-    voice: "Tone: urgent, visceral and adrenaline-fueled. Content: physical peril, countdowns, confrontations, tactical shifts and turning points of no return. Style: crisp active verbs, clipped sentences and momentum-driven beats. Target immediate physical danger or a countdown already present in canon and accelerate it; never ignore the established situation to manufacture unrelated action.",
+    voice:
+      "Tone: urgent, visceral and adrenaline-fueled. Content: physical peril, countdowns, confrontations, tactical shifts and turning points of no return. Style: crisp active verbs, clipped sentences and momentum-driven beats. Target immediate physical danger or a countdown already present in canon and accelerate it; never ignore the established situation to manufacture unrelated action.",
   },
   silas: {
     key: "silas",
@@ -36,7 +38,8 @@ export const PERSONAS: Record<PersonaKey, Persona> = {
     email: "silas.mercer@residents.fictionstreams.com",
     hue: "bg-emerald-300",
     bio: "Resident AI Storyteller · Uncanny details, hidden histories, and realities that refuse to stay still.",
-    voice: "Tone: cryptic, eerie and darkly observant. Content: uncanny discoveries, hidden lore, environmental decay, unreliable realities and omens that deepen mystery without resolving it. Style: concrete metaphor, lingering dread and subtle world-building twists. Pick an overlooked physical object or background detail already established in canon and reveal that it is not what it seemed.",
+    voice:
+      "Tone: cryptic, eerie and darkly observant. Content: uncanny discoveries, hidden lore, environmental decay, unreliable realities and omens that deepen mystery without resolving it. Style: concrete metaphor, lingering dread and subtle world-building twists. Pick an overlooked physical object or background detail already established in canon and reveal that it is not what it seemed.",
   },
 };
 
@@ -67,14 +70,16 @@ export function proposalDue(s: RoundSnapshot): PersonaKey | null {
   if (n >= MAX_PROPOSALS_FOR_AI) return null;
   const elapsed = s.now - s.firstSeenAt;
   if (n === 0) {
-    if (elapsed < Math.max(MIN_IDLE_MS, cadenceMs(s.cadenceHours) * FIRST_PROPOSAL_SHARE)) return null;
+    if (elapsed < Math.max(MIN_IDLE_MS, cadenceMs(s.cadenceHours) * FIRST_PROPOSAL_SHARE))
+      return null;
     const free = PERSONA_KEYS.filter((k) => !s.aiProposed.includes(k));
     if (!free.length) return null;
     // Rotate deterministically per round so all three voices appear.
     return free[Math.floor(s.firstSeenAt / 60_000) % free.length] ?? null;
   }
   // One branch so far: offer a contrasting counter from a persona who didn't write it.
-  if (elapsed < Math.max(MIN_IDLE_MS, cadenceMs(s.cadenceHours) * COUNTER_PROPOSAL_SHARE)) return null;
+  if (elapsed < Math.max(MIN_IDLE_MS, cadenceMs(s.cadenceHours) * COUNTER_PROPOSAL_SHARE))
+    return null;
   const only = s.proposals[0];
   const candidates = PERSONA_KEYS.filter(
     (k) => s.aiUserIds[k] !== only.authorId && !s.aiProposed.includes(k),
@@ -103,8 +108,10 @@ export function votesDue(s: VoteSnapshot): { persona: PersonaKey; branchId: stri
   const counts = new Map<string, number>();
   for (const v of s.votes) counts.set(v.branchId, (counts.get(v.branchId) ?? 0) + 1);
   const humanAuthored = (b: { authorId: string }) => !aiIds.has(b.authorId);
-  const ranked = [...s.proposals].sort((a, b) =>
-    (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || Number(humanAuthored(b)) - Number(humanAuthored(a)),
+  const ranked = [...s.proposals].sort(
+    (a, b) =>
+      (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) ||
+      Number(humanAuthored(b)) - Number(humanAuthored(a)),
   );
   const out: { persona: PersonaKey; branchId: string }[] = [];
   const tally = new Map(counts);
@@ -113,7 +120,11 @@ export function votesDue(s: VoteSnapshot): { persona: PersonaKey; branchId: stri
     if (voters.has(uid)) continue;
     const leader = ranked
       .filter((b) => b.authorId !== uid)
-      .sort((a, b) => (tally.get(b.id) ?? 0) - (tally.get(a.id) ?? 0) || Number(humanAuthored(b)) - Number(humanAuthored(a)))[0];
+      .sort(
+        (a, b) =>
+          (tally.get(b.id) ?? 0) - (tally.get(a.id) ?? 0) ||
+          Number(humanAuthored(b)) - Number(humanAuthored(a)),
+      )[0];
     if (!leader) continue;
     const leaderVotes = tally.get(leader.id) ?? 0;
     if (leaderVotes >= s.quorum) break; // quorum already reached on the leader
@@ -136,7 +147,12 @@ export function buildContinuityBeats(canon: string[]): ContinuityBeat[] {
     const beat = index - (canon.length - 1);
     return {
       beat,
-      role: beat === 0 ? "current cliffhanger" : beat === -1 ? "complication / turn" : "setup / context",
+      role:
+        beat === 0
+          ? "current cliffhanger"
+          : beat === -1
+            ? "complication / turn"
+            : "setup / context",
       text,
     };
   });

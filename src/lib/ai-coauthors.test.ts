@@ -18,7 +18,11 @@ const promptContext = {
   genres: ["Mystery"],
   cast: "Mara: cautious courier",
   genesisHook: "Mara accepted the sealed red note.",
-  canon: ["Mara crossed the platform.", "The stranger called her by another name.", "She noticed the seal was already open."],
+  canon: [
+    "Mara crossed the platform.",
+    "The stranger called her by another name.",
+    "She noticed the seal was already open.",
+  ],
   rivals: ["Mara confronts the stranger."],
 };
 
@@ -46,7 +50,13 @@ describe("proportional AI proposals", () => {
   });
 
   it("uses a 3 minute minimum for very fast cadences", () => {
-    const base = { cadenceHours: 0.1, firstSeenAt: 0, proposals: [], aiUserIds: ai, aiProposed: [] };
+    const base = {
+      cadenceHours: 0.1,
+      firstSeenAt: 0,
+      proposals: [],
+      aiUserIds: ai,
+      aiProposed: [],
+    };
     assert.equal(proposalDue({ ...base, now: 2 * 60_000 }), null);
     assert.notEqual(proposalDue({ ...base, now: 3 * 60_000 }), null);
     const one = { ...base, proposals: [{ id: "b", authorId: "m" }], aiProposed: ["maya" as const] };
@@ -55,25 +65,61 @@ describe("proportional AI proposals", () => {
   });
 
   it("counters a lone branch at 2 hours on a 24-hour cadence and never adds a third", () => {
-    const one = { cadenceHours: 24, firstSeenAt: 0, aiUserIds: ai, proposals: [{ id: "b", authorId: "m" }], aiProposed: ["maya" as const] };
+    const one = {
+      cadenceHours: 24,
+      firstSeenAt: 0,
+      aiUserIds: ai,
+      proposals: [{ id: "b", authorId: "m" }],
+      aiProposed: ["maya" as const],
+    };
     assert.equal(proposalDue({ ...one, now: 2 * H - 1 }), null);
     assert.equal(proposalDue({ ...one, now: 2 * H }), "julian");
-    assert.equal(proposalDue({ ...one, now: 24 * H, proposals: [{ id: "a", authorId: "h" }, { id: "b", authorId: "m" }] }), null);
+    assert.equal(
+      proposalDue({
+        ...one,
+        now: 24 * H,
+        proposals: [
+          { id: "a", authorId: "h" },
+          { id: "b", authorId: "m" },
+        ],
+      }),
+      null,
+    );
   });
 
   it("rotates counters against a human branch instead of always choosing Maya", () => {
-    const one = { cadenceHours: 24, firstSeenAt: 120_000, aiUserIds: ai, proposals: [{ id: "b", authorId: "human" }], aiProposed: [] };
+    const one = {
+      cadenceHours: 24,
+      firstSeenAt: 120_000,
+      aiUserIds: ai,
+      proposals: [{ id: "b", authorId: "human" }],
+      aiProposed: [],
+    };
     assert.equal(proposalDue({ ...one, now: 120_000 + 2 * H }), "silas");
   });
 });
 
 describe("AI quorum votes", () => {
-  const base = { cadenceHours: 1, closesAt: H, quorum: 3, aiUserIds: ai, proposals: [{ id: "a", authorId: "h1" }, { id: "b", authorId: "h2" }] };
+  const base = {
+    cadenceHours: 1,
+    closesAt: H,
+    quorum: 3,
+    aiUserIds: ai,
+    proposals: [
+      { id: "a", authorId: "h1" },
+      { id: "b", authorId: "h2" },
+    ],
+  };
 
   it("holds votes until the last 25% of the clock", () => {
-    const votes = [{ userId: "h3", branchId: "a" }, { userId: "h4", branchId: "a" }];
+    const votes = [
+      { userId: "h3", branchId: "a" },
+      { userId: "h4", branchId: "a" },
+    ];
     assert.deepEqual(votesDue({ ...base, now: 0.7 * H, votes }), []);
-    assert.deepEqual(votesDue({ ...base, now: 0.76 * H, votes }), [{ persona: "maya", branchId: "a" }]);
+    assert.deepEqual(votesDue({ ...base, now: 0.76 * H, votes }), [
+      { persona: "maya", branchId: "a" },
+    ]);
   });
 
   it("never votes when no human has voted", () => {
@@ -81,7 +127,12 @@ describe("AI quorum votes", () => {
   });
 
   it("never votes for its own branch and stops at quorum", () => {
-    const own = { ...base, proposals: [{ id: "a", authorId: "m" }], now: H, votes: [{ userId: "h", branchId: "a" }] };
+    const own = {
+      ...base,
+      proposals: [{ id: "a", authorId: "m" }],
+      now: H,
+      votes: [{ userId: "h", branchId: "a" }],
+    };
     assert.deepEqual(votesDue(own), [
       { persona: "julian", branchId: "a" },
       { persona: "silas", branchId: "a" },
@@ -113,8 +164,14 @@ describe("resident identities and writing context", () => {
       story: { cast: string };
     };
     assert.equal(input.genesisHook, promptContext.genesisHook);
-    assert.deepEqual(input.recentCanon.map((beat) => beat.text), promptContext.canon);
-    assert.deepEqual(input.recentCanon.map((beat) => beat.beat), [-2, -1, 0]);
+    assert.deepEqual(
+      input.recentCanon.map((beat) => beat.text),
+      promptContext.canon,
+    );
+    assert.deepEqual(
+      input.recentCanon.map((beat) => beat.beat),
+      [-2, -1, 0],
+    );
     assert.deepEqual(input.rivalProposals, promptContext.rivals);
     assert.equal(input.story.cast, promptContext.cast);
   });
@@ -138,7 +195,9 @@ describe("resident identities and writing context", () => {
   });
 
   it("builds a different writing direction for each of the three personas", () => {
-    const prompts = PERSONA_KEYS.map((persona) => buildResidentDropPrompt(persona, promptContext).instructions);
+    const prompts = PERSONA_KEYS.map(
+      (persona) => buildResidentDropPrompt(persona, promptContext).instructions,
+    );
     assert.equal(new Set(prompts).size, 3);
   });
 });
