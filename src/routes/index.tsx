@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { type StoryTag, type Story } from "@/lib/mock-stories";
@@ -498,6 +498,31 @@ function StoryCard({ s }: { s: Story }) {
   const { bookmark } = useBookmark(s.id);
   const bookmarkIdx = bookmark ? canonical.findIndex((b) => b.id === bookmark.branchId) : -1;
   const [flipped, setFlipped] = useState(false);
+  const participationRef = useRef<HTMLAnchorElement>(null);
+  const cueRef = useRef<Animation | null>(null);
+
+  useEffect(() => () => cueRef.current?.cancel(), []);
+
+  function cueParticipation() {
+    const action = participationRef.current;
+    if (!action) return;
+    cueRef.current?.cancel();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const clearRing = "0 0 0 0 color-mix(in oklab, var(--accent) 0%, transparent)";
+    const warmRing = "0 0 0 4px color-mix(in oklab, var(--accent) 40%, transparent)";
+    cueRef.current = action.animate(
+      reducedMotion
+        ? [{ boxShadow: warmRing }, { boxShadow: warmRing }, { boxShadow: clearRing }]
+        : [
+            { transform: "translateY(0)", boxShadow: clearRing, offset: 0 },
+            { transform: "translateY(-7px)", boxShadow: warmRing, offset: 0.3 },
+            { transform: "translateY(2px)", boxShadow: warmRing, offset: 0.6 },
+            { transform: "translateY(-2px)", boxShadow: clearRing, offset: 0.8 },
+            { transform: "translateY(0)", boxShadow: clearRing, offset: 1 },
+          ],
+      { duration: 600, easing: "ease-in-out" },
+    );
+  }
 
   const beatNum = canonical.length;
   const beatNumPadded = String(beatNum).padStart(2, "0");
@@ -605,7 +630,16 @@ function StoryCard({ s }: { s: Story }) {
             className="absolute inset-0 rounded-xl bg-card ring-1 ring-foreground/10 overflow-hidden flex flex-col [backface-visibility:hidden] [transform:rotateY(180deg)]"
           >
             <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary/70 px-4 py-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium uppercase text-foreground/70">
+              <button
+                type="button"
+                tabIndex={flipped ? 0 : -1}
+                title={`Highlight ${PARTICIPATION_LABELS[participation]}`}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  cueParticipation();
+                }}
+                className="flex min-w-0 min-h-8 flex-wrap items-center gap-x-2 gap-y-1 rounded-sm text-left text-[10px] font-medium uppercase text-foreground/70 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-2"
+              >
                 <span className={cn("size-1.5 shrink-0 rounded-full", completed ? "bg-muted-foreground" : "bg-accent")} />
                 <span>{completed ? "Story complete" : proposalCount > 0 ? "Next drop in play" : "Open for ideas"}</span>
                 {!completed && proposalCount > 0 && s.closesAt && countdown.phase !== "pending" && (
@@ -613,7 +647,7 @@ function StoryCard({ s }: { s: Story }) {
                     · {countdown.phase === "closed" ? "awaiting votes" : `${countdown.label} left`}
                   </span>
                 )}
-              </div>
+              </button>
               <Button variant="ghost" size="icon" className="size-6 shrink-0 text-muted-foreground" tabIndex={flipped ? 0 : -1} aria-label="flip back to cover" title="Back to cover">
                 <RotateCcw className="size-3.5" />
               </Button>
@@ -686,6 +720,7 @@ function StoryCard({ s }: { s: Story }) {
                   hash={participation === "lounge" ? "" : "pending"}
                   search={participation === "lounge" ? { lounge: true } : {}}
                   tabIndex={flipped ? 0 : -1}
+                  ref={participationRef}
                 >
                   <ParticipationIcon className="size-3.5 shrink-0" />
                   <span>{PARTICIPATION_LABELS[participation]}</span>
