@@ -1,6 +1,6 @@
 import { editImage, generateImage, generateVideo, getVideo, downloadVideo } from "@lovable.dev/ai-gateway";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { applyCharacterCards } from "./producer-studio";
+import { applyCharacterCards, producerRank } from "./producer-studio";
 import { isArtStyle, resolveCharacterCardStyle, type ArtStyleId } from "./art-styles";
 import { loadVisualAccess } from "./visual-access.server";
 import { VISUAL_COST, COOLDOWN_WINDOW_MS, cooldownState, buildVisualPrompt, selectVisualCast, unlockSplit, canViewVisual, mediaPath, orderCuts, type VisualKind, type MusicMood, FRAMINGS, MOODS } from "./visual-ladder";
@@ -10,6 +10,7 @@ export type VisualDTO = {
   mediaUrl: string | null; status: string; isFounding: boolean; producer: string | null; author: string | null;
   votes: number; votedByMe: boolean; createdAt: string;
   branchId: string; locked: boolean; unlockPrice: number; isMine: boolean;
+  producerRank?: ReturnType<typeof producerRank> | null;
   adAccess?: { remaining: number; readyAt: number | null; available: boolean } | null;
 };
 
@@ -46,6 +47,13 @@ async function loadVisuals(filter: { branchId?: string; storyId?: string }, user
     const { data: u } = await supabaseAdmin.from("drop_visual_unlocks").select("visual_id").eq("user_id", userId).in("visual_id", rows.map((r) => r.id));
     unlocked = new Set((u ?? []).map((x) => x.visual_id));
   }
+  // Return only earned public titles, never producer account IDs or balances.
+  const ranks = new Map<string, ReturnType<typeof producerRank>>();
+  for (const producerId of new Set(rows.filter((r) => r.profiles?.handle).map((r) => r.producer_id))) {
+    const { count, error: rankError } = await supabaseAdmin.from("drop_visuals")
+      .select("id", { count: "exact", head: true }).eq("producer_id", producerId).eq("kind", "video").eq("status", "ready");
+    if (!rankError && count !== null) ranks.set(producerId, producerRank(count));
+  }
   const mapped = await Promise.all(rows.map(async (r) => {
     const votes = (r.drop_visual_votes ?? []) as { user_id: string }[];
     const prof = r.profiles as { handle: string | null } | null;
@@ -59,6 +67,7 @@ async function loadVisuals(filter: { branchId?: string; storyId?: string }, user
       mediaUrl: view ? await signed(r.media_url, seconds) : null, status: r.status, isFounding: r.is_founding, producer: prof?.handle ?? null, author: r.branches?.profiles?.handle ?? null,
       votes: votes.length, votedByMe: !!userId && votes.some((v) => v.user_id === userId), createdAt: r.created_at,
       locked: !view, unlockPrice: unlockSplit(kind).price, isMine: !!userId && r.producer_id === userId,
+      producerRank: ranks.get(r.producer_id) ?? null,
       adAccess: access.adAccess,
       is_founding: r.is_founding, created_at: r.created_at,
     };

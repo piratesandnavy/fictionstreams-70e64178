@@ -48,3 +48,10 @@ it("only the producer or a reader who unlocked can view", () => {
   assert.equal(canViewVisual("p", null, true), false);
 });
 it("media path from public url", () => assert.equal(mediaPath("https://x/storage/v1/object/public/drop-visuals/panels/a.png"), "panels/a.png"));
+
+it("scene direction preserves canon and selected locked character anchors", () => {
+  const p = buildVisualPrompt({ kind: "panel", storyTitle: "A Tale", dropText: "Lena opens the door.", style: "watercolor", scene: "Lena in bright rain", cast: [{ name: "Lena", anchor: "black bob, amber eyes" }] });
+  assert.ok(p.includes("Lena opens the door."));
+  assert.ok(p.includes("Lena: black bob, amber eyes"));
+  assert.ok(p.includes("Scene direction must not override these anchors"));
+});

@@ -3,6 +3,7 @@ import { ProductionStage } from "./FilmCrew";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Clapperboard, Crown, ImageIcon, Loader2, Lock, Play, Star } from "lucide-react";
+import { artStyleLabel } from "@/lib/art-styles";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useFsUi } from "./FsUiContext";
@@ -98,16 +99,21 @@ export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode
           </div>
         </div>
       ) : v.kind === "panel" ? (
-        <img src={v.mediaUrl} alt={`${v.style} panel for this drop`} className="w-full max-h-[480px] object-cover" loading="lazy" />
+        <img src={v.mediaUrl} alt={`${v.style} panel for this drop`} width={1024} height={1536} className="w-full max-h-[480px] object-contain" loading="lazy" />
       ) : (
-        <video src={v.mediaUrl} controls playsInline preload="metadata" className="w-full max-h-[480px] bg-foreground" />
+        <video src={v.mediaUrl} controls playsInline preload="none" className="w-full max-h-[480px] bg-foreground" />
       )}
-      <figcaption className="flex flex-wrap items-center gap-2 px-3 py-2 text-[10px] text-muted-foreground">
-        {v.isFounding && <Crown className="size-3 text-accent" aria-label="founding producer" />}
-        <span>Produced by {v.producer ? <Link to="/u/$handle" params={{ handle: v.producer.replace(/^@+/, "") }} className="underline underline-offset-2">{v.producer}</Link> : "reader"}</span>
-        {v.author && <span>Written by <Link to="/u/$handle" params={{ handle: v.author.replace(/^@+/, "") }} className="underline underline-offset-2">{v.author}</Link>{v.kind === "video" && " · 3★ per paid unlock"}</span>}
-        <span className="text-foreground/30">· {v.style}{!v.isFounding && " · alt cut"}</span>
-        {footer}
+      <figcaption className="px-3 py-3 text-xs">
+        <div className="flex items-start gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-medium break-words">Produced by {v.producer ? <Link to="/u/$handle" params={{ handle: v.producer.replace(/^@+/, "") }} className="underline underline-offset-2">{v.producer}</Link> : "reader"}</p>
+            {v.producerRank && <p className="flex items-center gap-1 text-foreground/65">{v.producerRank.executive && <Crown className="size-3 text-accent" />} {v.producerRank.title}</p>}
+          </div>
+          {footer}
+        </div>
+        {v.isFounding && <p className="mt-2 text-[11px] font-medium text-accent">Founding Producer · first {v.kind === "panel" ? "panel" : "film clip"}</p>}
+        {v.author && <p className="mt-2 text-[11px] text-foreground/65">Written by <Link to="/u/$handle" params={{ handle: v.author.replace(/^@+/, "") }} className="underline underline-offset-2">{v.author}</Link>{v.kind === "video" && " · 3★ per paid unlock"}</p>}
+        <p className="mt-1 text-[11px] text-foreground/65">{artStyleLabel(v.style)} · {v.isFounding ? "Founding cut" : "Alternate cut"}</p>
       </figcaption>
     </figure>
   );

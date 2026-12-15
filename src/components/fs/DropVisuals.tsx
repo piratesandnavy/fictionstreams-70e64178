@@ -4,28 +4,28 @@ import { FilmCrew, ProductionStage } from "./FilmCrew";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Clapperboard, Heart, ImageIcon, Loader2, Sparkles } from "lucide-react";
+import { Check, Clapperboard, Heart, ImageIcon, Loader2, Lock, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
 import { VisualFrame, useVisuals } from "./VisualFrame";
 import { createVisualFn, visualCooldownFn, visualCastFn, voteVisualFn } from "@/lib/visuals.functions";
 import { Button } from "@/components/ui/button";
-import { selectVisualCast } from "@/lib/visual-ladder";
-import { MUSIC_MOODS, SCENE_MAX, STYLES, VISUAL_COST, type MusicMood, type VisualKind } from "@/lib/visual-ladder";
-import { artStyleLabel } from "@/lib/art-styles";
+import { selectVisualCast, unlockSplit } from "@/lib/visual-ladder";
+import { MUSIC_MOODS, SCENE_MAX, VISUAL_COST, type MusicMood, type VisualKind } from "@/lib/visual-ladder";
+import { artStyleLabel, DEFAULT_ART_STYLE, isProArtStyle } from "@/lib/art-styles";
 
 function Pills<T extends string>({ label, options, value, onChange }: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
   return (
     <div>
-      <p className="text-[10px] uppercase tracking-widest text-foreground/40 mb-2">{label}</p>
+      <p className="text-[10px] uppercase tracking-widest text-foreground/65 mb-2">{label}</p>
       <div className="flex flex-wrap gap-1.5">
         {options.map((o) => (
           <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}
             className={cn("px-2.5 py-1 rounded-full text-xs lowercase ring-1 transition-colors",
-              o === value ? "ring-accent bg-accent/10 text-foreground" : "ring-foreground/10 text-foreground/55 hover:ring-foreground/30")}>
+              o === value ? "ring-accent bg-accent/10 text-foreground" : "ring-foreground/10 text-foreground/65 hover:ring-foreground/30")}>
             {o}
           </button>
         ))}
@@ -56,7 +56,7 @@ export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchI
 
   const [idx, setIdx] = useState(0);
   const [kind, setKind] = useState<VisualKind>("panel");
-  const [style] = useState<(typeof STYLES)[number]>(STYLES[0]);
+  const style = DEFAULT_ART_STYLE;
   const [scene, setScene] = useState("");
   const [music, setMusic] = useState<MusicMood>("cinematic strings");
   const [voice, setVoice] = useState(false);
@@ -94,6 +94,9 @@ export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchI
   const cur = ready[Math.min(idx, ready.length - 1)];
   const cost = VISUAL_COST[kind];
   const locked = !!cd?.locked;
+  const styleLocked = !!studio.data && isProArtStyle(studio.data.activeStyle) && !studio.data.isPro;
+  const openSceneStore = () => { setOpen(false); openStore(); };
+  const refsReady = selectedCast.filter((member) => studio.data?.cards.some((card) => card.name.toLowerCase() === member.name.toLowerCase() && card.status === "ready"));
 
   return (
     <div className={dialogOnly ? "contents" : "mt-4"}>
@@ -123,72 +126,86 @@ export function DropVisuals({ branchId, dialogOnly = false, onClose }: { branchI
       </button>}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle className="flex items-center justify-center gap-2 font-serif italic text-3xl tracking-tight"><span className="grid place-items-center size-9 rounded-full bg-accent/15 text-accent -rotate-6"><Clapperboard className="size-5" /></span>Producer <span className="text-accent">Studio</span></DialogTitle></DialogHeader>
-          <p className="text-xs text-foreground/50 -mt-2">
-            {cuts.some((c) => c.isFounding && c.kind === kind) ? "a founding cut exists — yours will be an alternate cut readers can vote on." : "be the first — you'll get permanent founding producer credit."}
-          </p>
-          <div className="grid grid-cols-2 gap-2">
+        <DialogContent className="max-w-md max-h-[calc(100dvh-2rem)] w-[calc(100%-1.5rem)] overflow-hidden rounded-xl flex flex-col gap-3 p-5">
+          <div className="min-h-0 overflow-y-auto space-y-4 pr-1">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 font-serif text-3xl tracking-tight"><Clapperboard className="size-6 text-accent" />Imagine Drop</DialogTitle>
+            <DialogDescription className="text-xs text-foreground/65">Direct this scene. The story stays canon; your cut brings it to the screen.</DialogDescription>
+          </DialogHeader>
+          {studio.data?.canonText && <details className="rounded-lg bg-foreground/[0.03] p-3">
+            <summary className="cursor-pointer text-xs font-medium">The canon drop · read source</summary>
+            <p className="mt-2 font-book text-sm leading-relaxed text-foreground whitespace-pre-wrap">{studio.data.canonText}</p>
+          </details>}
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Scene format">
             {(["panel", "video"] as const).map((k) => (
-              <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}
-                className={cn("flex items-center justify-center gap-2 rounded-lg py-3 text-sm lowercase ring-1", kind === k ? "ring-accent bg-accent/10" : "ring-foreground/10 text-foreground/60")}>
-                {k === "panel" ? <ImageIcon className="size-4" /> : <Clapperboard className="size-4" />}{k} · {VISUAL_COST[k]} ★
+              <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} disabled={make.isPending}
+                className={cn("flex flex-col items-start gap-1 rounded-lg p-3 text-left ring-1", kind === k ? "ring-accent bg-accent/10" : "ring-foreground/15 text-foreground/65")}>
+                <span className="flex items-center gap-2 text-sm font-medium">{k === "panel" ? <ImageIcon className="size-4" /> : <Clapperboard className="size-4" />}{k === "panel" ? "Panel" : "Film Clip"} · {VISUAL_COST[k]}★</span>
+                <span className="text-[11px]">{k === "panel" ? "One illustrated moment" : "A short cinematic scene"}</span>
               </button>
             ))}
           </div>
-          <ProducerStudio target={{ branchId }} label="Character Sheet" />
-          {make.isPending ? <FilmCrew /> : (<>
-          <p className="text-xs text-muted-foreground">Style · {artStyleLabel(studio.data?.activeStyle ?? style)} <span className="text-foreground/65">— set by the story and character sheet</span></p>
-          {kind === "video" && <>
-            <Pills label="music" options={MUSIC_MOODS} value={music} onChange={setMusic} />
-            <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} className="size-4 accent-[var(--color-accent)]" />
-              Add voice narration
-            </label>
+          {make.isPending ? <FilmCrew /> : <>
+            {studio.isPending && <p role="status" className="text-xs text-foreground/65">Loading scene continuity…</p>}
+            {studio.isError && <Button variant="outline" size="sm" onClick={() => void studio.refetch()}>Retry loading continuity</Button>}
+            {studio.data && <div className="flex items-center gap-2 rounded-lg ring-1 ring-foreground/10 px-3 py-2 text-xs">
+              <Lock className="size-3 shrink-0 text-accent" />
+              <span>Style · <b>{artStyleLabel(studio.data.activeStyle)}</b><span className="block text-foreground/65">Shared story look · not changed by scene direction</span></span>
+            </div>}
+            {castQuery.isLoading && <p role="status" className="text-xs text-foreground/65">Loading cast…</p>}
+            {castQuery.isError && <Button variant="outline" size="sm" onClick={() => void castQuery.refetch()}>Retry loading cast</Button>}
+            {cast.length > 0 && <section className="space-y-2">
+              <div className="flex items-center justify-between gap-2"><h3 className="text-xs font-medium">Who is in this scene?</h3><span className="text-[11px] text-foreground/65">{selectedCast.length} selected</span></div>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Scene cast">
+                {cast.map((member) => {
+                  const selected = selectedCast.some((c) => c.name === member.name);
+                  return <Button key={member.name} variant="ghost" size="sm" aria-pressed={selected}
+                    onClick={() => setSelectedCharacters(selected ? selectedCast.filter((c) => c.name !== member.name).map((c) => c.name) : [...selectedCast.map((c) => c.name), member.name])}
+                    className={cn("gap-1 ring-1", selected ? "ring-accent bg-accent/10" : "ring-foreground/15 text-foreground/65")}>
+                    {selected && <Check className="size-3" />}{member.name}
+                  </Button>;
+                })}
+              </div>
+              <p className="text-[11px] leading-relaxed text-foreground/65">{selectedCast.length === 0 ? "No named characters selected · direct the setting instead." : `${refsReady.length} of ${selectedCast.length} selected characters have ready portraits. Others use saved appearance descriptions.`}</p>
+              <details className="text-xs">
+                <summary className="cursor-pointer text-foreground/65">Review character continuity</summary>
+                <dl className="mt-2 space-y-2">{selectedCast.map((member) => <div key={member.name}>
+                  <dt className="font-medium">{member.name}{refsReady.some((c) => c.name === member.name) && <span className="ml-2 text-accent">Portrait ready</span>}</dt>
+                  <dd className="mt-0.5 leading-relaxed text-foreground/65">{studio.data?.cards.find((c) => c.name.toLowerCase() === member.name.toLowerCase() && c.status === "ready")?.anchor || member.anchor || "Appearance not yet defined"}</dd>
+                </div>)}</dl>
+              </details>
+            </section>}
+            {castQuery.isSuccess && cast.length === 0 && <p className="text-xs text-foreground/65">No named cast yet. You can still direct this scene from the canon text.</p>}
+            <ProducerStudio target={{ branchId }} label="Character Sheet" />
+            <div className="space-y-1.5">
+              <label htmlFor="scene-detail" className="text-xs font-medium">Your scene direction · optional</label>
+              <textarea id="scene-detail" value={scene} rows={3} maxLength={SCENE_MAX} aria-describedby="scene-help scene-count"
+                onChange={(e) => setScene(e.target.value.slice(0, SCENE_MAX))}
+                placeholder="Describe the moment, setting, light or movement you want to see…"
+                className="w-full resize-none rounded-lg bg-transparent ring-1 ring-foreground/15 focus:ring-accent outline-hidden p-3 text-sm" />
+              <div className="flex items-start justify-between gap-3 text-[11px] text-foreground/65"><p id="scene-help">Leave blank to follow the drop. Direction cannot rewrite canon or character appearances.</p><span id="scene-count" className="shrink-0">{scene.length}/{SCENE_MAX}</span></div>
+            </div>
+            {kind === "video" && <details className="rounded-lg ring-1 ring-foreground/10 p-3">
+              <summary className="cursor-pointer text-xs font-medium">Sound & narration</summary>
+              <div className="mt-3 space-y-3"><Pills label="Music" options={MUSIC_MOODS} value={music} onChange={setMusic} />
+                <label className="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} className="size-4 accent-[var(--color-accent)]" />Add voice narration</label>
+              </div>
+            </details>}
+            <div className="rounded-lg bg-accent/5 p-3 text-xs leading-relaxed">
+              <p className="font-medium">{cuts.some((c) => c.isFounding && c.kind === kind) ? "Alternate cut · readers can vote on your version" : "First cut · earn permanent Founding Producer credit"}</p>
+              <p className="mt-1 text-foreground/65">Produced by you · original writer stays credited. You earn {unlockSplit(kind).producer}★ per paid {kind === "panel" ? "panel" : "clip"} unlock.{kind === "video" && " The drop’s writer earns 3★."}</p>
+            </div>
           </>}
-          {castQuery.isLoading && <p role="status" className="text-xs text-muted-foreground">Loading cast…</p>}
-          {castQuery.isError && <Button variant="ghost" size="sm" onClick={() => void castQuery.refetch()}>Retry loading cast</Button>}
-          {cast.length > 0 && <div className="space-y-2">
-            <p className="text-[10px] uppercase tracking-widest text-foreground/40">scene cast</p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Scene cast">
-              {cast.map((member) => {
-                const selected = selectedCast.some((c) => c.name === member.name);
-                return <Button key={member.name} variant="ghost" size="sm" aria-pressed={selected}
-                  onClick={() => setSelectedCharacters(selected ? selectedCast.filter((c) => c.name !== member.name).map((c) => c.name) : [...selectedCast.map((c) => c.name), member.name])}
-                  className={cn("ring-1", selected ? "ring-accent bg-accent/10" : "ring-foreground/10 text-muted-foreground")}>
-                  {member.name}
-                </Button>;
-              })}
-            </div>
-            <dl className="space-y-1.5">
-              {selectedCast.map((member) => <div key={member.name} className="text-xs leading-relaxed">
-                <dt className="inline font-medium">{member.name} </dt>
-                <dd className="inline text-muted-foreground">{member.anchor || "Appearance not yet defined"}</dd>
-              </div>)}
-            </dl>
-          </div>}
-          <div className="space-y-1.5">
-            <label htmlFor="scene-detail" className="text-[10px] uppercase tracking-widest text-foreground/40">describe the scene · optional</label>
-            <textarea id="scene-detail" value={scene} rows={3} maxLength={SCENE_MAX}
-              onChange={(e) => setScene(e.target.value.slice(0, SCENE_MAX))}
-              placeholder="e.g. Rostam kneels in the dust at dusk, sword lowered, wind tearing at his cloak"
-              className="w-full resize-none rounded-lg bg-transparent ring-1 ring-foreground/10 focus:ring-accent outline-hidden p-3 text-sm" />
-            <p className="text-right text-[10px] text-foreground/35">{scene.length}/{SCENE_MAX}</p>
           </div>
-          </>)}
-          {locked ? (
-            <div className="rounded-lg ring-1 ring-foreground/10 p-3 text-xs space-y-1">
-              <p>cooldown — next unlock in <b>{fmtWait((cd?.readyAt ?? 0) - Date.now())}</b></p>
-              <p className="text-foreground/50">pro ($4.99/month) removes cooldowns — coming soon.</p>
-            </div>
-          ) : (
-            <p className="text-[11px] text-foreground/45">balance {balance.toLocaleString()} ★ · {cd ? `${cd.remaining} unlock${cd.remaining === 1 ? "" : "s"} left before a 4h cooldown` : ""}</p>
-          )}
-          <Button disabled={make.isPending || locked || balance < cost} onClick={() => make.mutate()}
-            className="w-full rounded-full bg-foreground text-background py-2.5 text-sm lowercase disabled:opacity-40 flex items-center justify-center gap-2">
-            {make.isPending && <Loader2 className="size-4 animate-spin" />}
-            {make.isPending ? (kind === "panel" ? "drawing…" : "starting…") : balance < cost ? "not enough coins" : `produce for ${cost} ★`}
-          </Button>
+          <div className="shrink-0 bg-background pt-2 space-y-2">
+            {locked ? <p role="status" className="text-xs text-foreground/65">Generation cooldown · next slot in {fmtWait((cd?.readyAt ?? 0) - Date.now())}. Pro removes this cooldown, not production costs.</p> : <p className="text-[11px] text-foreground/65">Your balance · {balance.toLocaleString()}★{cd && cd.remaining < 99 ? ` · ${cd.remaining} productions before cooldown` : ""}</p>}
+            <Button disabled={make.isPending || studio.isPending || studio.isError || castQuery.isPending || castQuery.isError || !cd} onClick={() => locked || styleLocked || balance < cost ? openSceneStore() : make.mutate()}
+              className="w-full rounded-full gap-2">
+              {make.isPending && <Loader2 className="size-4 animate-spin" />}
+              {make.isPending ? (kind === "panel" ? "Drawing your panel…" : "Starting your clip…") : styleLocked ? "View Pro style access" : locked ? "View Pro cooldown perks" : balance < cost ? `Get Stars · ${cost}★ needed` : `Produce ${kind === "panel" ? "Panel" : "Film Clip"} · ${cost}★`}
+            </Button>
+            <p className="text-center text-[10px] text-foreground/65">{kind === "panel" ? "Charged after a successful image." : "Charged when rendering starts; refunded if rendering fails."}</p>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
