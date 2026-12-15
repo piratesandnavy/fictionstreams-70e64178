@@ -496,35 +496,47 @@ function CreateStoryRoute() {
                 <label className="text-[10px] tracking-widest uppercase text-foreground/65">
                   style
                 </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {ART_STYLES.map((s) => {
-                    const on = coverStyle === s.id;
-                    return (
-                      <Button
-                        key={s.id}
-                        type="button"
-                        variant="outline"
-                        aria-pressed={on}
-                        onClick={() => {
-                          if (s.pro && !isPro) {
-                            openStore();
-                            return;
-                          }
-                          setCoverStyle(on ? null : s.id);
-                        }}
-                        disabled={coverGenerating}
-                        className={cn(
-                          "h-auto border-0 px-3 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors disabled:opacity-50",
-                          on
-                            ? "bg-foreground text-background ring-foreground"
-                            : "ring-foreground/20 text-foreground/75 hover:ring-foreground/30 hover:text-foreground",
-                        )}
-                      >
-                        {s.label}
-                        {s.pro && <ProStyleBadge />}
-                      </Button>
-                    );
-                  })}
+                <div className="space-y-1.5">
+                  {[
+                    { label: "Free cover styles", styles: ART_STYLES.filter((s) => !s.pro) },
+                    { label: "Pro cover styles", styles: ART_STYLES.filter((s) => s.pro) },
+                  ].map((group) => (
+                    <div
+                      key={group.label}
+                      role="group"
+                      aria-label={group.label}
+                      className="flex flex-nowrap gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1 py-0.5"
+                    >
+                      {group.styles.map((s) => {
+                        const on = coverStyle === s.id;
+                        return (
+                          <Button
+                            key={s.id}
+                            type="button"
+                            variant="outline"
+                            aria-pressed={on}
+                            onClick={() => {
+                              if (s.pro && !isPro) {
+                                openStore();
+                                return;
+                              }
+                              setCoverStyle(on ? null : s.id);
+                            }}
+                            disabled={coverGenerating}
+                            className={cn(
+                              "h-auto shrink-0 border-0 px-3 py-1 rounded-full text-[11px] lowercase ring-1 transition-colors disabled:opacity-50",
+                              on
+                                ? "bg-foreground text-background ring-foreground"
+                                : "ring-foreground/20 text-foreground/75 hover:ring-foreground/30 hover:text-foreground",
+                            )}
+                          >
+                            {s.label}
+                            {s.pro && <ProStyleBadge />}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  ))}
                 </div>
                 {selectedProLocked && isProArtStyle(coverStyle) && (
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2.5">
