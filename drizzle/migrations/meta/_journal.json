@@ -204,6 +204,13 @@
       "when": 1797310439885,
       "tag": "0028_storyboard_panel_sequences",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797319845847,
+      "tag": "0029_stripe_star_purchases",
+      "breakpoints": true
     }
   ]
 }

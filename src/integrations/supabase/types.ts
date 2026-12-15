@@ -974,6 +974,48 @@ export type Database = {
           },
         ]
       }
+      star_purchases: {
+        Row: {
+          amount_cents: number
+          checkout_session_id: string
+          created_at: string
+          id: string
+          package_id: string
+          provider: string
+          stars: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          checkout_session_id: string
+          created_at?: string
+          id?: string
+          package_id: string
+          provider?: string
+          stars: number
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          checkout_session_id?: string
+          created_at?: string
+          id?: string
+          package_id?: string
+          provider?: string
+          stars?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "star_purchases_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stories: {
         Row: {
           archived_at: string | null
@@ -1401,6 +1443,16 @@ export type Database = {
       cast_story_vote: {
         Args: { p_branch_id: string; p_story_id: string }
         Returns: string
+      }
+      credit_star_purchase: {
+        Args: {
+          _amount_cents: number
+          _package_id: string
+          _session_id: string
+          _stars: number
+          _user_id: string
+        }
+        Returns: boolean
       }
       favorite_story: { Args: { _story_id: string }; Returns: number }
       finish_character_card: {

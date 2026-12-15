@@ -1,4 +1,4 @@
-- Store prices and package ids live only in src/lib/store-catalog.ts; checkout stays gated by CHECKOUT_ENABLED until a payment provider is connected, so the store never charges or credits client-side.
+- Store prices, package ids and Stripe price ids live only in src/lib/store-catalog.ts; stars are credited and Pro granted only server-side after Stripe confirms the checkout (billing.server.ts, idempotent per session via credit_star_purchase), never from client claims.
 
 - Shared character cards live separately from editable story cast; reserve one initial generation per story/name and atomically charge only after a saved portrait. Redesigns keep the current portrait until a replacement is saved, then atomically charge and replace it through the service-role-only database function.
 - Spell check charges stars server-side only after a successful AI correction (spell-check.functions.ts), matching the paid cliffhanger pattern so failures never cost stars.

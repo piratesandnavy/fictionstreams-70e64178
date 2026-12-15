@@ -79,11 +79,10 @@ function VirtualGoods() {
       </Section>
       <Section id="checkout" title="4. Purchases, renewals and refunds">
         <p>
-          Checkout and paid Pro activation are not available yet; store prices are proposed offers,
-          not evidence of a completed purchase. If purchases become available, the checkout and any
-          app-store terms must disclose billing currency, taxes, total cost and delivery before
-          payment. A recurring subscription must disclose its period, renewal amount and how to
-          cancel. Cancellation stops future renewals under the disclosed billing rules; access
+          Star packages and Pro are sold through Stripe Checkout, which shows the billing currency
+          (USD), any taxes and the total before you pay. Stars are added to your wallet once Stripe
+          confirms payment. Pro is billed monthly and renews automatically until you cancel from
+          Manage subscription in the store. Cancellation stops future renewals under the disclosed billing rules; access
           normally continues for the paid period.
         </p>
         <p>
