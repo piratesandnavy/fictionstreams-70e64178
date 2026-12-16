@@ -219,9 +219,9 @@ function Hero() {
         </ul>
       </div>
 
-      <p className="absolute inset-x-0 bottom-6 flex flex-col items-center gap-2 text-[11px] font-medium uppercase tracking-[0.25em] text-foreground/55" style={{ opacity: "calc(1 - var(--p) * 4)" }}>
+      <p className="absolute inset-x-0 bottom-10 flex flex-col items-center gap-2 text-[11px] font-medium uppercase tracking-[0.25em] text-foreground/55 sm:bottom-12" style={{ opacity: "calc(1 - var(--p) * 4)" }}>
         Scroll
-        <span aria-hidden className="relative h-8 w-px overflow-hidden bg-foreground/15">
+        <span aria-hidden className="relative h-8 w-0.5 overflow-hidden rounded-full bg-foreground/30">
           <span className="kn-cue absolute inset-x-0 top-0 h-3 bg-foreground" />
         </span>
       </p>
