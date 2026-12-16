@@ -222,6 +222,11 @@ function RootComponent() {
       <FsUiProvider>
         <RouteDissolve />
         <footer className="border-t border-border bg-background px-5 py-5">
+          <p className="mb-2.5 text-center text-xs">
+            <Link to="/how-it-works" className="text-muted-foreground transition-colors hover:text-foreground">
+              How it works
+            </Link>
+          </p>
           <LegalLinks />
         </footer>
         <AuthorSheet />

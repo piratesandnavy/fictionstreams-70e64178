@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ContentRightsRouteImport } from './routes/content-rights'
 import { Route as CreateRouteImport } from './routes/create'
 import { Route as GuidelinesRouteImport } from './routes/guidelines'
+import { Route as HowItWorksRouteImport } from './routes/how-it-works'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SearchRouteImport } from './routes/search'
@@ -48,6 +49,11 @@ const CreateRoute = CreateRouteImport.update({
 const GuidelinesRoute = GuidelinesRouteImport.update({
   id: '/guidelines',
   path: '/guidelines',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HowItWorksRoute = HowItWorksRouteImport.update({
+  id: '/how-it-works',
+  path: '/how-it-works',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/content-rights': typeof ContentRightsRoute
   '/create': typeof CreateRoute
   '/guidelines': typeof GuidelinesRoute
+  '/how-it-works': typeof HowItWorksRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/content-rights': typeof ContentRightsRoute
   '/create': typeof CreateRoute
   '/guidelines': typeof GuidelinesRoute
+  '/how-it-works': typeof HowItWorksRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -182,6 +190,7 @@ export interface FileRoutesById {
   '/content-rights': typeof ContentRightsRoute
   '/create': typeof CreateRoute
   '/guidelines': typeof GuidelinesRoute
+  '/how-it-works': typeof HowItWorksRoute
   '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/search': typeof SearchRoute
@@ -206,6 +215,7 @@ export interface FileRouteTypes {
     | '/content-rights'
     | '/create'
     | '/guidelines'
+    | '/how-it-works'
     | '/privacy'
     | '/reset-password'
     | '/search'
@@ -228,6 +238,7 @@ export interface FileRouteTypes {
     | '/content-rights'
     | '/create'
     | '/guidelines'
+    | '/how-it-works'
     | '/privacy'
     | '/reset-password'
     | '/search'
@@ -249,6 +260,7 @@ export interface FileRouteTypes {
     | '/content-rights'
     | '/create'
     | '/guidelines'
+    | '/how-it-works'
     | '/privacy'
     | '/reset-password'
     | '/search'
@@ -272,6 +284,7 @@ export interface RootRouteChildren {
   ContentRightsRoute: typeof ContentRightsRoute
   CreateRoute: typeof CreateRoute
   GuidelinesRoute: typeof GuidelinesRoute
+  HowItWorksRoute: typeof HowItWorksRoute
   PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SearchRoute: typeof SearchRoute
@@ -316,6 +329,13 @@ declare module '@tanstack/react-router' {
       path: '/guidelines'
       fullPath: '/guidelines'
       preLoaderRoute: typeof GuidelinesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/how-it-works': {
+      id: '/how-it-works'
+      path: '/how-it-works'
+      fullPath: '/how-it-works'
+      preLoaderRoute: typeof HowItWorksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -452,6 +472,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContentRightsRoute: ContentRightsRoute,
   CreateRoute: CreateRoute,
   GuidelinesRoute: GuidelinesRoute,
+  HowItWorksRoute: HowItWorksRoute,
   PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SearchRoute: SearchRoute,

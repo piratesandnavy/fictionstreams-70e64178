@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { queryOptions, useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -14,7 +14,8 @@ import { useBookmark } from "@/lib/use-bookmark";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { useCountdown } from "@/lib/use-countdown";
-import { storyParticipation, PARTICIPATION_LABELS } from "@/lib/story-participation";
+import { storyParticipation, PARTICIPATION_LABELS, hasOpenVote } from "@/lib/story-participation";
+import { takeWalkthroughTurn, WALKTHROUGH_HEAD_SCRIPT } from "@/lib/walkthrough";
 
 const storiesQueryOptions = queryOptions({
   queryKey: ["stories"],
@@ -41,7 +42,20 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://fictionstreams.com/" }],
+    // First-ever visit: move to the walkthrough before the homepage paints.
+    scripts: [{ children: WALKTHROUGH_HEAD_SCRIPT }],
   }),
+  // Same once-only rule for arrivals by in-app navigation.
+  beforeLoad: () => {
+    if (typeof window === "undefined") return;
+    let land = false;
+    try {
+      land = takeWalkthroughTurn(window.localStorage, navigator.userAgent);
+    } catch {
+      /* storage blocked: never interrupt */
+    }
+    if (land) throw redirect({ to: "/how-it-works", replace: true });
+  },
   loader: async ({ context }) => {
     await context.queryClient.ensureQueryData(storiesQueryOptions);
     return { headlineIndex: Math.floor(Math.random() * HERO_HEADLINES.length) };
@@ -111,6 +125,14 @@ function Discovery() {
   // Defer rail rendering until after mount to avoid hydration mismatches.
   useEffect(() => setMounted(true), []);
 
+  // Re-checked every 30s so a round that runs out while the page is open leaves "vote now".
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+
   const base = useMemo(() => {
     let list = stories ?? [];
     if (filter === "following") list = list.filter((s) => following.includes(s.author));
@@ -120,14 +142,14 @@ function Discovery() {
   }, [filter, tag, following, stories]);
 
   // rails
-  // "vote now" — only stories with an open round AND at least one pending option to vote on.
+  // "vote now" — only stories whose round clock is still running AND that have a pending option to vote on.
   const closingSoon = useMemo(
     () =>
       [...(stories ?? [])]
-        .filter((s) => s.closesAt && s.status !== "ended" && (s.proposals?.length ?? 0) > 0)
+        .filter((s) => now > 0 && hasOpenVote(s, now))
         .sort((a, b) => new Date(a.closesAt!).getTime() - new Date(b.closesAt!).getTime())
         .slice(0, 4),
-    [stories],
+    [stories, now],
   );
   const trending = useMemo(
     () =>
