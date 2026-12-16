@@ -1,6 +1,5 @@
 import { SeasonSwitcher } from "./SeasonSwitcher";
 import { useFsUi } from "./FsUiContext";
-import { NotificationsBell } from "./NotificationsBell";
 import { Leaderboard } from "./Leaderboard";
 import { useWallet } from "@/lib/use-wallet";
 import { useReaderState } from "@/lib/use-reader-state";
@@ -78,7 +77,6 @@ export function TopBar({
           >
             <Trophy className="size-4" />
           </button>
-          <NotificationsBell />
           {onAdvanceTime && (
             <button
               onClick={onAdvanceTime}

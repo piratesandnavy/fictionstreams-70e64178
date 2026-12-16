@@ -40,6 +40,7 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { BackButton } from "@/components/fs/BackButton";
 import { CoverPickerDialog } from "@/components/fs/CoverPickerDialog";
 import { DictateButton } from "@/components/fs/DictateButton";
+import { NotificationsBell } from "@/components/fs/NotificationsBell";
 import { ProfileAvatar } from "@/components/fs/profile/ProfileAvatar";
 import { ProfileShelf } from "@/components/fs/profile/ProfileShelf";
 import { ProfileNetwork } from "@/components/fs/profile/ProfileNetwork";
@@ -313,25 +314,28 @@ function ProfileRoute() {
         <BackButton fallback={{ to: "/" }} label="Back to discovery" />
         <span className="text-[11px] text-muted-foreground">FictionStreams / Profile</span>
         {isOwn ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Profile options">
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem asChild>
-                <Link to="/how-it-works">
-                  <HelpCircle />
-                  How it works
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setSignOutOpen(true)}>
-                <LogOut />
-                Sign out
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-1">
+            <NotificationsBell />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label="Profile options">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link to="/how-it-works">
+                    <HelpCircle />
+                    How it works
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setSignOutOpen(true)}>
+                  <LogOut />
+                  Sign out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         ) : (
           <span className="w-9" />
         )}
