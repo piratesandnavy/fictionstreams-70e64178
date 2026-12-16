@@ -40,7 +40,7 @@ export function SeasonUpcoming({ seasonId }: { seasonId: string }) {
         </div>
 
         {openingSubmissions.map((p) => (
-          <PendingProposal key={p.id} proposal={p} storyId={seasonId} />
+          <PendingProposal key={p.id} proposal={p} storyId={seasonId} storyTitle={season.title} />
         ))}
 
 

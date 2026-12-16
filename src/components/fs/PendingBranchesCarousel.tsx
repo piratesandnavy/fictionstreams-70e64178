@@ -10,6 +10,7 @@ interface Props {
   compareTarget?: { branchId: string; revision: number } | null;
   proposals: Proposal[];
   storyId: string;
+  storyTitle: string;
   closesAt?: string;
   closed: boolean;
   talliesByBranch: Map<string, Tally>;
@@ -20,6 +21,7 @@ export function PendingBranchesCarousel({
   proposals,
   compareTarget,
   storyId,
+  storyTitle,
   closesAt,
   closed,
   talliesByBranch,
@@ -129,6 +131,7 @@ export function PendingBranchesCarousel({
               <PendingProposal
                 proposal={p}
                 storyId={storyId}
+                storyTitle={storyTitle}
                 closesAt={closesAt}
                 closed={closed}
                 peeking={!stacked && proposals.length > 1 && i !== active}

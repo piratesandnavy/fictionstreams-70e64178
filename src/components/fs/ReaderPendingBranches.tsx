@@ -13,9 +13,11 @@ import { useLocalState } from "@/lib/use-local-state";
 import { useWallet } from "@/lib/use-wallet";
 import { getProposalTalliesFn, proposeBranchFn } from "@/lib/story.functions";
 import type { Branch, Proposal } from "@/lib/mock-story";
+import { shareRally } from "@/lib/rally-share";
 
-export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, cast = [] }: {
+export function ReaderPendingBranches({ storyId, storyTitle, proposals, parent, closesAt, cast = [] }: {
   storyId: string;
+  storyTitle: string;
   cast?: { name: string; anchor: string }[];
   proposals: Proposal[];
   parent: Branch | undefined;
@@ -55,6 +57,10 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
     onSuccess: ({ result, proposal, amount }) => {
       void qc.invalidateQueries({ queryKey: ["story", storyId] });
       if (amount > 0) stake({ storyId, branchId: result.id, beatText: proposal.text, amount });
+      toast.success("Your branch is in play", {
+        description: "It needs votes to become canon.",
+        action: { label: "Rally votes", onClick: () => void shareRally({ storyId, storyTitle, branch: { id: result.id, text: proposal.text, author: user?.handle ?? "" }, viewerHandle: user?.handle, closesAt, voterCount: 0 }) },
+      });
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -87,6 +93,7 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
           compareTarget={compareTarget}
           proposals={proposals}
           storyId={storyId}
+          storyTitle={storyTitle}
           closesAt={closesAt}
           closed={roundClosed}
           talliesByBranch={talliesByBranch}

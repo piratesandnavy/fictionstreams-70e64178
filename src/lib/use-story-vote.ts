@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -23,5 +24,8 @@ export function useStoryVote(storyId: string) {
     },
     onError: (error: Error) => toast.error(error.message),
   });
-  return { branchId: query.data ?? null, pending: mutation.isPending || (!!user && query.isPending), vote: (branchId: string) => user ? mutation.mutate({ branchId, remove: voteActionState(query.data === branchId, null, Date.now()).withdraw }) : openSignIn() };
+  const { mutate } = mutation;
+  /** Casts or switches to this branch; unlike vote(), it never withdraws. */
+  const back = useCallback((branchId: string) => mutate({ branchId, remove: false }), [mutate]);
+  return { back, branchId: query.data ?? null, pending: mutation.isPending || (!!user && query.isPending), vote: (branchId: string) => user ? mutation.mutate({ branchId, remove: voteActionState(query.data === branchId, null, Date.now()).withdraw }) : openSignIn() };
 }

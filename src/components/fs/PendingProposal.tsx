@@ -13,10 +13,13 @@ import { useStoryVote } from "@/lib/use-story-vote";
 import { voteActionState } from "@/lib/story-vote-action";
 import { QuorumMeter } from "./VotingArena";
 import { renderInline } from "@/lib/inline-md";
+import { Megaphone } from "lucide-react";
+import { shareRally } from "@/lib/rally-share";
 
 export function PendingProposal({
   proposal,
   storyId,
+  storyTitle,
   closesAt,
   closed,
   peeking,
@@ -29,6 +32,7 @@ export function PendingProposal({
 }: {
   proposal: Proposal;
   storyId: string;
+  storyTitle: string;
   closesAt?: string;
   closed?: boolean;
   peeking?: boolean;
@@ -68,6 +72,8 @@ export function PendingProposal({
     return () => clearInterval(id);
   }, [undoUntil]);
 
+  const rally = () => void shareRally({ storyId, storyTitle, branch: proposal, viewerHandle: user?.handle, closesAt, voterCount });
+
   const stake = (amount: number) => {
     if (closed) return;
     if (!user) { openSignIn(); return; }
@@ -82,6 +88,7 @@ export function PendingProposal({
     setPulse(true);
     setTimeout(() => setPulse(false), 400);
     setUndoUntil(Date.now() + 8000);
+    toast("Stake placed", { description: "Rally votes to protect your stake.", action: { label: "Rally votes", onClick: rally } });
   };
 
   const undo = () => {
@@ -155,6 +162,12 @@ export function PendingProposal({
             title={alreadyVoted ? "Tap to remove your vote" : "One free vote per round"}
             className="h-8 px-3 text-[11px]">
             {alreadyVoted ? "✓ voted" : expired ? "vote" : voteState.branchId ? "switch vote" : "vote"}
+          </Button>}
+          {!closed && <Button size="sm" variant="ghost" onClick={rally}
+            aria-label="Rally friends to vote for this branch"
+            title="Invite friends to vote for this branch"
+            className="h-8 gap-1 px-2.5 text-[11px] text-foreground/75 ring-1 ring-foreground/15 hover:bg-foreground/5 hover:text-foreground">
+            <Megaphone className="size-3.5" /> rally
           </Button>}
           {undoUntil ? (
             <Button variant="ghost"

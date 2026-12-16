@@ -32,6 +32,8 @@ import { StoryLoungeDrawer } from "@/components/fs/StoryLoungeDrawer";
 import { Button } from "@/components/ui/button";
 import { useCanonCelebration } from "@/lib/use-canon-celebration";
 import { readerScrollTarget } from "@/lib/story-entry";
+import { cleanRallyHandle } from "@/lib/rally";
+import { RallySlip } from "@/components/fs/RallySlip";
 
 
 const storyQueryOptions = (id: string) =>
@@ -47,10 +49,14 @@ const storiesListQueryOptions = queryOptions({
 });
 
 export const Route = createFileRoute("/s/$storyId/read")({
-  validateSearch: (search: Record<string, unknown>): { beat?: string; lounge?: boolean } => ({
+  validateSearch: (search: Record<string, unknown>): { beat?: string; lounge?: boolean; rally?: string; from?: string } => {
+    const from = cleanRallyHandle(search.from);
+    return {
+    ...(typeof search.rally === "string" && search.rally ? { rally: search.rally } : {}),
+    ...(from ? { from } : {}),
     beat: typeof search.beat === "string" ? search.beat : undefined,
     ...(search.lounge === true || search.lounge === "true" ? { lounge: true } : {}),
-  }),
+  }; },
   loader: async ({ params, context }) => {
     const story = await context.queryClient.ensureQueryData(storyQueryOptions(params.storyId));
     if (!story) throw notFound();
@@ -110,7 +116,15 @@ function ReaderRoute() {
   const story = storyMaybe;
   const { user } = useFsUi();
   if (story.archived && user?.id !== story.authorId) throw notFound();
-  const { beat: deepLinkBeat, lounge: openLoungeInitially } = Route.useSearch();
+  const { beat: deepLinkBeat, lounge: openLoungeInitially, rally: rallyId, from: rallyFrom } = Route.useSearch();
+  const [rallyOpen, setRallyOpen] = useState(!!rallyId);
+  const rallyProposal = rallyId ? (story.proposals ?? []).find((p) => p.id === rallyId) : undefined;
+  const rallyMissing = !!rallyId && !rallyProposal;
+  useEffect(() => {
+    if (rallyMissing) toast("That round has wrapped — here's where the story stands now.", { id: "rally-wrapped" });
+  }, [rallyMissing]);
+  // A rally link lands on the open vote, not on the first drop.
+  const entryHash = rallyId ? "pending" : location.hash;
   const [loungeOpen, setLoungeOpen] = useState(!!openLoungeInitially);
   const [loungeBranch, setLoungeBranch] = useState<string | null>(openLoungeInitially ? deepLinkBeat ?? null : null);
   const openLounge = (branchId: string | null) => { setLoungeBranch(branchId); setLoungeOpen(true); };
@@ -185,8 +199,8 @@ function ReaderRoute() {
   // Position the mounted article before revealing it; no competing resume timers.
   useLayoutEffect(() => {
     if (initialScrollDoneRef.current === entryKey) return;
-    if (location.hash !== "pending" && !deepLinkBeat && !bookmarkReady) return;
-    const target = readerScrollTarget(location.hash, deepLinkBeat, bookmark?.branchId, canonical.map((b) => b.id));
+    if (entryHash !== "pending" && !deepLinkBeat && !bookmarkReady) return;
+    const target = readerScrollTarget(entryHash, deepLinkBeat, bookmark?.branchId, canonical.map((b) => b.id));
     if (target.kind === "pending") {
       dividerRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
     } else if (target.kind === "beat" || target.kind === "bookmark") {
@@ -198,7 +212,7 @@ function ReaderRoute() {
     }
     initialScrollDoneRef.current = entryKey;
     setPositionedEntry(entryKey);
-  }, [entryKey, location.hash, deepLinkBeat, bookmarkReady, bookmark?.branchId, canonical, setBookmark]);
+  }, [entryKey, entryHash, deepLinkBeat, bookmarkReady, bookmark?.branchId, canonical, setBookmark]);
 
   // intersection observer: track current paragraph for bookmark + floating button visibility
   useEffect(() => {
@@ -591,6 +605,7 @@ function ReaderRoute() {
               {!isEnded && story.status !== "upcoming" && (
                 <ReaderPendingBranches
                   storyId={story.id}
+                  storyTitle={story.title}
                   proposals={story.proposals ?? []}
                   parent={canonical[canonical.length - 1]}
                   closesAt={story.closesAt}
@@ -689,6 +704,18 @@ function ReaderRoute() {
           setSelection(null);
         }}
       />
+      {rallyOpen && rallyProposal && !isEnded && (
+        <RallySlip
+          storyId={story.id}
+          storyTitle={story.title}
+          proposal={rallyProposal}
+          previousText={canonical[canonical.length - 1]?.text}
+          {...(rallyFrom ? { inviter: rallyFrom } : {})}
+          {...(story.closesAt ? { closesAt: story.closesAt } : {})}
+          onClose={() => setRallyOpen(false)}
+          onReadFromStart={() => { setRallyOpen(false); window.scrollTo({ top: 0, behavior: "instant" }); }}
+        />
+      )}
       <StoryLoungeDrawer storyId={story.id} title={story.title} branches={canonical} open={loungeOpen} branchId={loungeBranch} onClose={() => setLoungeOpen(false)} onJump={id => { setLoungeOpen(false); setRevealed(id); requestAnimationFrame(() => branchRefs.current[id]?.scrollIntoView({ behavior: "smooth", block: "center" })); }} />
       </div>
     </SoftDissolve>
