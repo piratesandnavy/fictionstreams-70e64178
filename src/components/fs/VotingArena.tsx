@@ -20,28 +20,56 @@ export function VotingArena({ closesAt, tallies, loading, failed, closed, onComp
   const live = countdown.phase !== 'closed' && countdown.phase !== 'pending' && !closed;
   const tense = live && (urgency === 'sprint' || urgency === 'final-minute');
   const heading = closed ? 'Round finished' : countdown.phase === 'closed' ? 'Round awaiting a winner' : 'Voting arena';
-  return <div data-testid="voting-arena" className={cn('rounded-2xl border p-4 space-y-3', tense ? 'border-accent/40 bg-accent/5' : 'border-border bg-card')}>
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-widest">
-        <span aria-hidden className={cn('size-2 shrink-0 rounded-full', live ? 'bg-accent' : 'bg-foreground/35', tense && 'motion-safe:animate-pulse')} />{heading}
+  // Bars race toward the quorum line; once a branch passes it, the track stretches to the front-runner.
+  const scale = Math.max(CANON_QUORUM, standing.best);
+  const quorumAt = (CANON_QUORUM / scale) * 100;
+  return <div data-testid="voting-arena" className={cn('overflow-hidden rounded-2xl border-2 bg-card shadow-[0_10px_30px_-18px_color-mix(in_oklab,var(--foreground)_55%,transparent)]', tense ? 'border-kn-coral motion-safe:animate-urgent-ring' : 'border-foreground')}>
+    <div className="flex items-center justify-between gap-3 bg-foreground px-4 py-3 text-background">
+      <h2 className="flex min-w-0 items-center gap-2.5 text-xs font-bold uppercase tracking-[0.18em]">
+        <span aria-hidden className="relative flex size-2.5 shrink-0">
+          {live && <span className="absolute inset-0 rounded-full bg-kn-coral opacity-70 motion-safe:animate-ping" />}
+          <span className={cn('relative size-2.5 rounded-full', live ? 'bg-kn-coral' : 'bg-background/40')} />
+        </span>
+        <span className="truncate">{heading}</span>
       </h2>
-      {live && <span className="text-xs font-semibold tabular-nums shrink-0">{countdown.label}</span>}
+      {live && <span data-testid="arena-clock" className={cn('shrink-0 rounded-full px-3 py-1 font-serif text-lg font-semibold leading-none tabular-nums', tense ? 'bg-kn-coral text-white' : 'bg-accent text-accent-foreground')}>{countdown.label}</span>}
     </div>
-    {tense && <p className="text-xs font-medium text-accent-foreground">{urgency === 'final-minute' ? 'Final minute · every vote matters' : 'Final sprint · make your choice'}</p>}
-    <p role="status" className="text-xs leading-relaxed text-foreground/75">
-      {failed ? 'Vote counts unavailable · reconnecting…' : loading ? 'Updating vote counts…' : closed ? 'This round has finished.' : standing.message}
-    </p>
-    {!closed && countdown.phase === 'closed' && <p className="text-[11px] leading-relaxed text-foreground/65">{!loading && !failed && standing.needed === 0 && !standing.tied ? 'Awaiting settlement — canon is not confirmed yet.' : 'The countdown ended. A vote can reopen this unfinished round.'}</p>}
-    {!loading && !failed && <div className="flex flex-wrap gap-2" aria-label="Live branch comparison">
-      {tallies.map((t, i) => <button key={t.branchId} type="button" onClick={() => onCompare(t.branchId)} aria-label={`Compare branch ${i + 1}, ${t.voterCount} votes`} className={cn('min-h-11 rounded-xl border px-3 py-2 text-left text-xs transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring', t.branchId === standing.leaderId ? 'border-accent/40 bg-accent/10' : 'border-border')}>
-        <span className="block text-[10px] text-foreground/65">Branch {i + 1}{t.branchId === standing.leaderId ? ' · Leader' : standing.tied && t.voterCount === standing.best ? ' · Tied' : ''}</span>
-        <span className="font-semibold tabular-nums">{t.voterCount} {t.voterCount === 1 ? 'vote' : 'votes'}</span>
-      </button>)}
-    </div>}
-    {pot > 0 && <div data-testid="arena-pot" className="flex items-baseline justify-between gap-2 rounded-xl bg-foreground/5 px-3 py-2">
-      <span className="text-[10px] uppercase tracking-widest text-foreground/65">Round pot</span>
-      <span className="text-sm font-semibold tabular-nums">{pot.toLocaleString()}★</span>
-    </div>}
-    <p className="text-[10px] leading-relaxed text-foreground/65">Votes choose canon. Star bets are a separate pool · the winning writer earns {WRITER_RAKE_PCT}% of stars bet on losing branches.</p>
+    <div className="space-y-3.5 p-4">
+      {tense && <p className="text-sm font-bold text-kn-coral">{urgency === 'final-minute' ? 'Final minute · every vote matters' : 'Final sprint · make your choice'}</p>}
+      <p role="status" className="font-serif text-lg font-semibold leading-snug text-foreground">
+        {failed ? 'Vote counts unavailable · reconnecting…' : loading ? 'Updating vote counts…' : closed ? 'This round has finished.' : standing.message}
+      </p>
+      {!closed && countdown.phase === 'closed' && <p className="text-xs leading-relaxed text-foreground/70">{!loading && !failed && standing.needed === 0 && !standing.tied ? 'Awaiting settlement — canon is not confirmed yet.' : 'The countdown ended. A vote can reopen this unfinished round.'}</p>}
+      {!loading && !failed && <div className="space-y-2" aria-label="Live branch comparison">
+        {tallies.map((t, i) => {
+          const leader = t.branchId === standing.leaderId;
+          const tiedTop = standing.tied && t.voterCount === standing.best;
+          return <button key={t.branchId} type="button" onClick={() => onCompare(t.branchId)} aria-label={`Compare branch ${i + 1}, ${t.voterCount} votes`} className={cn('group grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring', leader ? 'border-accent bg-accent/15' : tiedTop ? 'border-kn-coral/50 bg-kn-coral/5' : 'border-border')}>
+            <span aria-hidden className={cn('grid size-8 shrink-0 place-items-center rounded-full font-serif text-base font-bold', leader ? 'bg-accent text-accent-foreground' : tiedTop ? 'bg-kn-coral text-white' : 'bg-foreground/10 text-foreground')}>{i + 1}</span>
+            <span className="min-w-0 space-y-1.5">
+              <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-foreground/75">
+                <span className="truncate">Branch {i + 1}</span>
+                {leader && <span className="shrink-0 rounded-full bg-foreground px-1.5 py-0.5 text-[9px] text-background">Leader</span>}
+                {tiedTop && <span className="shrink-0 rounded-full bg-kn-coral px-1.5 py-0.5 text-[9px] text-white">Tied</span>}
+              </span>
+              <span aria-hidden className="relative block h-2.5 rounded-full bg-foreground/10">
+                <span style={{ width: `${(t.voterCount / scale) * 100}%` }} className={cn('block h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none', leader ? 'bg-linear-to-r from-kn-sun to-accent' : tiedTop ? 'bg-kn-coral' : 'bg-foreground/45')} />
+                <span style={{ left: `${quorumAt}%` }} className="absolute -top-1 -bottom-1 w-0.5 -translate-x-full rounded-full bg-foreground/60" />
+              </span>
+            </span>
+            <span className="w-11 shrink-0 text-right leading-none">
+              <span className="block font-serif text-2xl font-bold tabular-nums">{t.voterCount}</span>
+              <span className="text-[9px] font-semibold uppercase tracking-widest text-foreground/65">{t.voterCount === 1 ? 'vote' : 'votes'}</span>
+            </span>
+          </button>;
+        })}
+        <p className="text-[10px] font-medium uppercase tracking-widest text-foreground/60">The line marks {CANON_QUORUM} votes · tap a branch to compare</p>
+      </div>}
+      {pot > 0 && <div data-testid="arena-pot" className="arena-pot relative flex items-center justify-between gap-3 overflow-hidden rounded-xl bg-linear-to-r from-kn-sun via-accent to-kn-sun px-4 py-3 text-accent-foreground">
+        <span className="text-[11px] font-bold uppercase tracking-[0.18em]">Round pot</span>
+        <span className="font-serif text-3xl font-bold leading-none tabular-nums">{pot.toLocaleString()}<span className="ml-0.5 text-2xl">★</span></span>
+      </div>}
+      <p className="text-xs leading-relaxed text-foreground/70">Most votes wins canon. Star bets ride on the side · the winning writer takes {WRITER_RAKE_PCT}% of losing bets.</p>
+    </div>
   </div>;
 }
