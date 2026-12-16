@@ -579,14 +579,8 @@ function ReaderRoute() {
                     <h2 className="font-serif text-[1.5em] leading-[1.2] text-balance text-foreground">
                       Your votes will determine the next drop of the story…
                     </h2>
-                    <p className="mx-auto mt-3 max-w-[34ch] text-[0.62em] leading-snug text-balance text-foreground/50">
-                      Choose the next drop. Cast your vote.
-                    </p>
-                    <span className="mx-auto mt-7 block h-px w-16 bg-foreground/12" />
                   </div>
                 )}
-              </div>
-
               {electedIds.length > 0 && <div role="status" className="my-4 rounded-2xl border border-accent/40 bg-accent/10 p-4 font-sans text-sm leading-normal">
                 <p className="font-semibold">✦ Your community elected a new drop</p>
                 <button type="button" className="mt-2 min-h-11 text-xs font-medium underline underline-offset-4" onClick={() => {
@@ -603,6 +597,7 @@ function ReaderRoute() {
                   cast={story.cast ?? []}
                 />
               )}
+              </div>
 
               {/* next-story continuity card */}
               {nextStory && (

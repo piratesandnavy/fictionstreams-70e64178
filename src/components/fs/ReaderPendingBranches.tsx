@@ -70,7 +70,7 @@ export function ReaderPendingBranches({ storyId, proposals, parent, closesAt, ca
   ) : null;
 
   return (
-    <section className="space-y-4 pt-6 font-sans text-base leading-normal">
+    <section className="space-y-4 pt-4 font-sans text-base leading-normal">
       {proposeButton}
       {proposals.length > 0 && <VotingArena
         closesAt={closesAt}
