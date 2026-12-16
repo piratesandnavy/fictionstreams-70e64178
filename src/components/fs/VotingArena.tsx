@@ -4,6 +4,16 @@ import { CANON_QUORUM } from '@/lib/quorum';
 import { cn } from '@/lib/utils';
 import { WRITER_RAKE_PCT } from '@/lib/voting-arena';
 
+function arenaClockLabel(countdown: ReturnType<typeof useCountdown>) {
+  if (countdown.d > 0) {
+    return `${countdown.d}D ${String(countdown.h).padStart(2, '0')}H ${String(countdown.m).padStart(2, '0')}M ${String(countdown.s).padStart(2, '0')}S`;
+  }
+  if (countdown.h > 0) {
+    return `${countdown.h}H ${String(countdown.m).padStart(2, '0')}M ${String(countdown.s).padStart(2, '0')}S`;
+  }
+  return countdown.label;
+}
+
 export function QuorumMeter({ votes }: { votes: number }) {
   return <div role="meter" aria-label="Votes toward canon quorum" aria-valuemin={0} aria-valuemax={CANON_QUORUM} aria-valuenow={Math.min(CANON_QUORUM, votes)} aria-valuetext={`${votes} votes; ${CANON_QUORUM} needed for quorum`} className="flex gap-1.5">
     {Array.from({ length: CANON_QUORUM }, (_, i) => <span key={i} className={cn('h-1.5 flex-1 rounded-full transition-colors motion-reduce:transition-none', i < votes ? 'bg-accent' : 'bg-foreground/10')} />)}
@@ -15,14 +25,14 @@ export function VotingArena({ closesAt, tallies, loading, failed, closed, onComp
   onCompare: (branchId: string) => void;
 }) {
   const countdown = useCountdown(closesAt);
+  const clockLabel = arenaClockLabel(countdown);
   const standing = arenaStanding(tallies);
   const urgency = arenaUrgency(countdown.totalMs);
   const live = countdown.phase !== 'closed' && countdown.phase !== 'pending' && !closed;
   const tense = live && (urgency === 'sprint' || urgency === 'final-minute');
   const heading = closed ? 'Round finished' : countdown.phase === 'closed' ? 'Round awaiting a winner' : 'Voting arena';
-  // Bars race toward the quorum line; once a branch passes it, the track stretches to the front-runner.
+  // Bars race toward quorum; once a branch passes it, the track stretches to the front-runner.
   const scale = Math.max(CANON_QUORUM, standing.best);
-  const quorumAt = (CANON_QUORUM / scale) * 100;
   return <div data-testid="voting-arena" className={cn('overflow-hidden rounded-2xl border-2 bg-card shadow-[0_10px_30px_-18px_color-mix(in_oklab,var(--foreground)_55%,transparent)]', tense ? 'border-kn-coral motion-safe:animate-urgent-ring' : 'border-foreground')}>
     <div className="flex items-center justify-between gap-3 bg-foreground px-4 py-3 text-background">
       <h2 className="flex min-w-0 items-center gap-2.5 text-xs font-bold uppercase tracking-[0.18em]">
@@ -32,7 +42,7 @@ export function VotingArena({ closesAt, tallies, loading, failed, closed, onComp
         </span>
         <span className="truncate">{heading}</span>
       </h2>
-      {live && <span data-testid="arena-clock" className={cn('shrink-0 rounded-full px-3 py-1.5 font-scoreboard text-[15px] font-extrabold uppercase leading-none tracking-tight tabular-nums', tense ? 'bg-kn-coral text-white' : 'bg-accent text-accent-foreground')}>{countdown.label}</span>}
+      {live && <span data-testid="arena-clock" className={cn('shrink-0 rounded-full px-3 py-1.5 font-scoreboard text-[15px] font-extrabold uppercase leading-none tracking-tight tabular-nums', tense ? 'bg-kn-coral text-white' : 'bg-accent text-accent-foreground')}>{clockLabel}</span>}
     </div>
     <div className="space-y-3.5 p-4">
       {tense && <p className="text-sm font-bold text-kn-coral">{urgency === 'final-minute' ? 'Final minute · every vote matters' : 'Final sprint · make your choice'}</p>}
@@ -54,7 +64,6 @@ export function VotingArena({ closesAt, tallies, loading, failed, closed, onComp
               </span>
               <span aria-hidden className="relative block h-2.5 rounded-full bg-foreground/10">
                 <span style={{ width: `${(t.voterCount / scale) * 100}%` }} className={cn('block h-full rounded-full transition-[width] duration-700 ease-out motion-reduce:transition-none', leader ? 'bg-linear-to-r from-kn-sun to-accent' : tiedTop ? 'bg-kn-coral' : 'bg-foreground/45')} />
-                <span style={{ left: `${quorumAt}%` }} className="absolute -top-1 -bottom-1 w-0.5 -translate-x-full rounded-full bg-foreground/60" />
               </span>
             </span>
             <span className="w-11 shrink-0 text-right leading-none">
@@ -63,7 +72,7 @@ export function VotingArena({ closesAt, tallies, loading, failed, closed, onComp
             </span>
           </button>;
         })}
-        <p className="text-[10px] font-medium uppercase tracking-widest text-foreground/60">The line marks {CANON_QUORUM} votes · tap a branch to compare</p>
+        <p className="text-[10px] font-medium uppercase tracking-widest text-foreground/60">{CANON_QUORUM} votes needed for quorum · tap a branch to compare</p>
       </div>}
       {pot > 0 && <div data-testid="arena-pot" className="arena-pot relative flex items-center justify-between gap-3 overflow-hidden rounded-xl bg-linear-to-r from-kn-sun via-accent to-kn-sun px-4 py-3 text-accent-foreground">
         <span className="text-[11px] font-bold uppercase tracking-[0.18em]">Round pot</span>
