@@ -428,7 +428,7 @@ function CreateStoryRoute() {
   return (
     <SoftDissolve className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-20 bg-background/85 backdrop-blur-sm">
-        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3 lg:max-w-[640px]">
+        <div className="max-w-[520px] mx-auto px-6 py-3 flex items-center gap-3 lg:max-w-[780px]">
           <BackButton fallback={{ to: "/" }} label="back to discovery" />
           <ol className="flex-1 flex items-center justify-center gap-4 sm:gap-6">
             {STEPS.map((label, i) => (
@@ -458,7 +458,7 @@ function CreateStoryRoute() {
         </div>
       </header>
 
-      <main className={cn("max-w-[520px] mx-auto pt-2 pb-28", step === 1 ? "px-4 sm:px-6" : "px-6", step === 0 && "lg:max-w-[640px]")}>
+      <main className={cn("mx-auto max-w-[520px] px-6 pt-2 pb-28 lg:max-w-[780px]", step === 1 && "px-4 sm:px-6")}>
         {step === 0 && !user && (
           <div className="mb-4 p-3 rounded-xl bg-foreground/[0.04] text-[11px] text-foreground/70 lowercase flex items-center justify-between gap-3">
             <span>drafting as a guest. your draft is saved on this device — sign in to launch.</span>
@@ -488,9 +488,15 @@ function CreateStoryRoute() {
         )}
 
         {step === 1 && (
-          <div className={cn("space-y-4 animate-in fade-in duration-300 flex flex-col items-center pt-1", slideCls)}>
+          <div
+            data-testid="cover-studio"
+            className={cn(
+              "flex flex-col items-center space-y-4 pt-1 animate-in fade-in duration-300 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-x-8 lg:gap-y-4 lg:space-y-0",
+              slideCls,
+            )}
+          >
             {!coverGenerating && (!hasReadyCover || coverSetupOpen) && (
-            <div id="cover-design-setup" className="w-full max-w-[400px] space-y-5 animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none">
+            <div id="cover-design-setup" className="order-1 w-full max-w-[400px] space-y-5 animate-in fade-in slide-in-from-top-2 duration-200 motion-reduce:animate-none lg:col-start-1 lg:row-start-1">
               <CastChips cast={cast} setCast={setCast} loading={castLoading} />
               <div className="space-y-1.5">
                 <label className="text-[10px] tracking-widest uppercase text-foreground/65">
@@ -577,7 +583,7 @@ function CreateStoryRoute() {
 
 
             {!coverGenerating && !coverSetupOpen && hasReadyCover && (
-              <div className="w-full max-w-[400px] space-y-1.5">
+              <div className="order-1 w-full max-w-[400px] space-y-1.5 lg:col-start-1 lg:row-start-1">
                 <Button
                   variant="outline"
                   onClick={openCoverSetup}
@@ -600,7 +606,7 @@ function CreateStoryRoute() {
             )}
 
             {(coverPreview || coverGenerating) && (
-              <div className="w-full max-w-[400px] flex flex-col items-center gap-2">
+              <div className="order-2 w-full max-w-[400px] flex flex-col items-center gap-2 lg:col-start-2 lg:row-start-1 lg:row-span-3">
                 <div
                   className={cn(
                     "relative w-full aspect-[3/4] rounded-lg overflow-hidden bg-gradient-to-br ring-1 ring-foreground/20",
@@ -635,7 +641,7 @@ function CreateStoryRoute() {
             )}
 
             {coverUrl && !coverPreview && !coverGenerating && (
-              <div className="w-full max-w-[400px] flex flex-col items-center gap-2">
+              <div className="order-2 w-full max-w-[400px] flex flex-col items-center gap-2 lg:col-start-2 lg:row-start-1 lg:row-span-3">
                 <img
                   src={coverUrl}
                   alt="saved cover"
@@ -653,7 +659,7 @@ function CreateStoryRoute() {
               <div
                 data-testid="cover-canvas"
                 className={cn(
-                  "relative w-full max-w-[400px] aspect-[3/4] rounded-lg overflow-hidden bg-gradient-to-br ring-1 ring-foreground/20 flex flex-col items-center justify-between px-8 py-12 text-center",
+                  "relative order-2 w-full max-w-[400px] aspect-[3/4] rounded-lg overflow-hidden bg-gradient-to-br ring-1 ring-foreground/20 flex flex-col items-center justify-between px-8 py-12 text-center lg:col-start-2 lg:row-start-1 lg:row-span-3",
                   DEFAULT_GRADIENT,
                 )}
               >
@@ -667,7 +673,7 @@ function CreateStoryRoute() {
             )}
 
             {!coverPreview && !coverUrl && !coverGenerating && !coverError && (
-              <div className="w-full max-w-[400px] flex flex-col items-stretch gap-2 pt-1">
+              <div className="order-3 w-full max-w-[400px] flex flex-col items-stretch gap-2 pt-1 lg:col-start-1 lg:row-start-2">
                 <button
                   onClick={() => selectedProLocked ? openStore() : generateCover(coverGenerationKind(hasGeneratedCover))}
                   disabled={walletLoading}
@@ -681,7 +687,7 @@ function CreateStoryRoute() {
             )}
 
             {!coverGenerating && coverError && (
-              <div className="flex flex-col items-center gap-2">
+              <div className="order-4 flex w-full max-w-[400px] flex-col items-center gap-2 lg:col-start-1 lg:row-start-3">
                 <p role="status" className="max-w-[320px] text-center text-[13px] leading-relaxed lowercase text-foreground/80 rounded-xl bg-foreground/[0.04] px-4 py-3">{coverError}</p>
                 <CoverUploadButton onUploaded={(url) => { setCoverUrl(url); setCoverError(null); }} />
                 <button
@@ -797,12 +803,12 @@ function CreateStoryRoute() {
       {/* sticky bottom action bar */}
       <div className="fixed bottom-0 inset-x-0 bg-background/95 backdrop-blur-sm border-t border-foreground/5 z-30">
         {step === 0 && !step0Ok && missingHint && isJacketComplete(title, tagline, tags.length) && (
-          <p className="max-w-[520px] lg:max-w-[640px] mx-auto px-6 pt-2 -mb-2 text-[10px] text-foreground/65 lowercase text-right">
+          <p className="max-w-[520px] lg:max-w-[780px] mx-auto px-6 pt-2 -mb-2 text-[10px] text-foreground/65 lowercase text-right">
             {missingHint}
           </p>
         )}
         {step === 0 && !isJacketComplete(title, tagline, tags.length) ? (
-        <div className="max-w-[520px] lg:max-w-[640px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-center">
+        <div className="max-w-[520px] lg:max-w-[780px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-center">
           <span
             aria-disabled="true"
             className="inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 text-[12px] lowercase text-foreground/65 ring-1 ring-foreground/20 bg-foreground/[0.03] cursor-not-allowed select-none animate-in fade-in duration-300"
@@ -812,7 +818,7 @@ function CreateStoryRoute() {
           </span>
         </div>
         ) : (
-        <div className="max-w-[520px] lg:max-w-[640px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-between gap-3 animate-in fade-in duration-300">
+        <div className="max-w-[520px] lg:max-w-[780px] mx-auto px-6 pt-4 pb-[max(env(safe-area-inset-bottom),16px)] flex items-center justify-between gap-3 animate-in fade-in duration-300">
           <button
             onClick={() => (step === 0 ? navigate({ to: "/" }) : goStep(step - 1))}
             className="text-[12px] text-foreground/75 hover:text-foreground lowercase"
