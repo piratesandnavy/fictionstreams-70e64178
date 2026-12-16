@@ -14,7 +14,7 @@ import { useBookmark } from "@/lib/use-bookmark";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { useCountdown } from "@/lib/use-countdown";
-import { storyParticipation, PARTICIPATION_LABELS, hasOpenVote } from "@/lib/story-participation";
+import { storyParticipation, storyCardStatus, PARTICIPATION_LABELS, hasOpenVote } from "@/lib/story-participation";
 import { takeWalkthroughTurn, WALKTHROUGH_HEAD_SCRIPT } from "@/lib/walkthrough";
 
 const storiesQueryOptions = queryOptions({
@@ -569,13 +569,13 @@ function StoryCard({ s }: { s: Story }) {
   }
 
   const beatNum = canonical.length;
-  const beatNumPadded = String(beatNum).padStart(2, "0");
-  const latestAuthor = canonical.at(-1)?.author;
+  const openingDrop = canonical[0];
   const writers = [...new Set([s.author, ...canonical.map((b) => b.author), ...(s.proposals ?? []).map((p) => p.author)])].filter(Boolean);
   const proposalCount = s.proposals?.length ?? 0;
   const completed = s.status === "ended" || !!s.archived;
   const countdown = useCountdown(s.closesAt ?? "");
   const participation = storyParticipation(completed, proposalCount, countdown.phase);
+  const status = storyCardStatus({ completed, dropCount: beatNum, proposalCount, phase: countdown.phase, countdownLabel: countdown.label });
   const ParticipationIcon = participation === "lounge" ? MessagesSquare : participation === "vote" ? Vote : GitBranch;
 
   return (
@@ -590,7 +590,7 @@ function StoryCard({ s }: { s: Story }) {
           <button
             type="button"
             onClick={() => setFlipped(true)}
-            aria-label={`show latest drop of ${s.title}`}
+            aria-label={`show opening drop of ${s.title}`}
             aria-hidden={flipped}
             tabIndex={flipped ? -1 : 0}
             className={cn(
@@ -605,65 +605,50 @@ function StoryCard({ s }: { s: Story }) {
               className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/20 to-foreground/20" />
-            {s.status === "live" && (
-              <div className="absolute top-2.5 left-3 flex items-center gap-1.5 text-[10px] text-background/95 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
-                <span className="size-1.5 rounded-full bg-accent animate-pulse" />
-                live
-              </div>
-            )}
-            {s.status === "ending-soon" && (
-              <div className="absolute top-2.5 left-3 text-[10px] text-background/95 lowercase tabular-nums bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
-                closes in 1h
-              </div>
-            )}
-            {s.status === "new" && (
-              <div className="absolute top-2.5 left-3 text-[10px] text-background/95 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
-                new
-              </div>
-            )}
-            {s.status === "ended" && (
-              <div className="absolute top-2.5 left-3 text-[10px] text-background/80 lowercase bg-foreground/40 backdrop-blur-sm px-2 py-0.5 rounded-full">
-                archived
-              </div>
-            )}
-            {bookmarkIdx >= 0 && (
-              <div className="absolute top-2.5 right-3 flex items-center gap-1 text-[10px] text-background/95 lowercase bg-accent/80 backdrop-blur-sm px-2 py-0.5 rounded-full">
-                <BookmarkCheck className="size-3" />
-                {bookmarkIdx + 1}/{canonical.length}
-              </div>
-            )}
+            <div className="absolute inset-x-3 top-2.5 flex items-start justify-between gap-2">
+              <span
+                data-testid="card-status"
+                className={cn(
+                  "inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium leading-none tabular-nums backdrop-blur-sm",
+                  status.tone === "urgent"
+                    ? "bg-accent text-accent-foreground"
+                    : "bg-foreground/60 text-background",
+                )}
+              >
+                {status.tone !== "quiet" && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "size-1.5 shrink-0 rounded-full",
+                      status.tone === "urgent" ? "bg-accent-foreground" : "bg-accent",
+                      (status.tone === "live" || status.tone === "urgent") && "animate-pulse",
+                    )}
+                  />
+                )}
+                <span className="truncate">{status.label}</span>
+              </span>
+              {bookmarkIdx >= 0 && (
+                <span
+                  data-testid="card-bookmark"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full bg-foreground/60 px-2.5 py-1 text-[11px] font-medium leading-none tabular-nums text-background backdrop-blur-sm"
+                >
+                  <BookmarkCheck className="size-3 text-accent" aria-hidden />
+                  Drop {bookmarkIdx + 1}/{canonical.length}
+                </span>
+              )}
+            </div>
             <div className="absolute bottom-3 left-3 right-3 space-y-1.5">
               <h3 className="font-serif text-[22px] leading-[1.05] text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
                 {s.title}
               </h3>
-              <p className="text-[11px] text-background/75 line-clamp-1 drop-shadow-sm">
+              <p className="text-[12px] text-background/80 line-clamp-1 drop-shadow-sm">
                 {s.tagline}
               </p>
-              <div className="flex items-center gap-2 text-[10px] text-background/80 lowercase tabular-nums flex-wrap">
-                <span>{s.contributors} authors</span>
-                <span>·</span>
-                <span>{s.stakes} ★</span>
-                <span>·</span>
-                <span>
-                  {s.seasonsCount} season{s.seasonsCount !== 1 ? "s" : ""}
-                </span>
-                {bookmarkIdx >= 0 && (
-                  <>
-                    <span>·</span>
-                    <span className="text-accent">
-                      reading · {bookmarkIdx + 1}/{canonical.length}
-                    </span>
-                  </>
-                )}
-                {s.tags.slice(0, 2).map((t) => (
-                  <span
-                    key={t}
-                    className="px-1.5 py-0.5 rounded-full bg-background/15 text-background/85"
-                  >
-                    {t}
-                  </span>
-                ))}
-              </div>
+              <p data-testid="card-meta" className="truncate text-[11px] text-background/80 tabular-nums drop-shadow-sm">
+                {s.author} · {writers.length} {writers.length === 1 ? "writer" : "writers"}
+                {parseStakes(s.stakes) > 0 && <> · {s.stakes} ★</>}
+                {s.tags[0] && <> · <span className="capitalize">{s.tags[0]}</span></>}
+              </p>
             </div>
           </button>
 
@@ -711,12 +696,12 @@ function StoryCard({ s }: { s: Story }) {
               type="button"
               onClick={() => setFlipped(false)}
               tabIndex={flipped ? 0 : -1}
-              aria-label={`Latest drop of ${s.title}; back to cover`}
+              aria-label={`Opening drop of ${s.title}; back to cover`}
               className="h-auto min-h-0 flex-1 flex-col items-start justify-center gap-2 overflow-hidden whitespace-normal rounded-none px-5 py-4 text-left font-normal hover:bg-transparent hover:text-foreground"
             >
-              <span className="shrink-0 text-[10px] uppercase text-muted-foreground">Latest drop{beatNum > 0 ? ` · ${beatNumPadded}` : ""}</span>
-              <span className="min-h-0 font-book italic text-[19px] sm:text-[21px] text-foreground leading-[1.45] line-clamp-5">“{s.currentBeat || s.tagline}”</span>
-              {latestAuthor && <span className="shrink-0 max-w-full truncate text-[11px] text-muted-foreground">— written by {latestAuthor}</span>}
+              <span className="shrink-0 text-[10px] uppercase text-muted-foreground">Opening drop</span>
+              <span className="min-h-0 font-book italic text-[19px] sm:text-[21px] text-foreground leading-[1.45] line-clamp-5">“{openingDrop?.text || s.tagline}”</span>
+              {openingDrop?.author && <span className="shrink-0 max-w-full truncate text-[11px] text-muted-foreground">— written by {openingDrop.author}</span>}
             </Button>
             <div className="mx-4 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3 pb-1 text-[10px] text-muted-foreground">
               <div className="flex min-w-0 items-center gap-2">

@@ -4,6 +4,7 @@
 - Spell check charges stars server-side only after a successful AI correction (spell-check.functions.ts), matching the paid cliffhanger pattern so failures never cost stars.
 - Only a story's creator and invited co-authors/editors (canEditStoryCast, checked in addToStoryCast) may add or AI-scan characters into stories.story_cast via producer-studio.functions; everyone else produces from the saved cast (server-side normalizeCast, ≤6); redesigns retain the saved style and anchor and never accept client-supplied references.
 - Cover and production art share art-styles.ts; stories.cover_style is the default, only verified Pro may select or generate Pro-exclusive styles, and each cast deck locks its portraits and scenes to its own style. Client badges are advisory; server functions, the cover route, and the stories Pro-style trigger verify entitlements, so keep the trigger's Pro-style list synchronized with art-styles.ts.
+- The discovery cover status pill text comes only from the pure storyCardStatus (story-participation.ts) fed by the live countdown, so a card never states a time the clock does not show.
 - Discovery and jacket participation actions share story-participation.ts; only a confirmed running round with proposals advertises voting, without changing server voting or restart rules.
 
 - Cron routes under /api/public/cron authenticate only with authenticateCronRequest (the private scheduler secret); the publishable key is public and never a gate.

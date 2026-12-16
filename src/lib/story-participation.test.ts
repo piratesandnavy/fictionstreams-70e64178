@@ -27,3 +27,21 @@ it("vote now lists only rounds whose clock is still running", async () => {
   assert.equal(hasOpenVote({ ...open, status: "ended" }, now), false);
   assert.equal(hasOpenVote({ ...open, closesAt: null }, now), false);
 });
+it("cover status shows the real time left, never a fixed hour", async () => {
+  const { storyCardStatus } = await import("./story-participation");
+  const base = { completed: false, dropCount: 3, proposalCount: 2 };
+  assert.deepEqual(storyCardStatus({ ...base, phase: "closing-soon", countdownLabel: "14m 05s" }), {
+    label: "14m 05s left · 2 proposals",
+    tone: "urgent",
+  });
+  assert.equal(storyCardStatus({ ...base, phase: "live", countdownLabel: "5h 02m" }).label, "5h 02m left · 2 proposals");
+  assert.equal(storyCardStatus({ ...base, proposalCount: 1, phase: "closed", countdownLabel: "closed" }).label, "Awaiting votes · 1 proposal");
+  assert.equal(storyCardStatus({ ...base, phase: "pending", countdownLabel: "—" }).label, "2 proposals competing");
+});
+it("cover status separates new, open and completed stories", async () => {
+  const { storyCardStatus } = await import("./story-participation");
+  const idle = { completed: false, proposalCount: 0, phase: "pending" as const, countdownLabel: "—" };
+  assert.equal(storyCardStatus({ ...idle, dropCount: 1 }).label, "New · Open for drops");
+  assert.equal(storyCardStatus({ ...idle, dropCount: 4 }).label, "Open for drops");
+  assert.equal(storyCardStatus({ ...idle, completed: true, proposalCount: 2, dropCount: 12 }).label, "Completed · 12 drops");
+});

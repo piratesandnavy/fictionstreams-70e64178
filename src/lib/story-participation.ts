@@ -21,3 +21,28 @@ export function hasOpenVote(
   if (!story.closesAt || story.status === "ended" || (story.proposals?.length ?? 0) === 0) return false;
   return new Date(story.closesAt).getTime() > nowMs;
 }
+
+export type CardStatus = { label: string; tone: "live" | "urgent" | "open" | "quiet" };
+
+/** The single status pill on a story cover: says only what the round clock and proposals actually show. */
+export function storyCardStatus(input: {
+  completed: boolean;
+  dropCount: number;
+  proposalCount: number;
+  phase: CountdownPhase;
+  countdownLabel: string;
+}): CardStatus {
+  const { completed, dropCount, proposalCount, phase, countdownLabel } = input;
+  if (completed) {
+    return { label: `Completed · ${dropCount} ${dropCount === 1 ? "drop" : "drops"}`, tone: "quiet" };
+  }
+  if (proposalCount === 0) {
+    return { label: dropCount <= 1 ? "New · Open for drops" : "Open for drops", tone: "open" };
+  }
+  const proposals = `${proposalCount} ${proposalCount === 1 ? "proposal" : "proposals"}`;
+  if (phase === "live" || phase === "closing-soon") {
+    return { label: `${countdownLabel} left · ${proposals}`, tone: phase === "closing-soon" ? "urgent" : "live" };
+  }
+  if (phase === "closed") return { label: `Awaiting votes · ${proposals}`, tone: "open" };
+  return { label: `${proposals} competing`, tone: "open" };
+}
