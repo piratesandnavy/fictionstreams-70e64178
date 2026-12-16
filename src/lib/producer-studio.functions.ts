@@ -33,6 +33,8 @@ export const redesignCharacterCardFn = createServerFn({ method: 'POST' }).middle
 const storyOnly = z.object({ storyId: z.string().min(1).max(200) });
 export const addCastMemberFn = createServerFn({ method: 'POST' }).middleware([requireSupabaseAuth]).validator(d => storyOnly.extend({ name: z.string().trim().min(1).max(40), anchor: z.string().trim().max(60) }).parse(d)).handler(async ({ data, context }) => {
   const { addToStoryCast } = await import('./producer-studio.server');
+  const { assertAllowed } = await import('./moderation.server');
+  await assertAllowed([data.name, data.anchor], 'visual');
   const r = await addToStoryCast(context.userId, data.storyId, [{ name: data.name, anchor: data.anchor }]);
   if (r.added === 0) throw new Error('That character is already in the cast, or the cast is full');
   return r;

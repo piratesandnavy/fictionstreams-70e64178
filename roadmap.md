@@ -40,3 +40,4 @@
 - [x] Build The Lounge: persistent story-wide/drop-linked messages, reactions and private live drawer updates; signed-in send/read, second-tab delivery, reaction toggle, drop jump, phone layout, guest access and five rule tests verified. Verification messages removed.
 
 - [x] Enable tap-to-unvote, move the proposal invitation above pending branches, and unify drop action sizes and icons; four tests passed including real withdrawal, retry safety, switching and settled-branch rejection. Signed-in vote/unvote persisted after reload, composer opened, all drop actions measured 24px, and mobile layout passed. Isolated test story removed.
+- [x] Content safeguards: automatic check on drops, story openings, visual directions, cast and Lounge messages; reader Report flag; /admin/reports review page for @sina. Sample texts and a report→review→dismiss pass verified; visual and Lounge reporting and Remove not exercised live.

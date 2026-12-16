@@ -25,6 +25,7 @@ import { useRealtimeStory } from "@/lib/use-realtime-story";
 import { ReaderDropVisual, useVisuals } from "@/components/fs/VisualFrame";
 import { AuthorTools } from "@/components/fs/AuthorTools";
 import { BeatText } from "@/components/fs/BeatText";
+import { ReportButton } from "@/components/fs/ReportButton";
 import { useRecordStoryRead } from "@/lib/use-record-story-read";
 import { useBeatSelection } from "@/lib/use-beat-selection";
 import { StoryLoungeDrawer } from "@/components/fs/StoryLoungeDrawer";
@@ -769,6 +770,7 @@ function RevealedBeatPanel({ branch, storyId, poolParentId, onLounge }: { branch
           <Share2 className="size-3" />
           <span>share</span>
         </Button>
+        <ReportButton targetType="branch" targetId={branch.id} label className="lowercase ring-1 ring-foreground/5" />
       </span>
       {imagineOpen && (
         <span className="contents" data-beat-action="imagine-box">

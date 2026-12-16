@@ -96,6 +96,8 @@ export const createVisualFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { createVisual } = await import("./visuals.server");
+    const { assertAllowed } = await import("./moderation.server");
+    await assertAllowed([data.scene, ...data.panelDirections], "visual");
     try {
       return await createVisual(context.userId, data);
     } catch (e) {

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useFsUi } from "./FsUiContext";
 import { AuthorLink } from "./AuthorLink";
+import { ReportButton } from "./ReportButton";
 import type { Branch } from "@/lib/mock-story";
 import {
   getPublicLounge,
@@ -256,6 +257,7 @@ export function StoryLoungeDrawer({
                       {LOUNGE_EMOTIONS.find((e) => e.kind === m.emotion)?.icon}
                     </span>
                   )}
+                  <ReportButton targetType="lounge_message" targetId={m.id} className="ml-auto" />
                 </div>
                 {mode === "all" && m.branchId && (
                   <Button

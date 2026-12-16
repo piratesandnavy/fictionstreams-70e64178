@@ -2,6 +2,7 @@ import { CANON_QUORUM } from "@/lib/quorum";
 import { useEffect, useState } from "react";
 import type { Proposal } from "@/lib/mock-story";
 import { AuthorLink } from "./AuthorLink";
+import { ReportButton } from "./ReportButton";
 import { StakePopover } from "./StakePopover";
 import { useFsUi } from "./FsUiContext";
 import { useWallet } from "@/lib/use-wallet";
@@ -132,6 +133,7 @@ export function PendingProposal({
           <span className="text-[10px] text-foreground/65 truncate">
             <AuthorLink handle={proposal.author} />
           </span>
+          <ReportButton targetType="branch" targetId={proposal.id} className="-mx-1" />
           {closed && <span className="text-[10px] text-foreground/40 lowercase">closed</span>}
           {totalStake > 0 && (
             <span className="text-[10px] text-foreground/65 lowercase tabular-nums">

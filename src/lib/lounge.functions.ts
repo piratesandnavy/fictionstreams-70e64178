@@ -15,6 +15,8 @@ export const postLoungeMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input) => loungePostInput.parse(input))
   .handler(async ({ data, context }) => {
+    const { assertAllowed } = await import("./moderation.server");
+    await assertAllowed([data.text], "discussion");
     const { error } = await context.supabase
       .from("lounge_messages")
       .insert({

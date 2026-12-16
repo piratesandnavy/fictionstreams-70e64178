@@ -34,6 +34,8 @@ export const createStoryFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { userId } = context;
+    const { assertAllowed } = await import("./moderation.server");
+    await assertAllowed([data.title, data.tagline, data.synopsis, data.openingBeat, ...(data.cast ?? []).flatMap((c) => [c.name, c.anchor])], "story");
     if (data.coverStyle) {
       const { assertArtStyleAccess } = await import("./art-style-access.server");
       await assertArtStyleAccess(userId, data.coverStyle);
@@ -136,6 +138,8 @@ export const proposeBranchFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
+    const { assertAllowed } = await import("./moderation.server");
+    await assertAllowed([data.text], "story");
     const id = `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const { error } = await supabase.from("branches").insert({
       id,
@@ -185,6 +189,8 @@ export const editFreshBranchFn = createServerFn({ method: "POST" })
     ]);
     const ok = canEditBranch({ createdAtMs: new Date(row.created_at).getTime(), nowMs: Date.now(), hasVotesOrBets: (votes ?? 0) + (bets ?? 0) > 0 });
     if (!ok) throw new Error("editing closed — this branch is locked");
+    const { assertAllowed } = await import("./moderation.server");
+    await assertAllowed([data.text], "story");
     const { error: upErr } = await supabaseAdmin.from("branches").update({ text: data.text }).eq("id", row.id);
     if (upErr) throw new Error(upErr.message);
     return { ok: true };

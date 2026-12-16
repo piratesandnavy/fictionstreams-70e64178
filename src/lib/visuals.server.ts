@@ -88,7 +88,8 @@ async function loadVisuals(
     .select(
       "id, branch_id, kind, style, framing, mood, media_url, panel_urls, status, is_founding, created_at, producer_id, profiles:producer_id(handle), cast_decks(owner_id, profiles:owner_id(handle)), branches!inner(profiles:author_id(handle)), drop_visual_votes(user_id), stories!inner(archived_at)",
     )
-    .is("stories.archived_at", null);
+    .is("stories.archived_at", null)
+    .is("hidden_at", null);
   if (filter.branchId) q = q.eq("branch_id", filter.branchId);
   if (filter.storyId) q = q.eq("story_id", filter.storyId);
   const { data, error } = await q;

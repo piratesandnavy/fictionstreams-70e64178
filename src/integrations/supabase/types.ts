@@ -422,6 +422,67 @@ export type Database = {
         }
         Relationships: []
       }
+      content_reports: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          resolved_by: string | null
+          snapshot: string | null
+          status: string
+          story_id: string
+          target_id: string
+          target_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          reason: string
+          reporter_id: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          snapshot?: string | null
+          status?: string
+          story_id: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          snapshot?: string | null
+          status?: string
+          story_id?: string
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_reports_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       drop_visual_unlocks: {
         Row: {
           author_id: string | null
@@ -501,6 +562,7 @@ export type Database = {
           created_at: string
           deck_id: string | null
           framing: string
+          hidden_at: string | null
           id: string
           is_founding: boolean
           job_id: string | null
@@ -520,6 +582,7 @@ export type Database = {
           created_at?: string
           deck_id?: string | null
           framing: string
+          hidden_at?: string | null
           id?: string
           is_founding?: boolean
           job_id?: string | null
@@ -538,6 +601,7 @@ export type Database = {
           created_at?: string
           deck_id?: string | null
           framing?: string
+          hidden_at?: string | null
           id?: string
           is_founding?: boolean
           job_id?: string | null
@@ -668,6 +732,7 @@ export type Database = {
           branch_id: string | null
           created_at: string
           emotion: string | null
+          hidden_at: string | null
           id: string
           story_id: string
           text: string
@@ -678,6 +743,7 @@ export type Database = {
           branch_id?: string | null
           created_at?: string
           emotion?: string | null
+          hidden_at?: string | null
           id?: string
           story_id: string
           text: string
@@ -687,6 +753,7 @@ export type Database = {
           branch_id?: string | null
           created_at?: string
           emotion?: string | null
+          hidden_at?: string | null
           id?: string
           story_id?: string
           text?: string
@@ -1524,6 +1591,16 @@ export type Database = {
         Returns: boolean
       }
       favorite_story: { Args: { _story_id: string }; Returns: number }
+      file_content_report: {
+        Args: {
+          _note: string
+          _reason: string
+          _reporter: string
+          _target_id: string
+          _target_type: string
+        }
+        Returns: Json
+      }
       finish_character_card: {
         Args: { _card_id: string; _media_path: string; _user_id: string }
         Returns: undefined
@@ -1578,6 +1655,15 @@ export type Database = {
       refund_visual_coins: {
         Args: { _cost: number; _user_id: string }
         Returns: undefined
+      }
+      resolve_content_report: {
+        Args: {
+          _action: string
+          _moderator: string
+          _target_id: string
+          _target_type: string
+        }
+        Returns: number
       }
       settle_story_vote_round: {
         Args: { p_early?: boolean; p_story_id: string }

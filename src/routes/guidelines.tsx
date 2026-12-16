@@ -77,7 +77,15 @@ function Guidelines() {
       </Section>
       <Section id="report" title="5. Reports and urgent harm">
         <p>
-          Send reports to <LegalContact /> with exact URLs, a brief description and relevant
+          Signed-in readers can report a drop, a visual or a Lounge message with the flag beside it.
+          Reports are private and reviewed by a person; a visual or message reported by several
+          readers may be hidden while it waits for review. Written drops, visual directions and
+          Lounge messages are also checked automatically when they are submitted, and submissions
+          that appear to break these rules are refused. Automated checks can make mistakes in
+          either direction.
+        </p>
+        <p>
+          You can also send reports to <LegalContact /> with exact URLs, a brief description and relevant
           evidence. Do not redistribute illegal imagery as evidence; identify its location instead.
           This inbox is not an emergency service or a promise of round-the-clock monitoring. If
           someone faces immediate danger, contact the appropriate local emergency service.

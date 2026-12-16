@@ -48,6 +48,7 @@ export async function publicProfileHub(handle: string) {
       )
       .eq("producer_id", profile.id)
       .eq("status", "ready")
+      .is("hidden_at", null)
       .is("stories.archived_at", null)
       .order("created_at", { ascending: false }),
   ]);
@@ -283,6 +284,7 @@ export async function profileVisualMedia(userId: string, visualIds: string[]) {
       .select("id,producer_id,media_url,panel_urls,stories!inner(archived_at)")
       .in("id", visualIds)
       .eq("status", "ready")
+      .is("hidden_at", null)
       .is("stories.archived_at", null),
     supabaseAdmin
       .from("drop_visual_unlocks")

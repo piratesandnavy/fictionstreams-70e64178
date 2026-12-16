@@ -20,6 +20,7 @@ import { Route as SearchRouteImport } from './routes/search'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as VirtualGoodsRouteImport } from './routes/virtual-goods'
+import { Route as AdminReportsRouteImport } from './routes/admin.reports'
 import { Route as ApiGenerateCoverRouteImport } from './routes/api/generate-cover'
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as SStoryIdRouteImport } from './routes/s.$storyId'
@@ -84,6 +85,11 @@ const TermsRoute = TermsRouteImport.update({
 const VirtualGoodsRoute = VirtualGoodsRouteImport.update({
   id: '/virtual-goods',
   path: '/virtual-goods',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminReportsRoute = AdminReportsRouteImport.update({
+  id: '/admin/reports',
+  path: '/admin/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiGenerateCoverRoute = ApiGenerateCoverRouteImport.update({
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/virtual-goods': typeof VirtualGoodsRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/invite/$token': typeof InviteTokenRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/virtual-goods': typeof VirtualGoodsRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/invite/$token': typeof InviteTokenRoute
   '/u/$handle': typeof UHandleRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/virtual-goods': typeof VirtualGoodsRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/invite/$token': typeof InviteTokenRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
@@ -222,6 +231,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/virtual-goods'
+    | '/admin/reports'
     | '/api/generate-cover'
     | '/invite/$token'
     | '/s/$storyId'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/virtual-goods'
+    | '/admin/reports'
     | '/api/generate-cover'
     | '/invite/$token'
     | '/u/$handle'
@@ -267,6 +278,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/virtual-goods'
+    | '/admin/reports'
     | '/api/generate-cover'
     | '/invite/$token'
     | '/s/$storyId'
@@ -291,6 +303,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   VirtualGoodsRoute: typeof VirtualGoodsRoute
+  AdminReportsRoute: typeof AdminReportsRoute
   ApiGenerateCoverRoute: typeof ApiGenerateCoverRoute
   InviteTokenRoute: typeof InviteTokenRoute
   SStoryIdRoute: typeof SStoryIdRouteWithChildren
@@ -378,6 +391,13 @@ declare module '@tanstack/react-router' {
       path: '/virtual-goods'
       fullPath: '/virtual-goods'
       preLoaderRoute: typeof VirtualGoodsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/reports': {
+      id: '/admin/reports'
+      path: '/admin/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/generate-cover': {
@@ -479,6 +499,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   VirtualGoodsRoute: VirtualGoodsRoute,
+  AdminReportsRoute: AdminReportsRoute,
   ApiGenerateCoverRoute: ApiGenerateCoverRoute,
   InviteTokenRoute: InviteTokenRoute,
   SStoryIdRoute: SStoryIdRouteWithChildren,

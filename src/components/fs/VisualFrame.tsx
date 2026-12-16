@@ -19,6 +19,7 @@ import { artStyleLabel } from "@/lib/art-styles";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { useFsUi } from "./FsUiContext";
+import { ReportButton } from "./ReportButton";
 import { useWallet } from "@/lib/use-wallet";
 import { useEffect, useState } from "react";
 import {
@@ -368,6 +369,7 @@ export function VisualFrame({ v, footer }: { v: Visual; footer?: React.ReactNode
             )}
           </div>
           {footer}
+          {!v.isMine && <ReportButton targetType="visual" targetId={v.id} />}
         </div>
         {v.isFounding && (
           <p className="mt-2 text-[11px] font-medium text-accent">
