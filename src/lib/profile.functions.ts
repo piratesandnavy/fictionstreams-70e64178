@@ -43,7 +43,7 @@ export const upsertMyProfile = createServerFn({ method: "POST" })
       data.avatarUrl &&
       (!supabaseUrl || !isOwnedAvatarUrl(data.avatarUrl, supabaseUrl, userId))
     ) {
-      throw new Error("invalid profile photo");
+      throw new Error("Profile photo must be uploaded from this account.");
     }
     const patch: { handle?: string; hue?: string; bio?: string; avatar_url?: string | null } = {};
     if (data.handle) patch.handle = data.handle.startsWith("@") ? data.handle : `@${data.handle}`;

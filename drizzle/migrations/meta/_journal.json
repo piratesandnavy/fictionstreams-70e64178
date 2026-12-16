@@ -239,6 +239,34 @@
       "when": 1797395682652,
       "tag": "0033_content_reports_and_removal",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797397398826,
+      "tag": "0034_fix_profile_avatar_url_validation",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797397564100,
+      "tag": "0035_fix_profile_avatar_storage_origin",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797397669127,
+      "tag": "0036_normalize_preview_profile_avatar_urls",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797397746485,
+      "tag": "0037_use_configured_profile_avatar_base",
+      "breakpoints": true
     }
   ]
 }

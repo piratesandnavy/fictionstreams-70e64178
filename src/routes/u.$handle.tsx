@@ -136,7 +136,6 @@ function ProfileRoute() {
     toggleFollow,
     openWallet,
     openStore,
-    openIntro,
     signOut,
   } = useFsUi();
   const isOwn = !!author && ownsProfile(user?.id ?? null, author.id);
@@ -321,9 +320,11 @@ function ProfileRoute() {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={openIntro}>
-                <HelpCircle />
-                How it works
+              <DropdownMenuItem asChild>
+                <Link to="/how-it-works">
+                  <HelpCircle />
+                  How it works
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setSignOutOpen(true)}>
                 <LogOut />
