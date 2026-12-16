@@ -32,7 +32,7 @@ export function VotingArena({ closesAt, tallies, loading, failed, closed, onComp
         </span>
         <span className="truncate">{heading}</span>
       </h2>
-      {live && <span data-testid="arena-clock" className={cn('shrink-0 rounded-full px-3 py-1 font-serif text-lg font-semibold leading-none tabular-nums', tense ? 'bg-kn-coral text-white' : 'bg-accent text-accent-foreground')}>{countdown.label}</span>}
+      {live && <span data-testid="arena-clock" className={cn('shrink-0 rounded-full px-3 py-1.5 font-scoreboard text-[15px] font-extrabold uppercase leading-none tracking-tight tabular-nums', tense ? 'bg-kn-coral text-white' : 'bg-accent text-accent-foreground')}>{countdown.label}</span>}
     </div>
     <div className="space-y-3.5 p-4">
       {tense && <p className="text-sm font-bold text-kn-coral">{urgency === 'final-minute' ? 'Final minute · every vote matters' : 'Final sprint · make your choice'}</p>}
