@@ -61,6 +61,9 @@
   --color-paper-tint: #ece6d6;
   --color-ink: #1a1a17;
   --color-vermillion: #c0392b;
+  --color-kn-coral: var(--kn-coral);
+  --color-kn-sun: var(--kn-sun);
+  --color-kn-teal: var(--kn-teal);
 }
 
 
@@ -200,74 +203,41 @@
   transition-duration: 0.001ms !important;
 }
 
-/* ---------- /how-it-works: the theatre ---------- 
- * A scoped night palette: the walkthrough is a stage, the rest of the app stays paper. */
-.theater {
-  --background: oklch(0.165 0.008 70);
-  --foreground: oklch(0.95 0.014 85);
-  --card: oklch(0.205 0.009 70);
-  --card-foreground: var(--foreground);
-  --primary: var(--foreground);
-  --primary-foreground: var(--background);
-  --muted: oklch(0.25 0.008 70);
-  --muted-foreground: oklch(0.76 0.014 85);
-  --accent: oklch(0.82 0.15 85);
-  --accent-foreground: oklch(0.2 0.01 70);
-  --border: oklch(0.95 0.014 85 / 13%);
-  background-color: var(--background);
-  color: var(--foreground);
+/* ---------- /how-it-works: the scroll keynote ----------
+ * Every [data-scene] carries --p (0..1), written by use-scroll-scenes as the visitor scrolls.
+ * Without script or with reduced motion --p stays at its resting value, so each scene shows its finished frame. */
+:root {
+  --kn-coral: oklch(0.62 0.2 30);
+  --kn-sun: oklch(0.85 0.16 88);
+  --kn-teal: oklch(0.5 0.085 205);
 }
-.theater-grain {
-  position: absolute; inset: 0; pointer-events: none; opacity: 0.35; mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.4' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.7 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+[data-scene] { --p: 1; }
+[data-scene="exit"] { --p: 0; }
+/* --k is a 0..1 slice of the scene's scroll; --e is the same slice, eased. */
+.kn { --e: calc(var(--k, 1) * var(--k, 1) * (3 - 2 * var(--k, 1))); will-change: transform, opacity; }
+.kn-fade { opacity: var(--e); }
+.kn-rise { opacity: var(--e); transform: translate3d(0, calc((1 - var(--e)) * 48px), 0); }
+.kn-out { opacity: calc(1 - var(--e)); transform: translate3d(0, calc(var(--e) * -36px), 0); }
+.kn-fly {
+  opacity: min(1, calc(var(--e) * 2.5));
+  transform:
+    translate3d(calc((1 - var(--e)) * var(--fx, 0px)), calc((1 - var(--e)) * var(--fy, 0px)), 0)
+    rotate(calc((1 - var(--e)) * var(--fr, 0deg) + var(--rest, 0deg)))
+    scale(calc(var(--fs, 1) + (1 - var(--fs, 1)) * var(--e)));
 }
-.theater-spot {
-  position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(closest-side at 42% 45%, color-mix(in oklab, var(--accent) 15%, transparent), transparent);
+.kn-bar { transform: scaleX(var(--k, 1)); transform-origin: left center; }
+.kn-burst {
+  opacity: calc(var(--e) * (1 - var(--e)) * 4);
+  transform: translate3d(calc(var(--e) * var(--fx, 0px)), calc(var(--e) * var(--fy, 0px)), 0) rotate(calc(var(--e) * 140deg));
 }
-.theater > section, .theater > header { position: relative; }
-
-.theater[data-armed] .act-reveal {
-  opacity: 0; transform: translateY(22px);
-  transition: opacity 800ms ease, transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
-  transition-delay: var(--reveal-delay, 0ms);
+@keyframes kn-caret { 50% { opacity: 0; } }
+[data-typing]::after {
+  content: ""; display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.12em;
+  background: var(--kn-coral); animation: kn-caret 0.9s steps(1) infinite;
 }
-.theater[data-armed] [data-in-view] .act-reveal { opacity: 1; transform: none; }
-
-@keyframes theater-cue { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
-.theater-cue { animation: theater-cue 1.8s ease-in-out infinite; }
-@keyframes theater-caret { 50% { opacity: 0; } }
-.theater-caret {
-  display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -0.12em;
-  background: var(--accent); animation: theater-caret 0.9s steps(1) infinite;
-}
-
-.theater-film {
-  background:
-    radial-gradient(70% 90% at 50% 120%, color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%),
-    linear-gradient(180deg, oklch(0.2 0.03 280), oklch(0.11 0.012 70) 72%);
-  overflow: hidden;
-}
-.theater-neon { color: var(--accent); text-shadow: 0 0 14px color-mix(in oklab, var(--accent) 75%, transparent); opacity: 0.35; }
-.theater-beam {
-  position: absolute; left: -45%; bottom: 18%; width: 45%; height: 30%; opacity: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 55%, transparent));
-  filter: blur(14px); transform: skewX(-18deg);
-}
-.theater-progress { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--accent); }
-@keyframes theater-neon { 0%, 6%, 9%, 100% { opacity: 1; } 7%, 8%, 52% { opacity: 0.3; } }
-@keyframes theater-beam { 0% { left: -45%; opacity: 0; } 15% { opacity: 0.9; } 100% { left: 110%; opacity: 0; } }
-@keyframes theater-progress { to { width: 100%; } }
-@keyframes theater-pay { from { opacity: 0; transform: translateY(6px); } }
-.theater-film[data-playing] .theater-neon { animation: theater-neon 4s linear infinite; }
-.theater-film[data-playing] .theater-beam { animation: theater-beam 4s ease-in-out infinite; }
-.theater-film[data-playing] .theater-progress { animation: theater-progress 8s linear infinite; }
-.theater-pay { animation: theater-pay 500ms ease-out both; }
-
-@media (prefers-reduced-motion: reduce) {
-  .theater[data-armed] .act-reveal { opacity: 1; transform: none; transition: none; }
-  .theater-cue, .theater-caret, .theater-pay,
-  .theater-film[data-playing] .theater-neon, .theater-film[data-playing] .theater-beam, .theater-film[data-playing] .theater-progress { animation: none; }
-  .theater-film[data-playing] .theater-neon { opacity: 1; }
-  .theater-film[data-playing] .theater-progress { width: 100%; }
+@keyframes kn-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes kn-cue { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(260%); } }
+@media (prefers-reduced-motion: no-preference) {
+  .kn-float { animation: kn-float 5s ease-in-out infinite; animation-delay: var(--float-delay, 0s); }
+  .kn-cue { animation: kn-cue 1.8s ease-in-out infinite; }
 }

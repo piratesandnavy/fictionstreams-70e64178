@@ -5,4 +5,4 @@
 - Reader entry positions once before revealing content: pending intent outranks a linked drop, then a saved bookmark, then top. Reader entry links disable router scroll resets so independent effects cannot bounce readers between destinations.
 
 - The first-visit landing on /how-it-works is decided only on the homepage, by the shared rule in src/lib/walkthrough.ts (inline head script for hard loads, beforeLoad for in-app arrivals); crawlers and browsers with existing app data always get the homepage, so SEO and returning readers are unaffected.
-- The walkthrough's night palette is the scoped `.theater` token override in styles.css; its demos compute from the real rule helpers (quorum, voting-arena, visual-ladder) so the copy cannot drift from the app.
+- The walkthrough is a scroll keynote: scenes carry `data-scene` and read their scroll progress from the `--p` CSS variable written by `use-scroll-scenes.ts`; motion lives in the `.kn-*` classes in styles.css, and the resting CSS value shows each scene's finished frame for reduced-motion and no-script visitors.
