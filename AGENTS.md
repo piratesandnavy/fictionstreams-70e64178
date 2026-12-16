@@ -42,3 +42,4 @@
 
 - Producer Cut reuses canon text and saved portraits without accepting client anchors. Storyboards store 2–3 ordered panel URLs on one panel visual so votes, permanent unlocks and royalties apply once per cut; charge only after every image succeeds, and use tap/previous/next controls rather than horizontal swipe. Visual credits expose only a server-counted ready-video rank, never producer account IDs or balances.
 - The writer's rake (WRITER_RAKE_PCT in voting-arena.ts) is paid inside settle_story_vote_round; change both together so the arena copy matches the actual payout.
+- Reader Mode themes set `data-reader-theme` on `<html>` while the reader is mounted and only redefine color tokens, never padding or radius, so the whole screen and portaled menus recolor without reflowing text; story header text sizes in `em` so it follows the type-size setting.

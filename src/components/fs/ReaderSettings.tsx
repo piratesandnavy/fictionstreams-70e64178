@@ -54,7 +54,8 @@ export function ReaderSettings({ prefs, update, open, onOpenChange }: Props) {
         <Row label="type size">
           <Segmented options={SIZES} value={prefs.size} onChange={(v) => update("size", v)} />
         </Row>
-        <Row label="measure">
+        {/* Column width only matters on screens wider than the narrow column. */}
+        <Row label="column width" className="hidden md:flex">
           <Segmented options={MEASURES} value={prefs.measure} onChange={(v) => update("measure", v)} />
         </Row>
         <Row label="family">
@@ -92,9 +93,17 @@ export function ReaderSettings({ prefs, update, open, onOpenChange }: Props) {
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({
+  label,
+  children,
+  className,
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className={cn("flex items-center justify-between gap-3", className)}>
       <span className="text-[11px] text-foreground/55 lowercase">{label}</span>
       {children}
     </div>

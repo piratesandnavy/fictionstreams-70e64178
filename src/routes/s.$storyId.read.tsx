@@ -289,6 +289,20 @@ function ReaderRoute() {
   const measurePx = MEASURE_PX[prefs.measure];
   const sizePx = SIZE_PX[prefs.size];
 
+  // The reading theme recolors the whole page (and portaled menus), so it
+  // lives on the document root while Reader Mode is open.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (prefs.theme === "default") {
+      delete root.dataset["readerTheme"];
+      return;
+    }
+    root.dataset["readerTheme"] = prefs.theme;
+    return () => {
+      delete root.dataset["readerTheme"];
+    };
+  }, [prefs.theme]);
+
   // Group highlights by branch for cheap lookup at render.
   const highlightsByBranch = useMemo(() => {
     const m = new Map<string, Highlight[]>();
@@ -405,11 +419,10 @@ function ReaderRoute() {
           {!ready ? null : (
             <article
               ref={articleRef}
-              data-reader-theme={prefs.theme}
               className={cn(
                 "leading-[1.7] tracking-[0.005em] space-y-7 transition-colors",
                 prefs.family === "serif" ? "font-book" : "font-sans",
-                prefs.theme === "default" && "text-foreground",
+                "text-foreground",
               )}
               style={{ fontSize: `${sizePx}px` }}
             >
@@ -429,7 +442,7 @@ function ReaderRoute() {
                 )}
                 <div className="space-y-1.5">
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                    <h1 className="min-w-0 font-serif text-3xl leading-tight text-foreground">{story.title}</h1>
+                    <h1 className="min-w-0 font-serif text-[1.58em] leading-tight text-foreground">{story.title}</h1>
                     <div className="shrink-0 pt-1 flex flex-col items-end gap-1.5">
                     <ProducerStudio compact target={{ storyId: story.id }} />
                     {!!user?.id && user.id === story.authorId && (
@@ -450,11 +463,11 @@ function ReaderRoute() {
                     </div>
                   </div>
                   {story.tagline && (
-                    <p className="text-[13px] text-foreground/60">{story.tagline}</p>
+                    <p className="text-[max(12px,0.7em)] leading-snug text-foreground/65">{story.tagline}</p>
                   )}
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-[10px] text-foreground/45 lowercase tabular-nums">
+                  <p className="text-[max(10px,0.56em)] text-foreground/65 lowercase tabular-nums">
                     by {story.author} · {canonical.length} beat{canonical.length !== 1 ? "s" : ""} · ~{Math.max(1, Math.round(canonical.length * 0.4))} min
                   </p>
                   {resumedAtBookmark && (
