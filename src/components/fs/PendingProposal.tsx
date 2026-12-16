@@ -163,12 +163,6 @@ export function PendingProposal({
             className="h-8 px-3 text-[11px]">
             {alreadyVoted ? "✓ voted" : expired ? "vote" : voteState.branchId ? "switch vote" : "vote"}
           </Button>}
-          {!closed && <Button size="sm" variant="ghost" onClick={rally}
-            aria-label="Rally friends to vote for this branch"
-            title="Invite friends to vote for this branch"
-            className="h-8 gap-1 px-2.5 text-[11px] text-foreground/75 ring-1 ring-foreground/15 hover:bg-foreground/5 hover:text-foreground">
-            <Megaphone className="size-3.5" /> rally
-          </Button>}
           {undoUntil ? (
             <Button variant="ghost"
               onClick={undo}
@@ -179,6 +173,12 @@ export function PendingProposal({
           ) : (
             !closed && <StakePopover onStake={stake} label="bet" />
           )}
+          {!closed && <Button size="sm" variant="ghost" onClick={rally}
+            aria-label="Rally friends to vote for this branch"
+            title="Invite friends to vote for this branch"
+            className="h-8 gap-1 px-2.5 text-[11px] text-foreground/75 ring-1 ring-foreground/15 hover:bg-foreground/5 hover:text-foreground">
+            <Megaphone className="size-3.5" /> rally
+          </Button>}
 
         </div>
       </div>
