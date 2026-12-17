@@ -1,6 +1,21 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { storyParticipation } from "./story-participation";
+import { storyParticipation, storyCardExcerpt } from "./story-participation";
+
+it("new readers see the opening drop rather than the latest drop", () => {
+  const drops = [{ id: "opening" }, { id: "second" }, { id: "latest" }];
+  assert.deepEqual(storyCardExcerpt(drops), { drop: drops[0], label: "Opening drop" });
+});
+it("returning readers see their last read drop and its number", () => {
+  const drops = [{ id: "opening" }, { id: "second" }, { id: "third" }, { id: "fourth" }];
+  assert.deepEqual(storyCardExcerpt(drops, "fourth"), { drop: drops[3], label: "Last read · Drop 04" });
+  assert.equal(storyCardExcerpt(drops, "opening").label, "Last read · Drop 01");
+});
+it("stale progress and empty stories never expose a later drop", () => {
+  const drops = [{ id: "opening" }, { id: "latest" }];
+  assert.deepEqual(storyCardExcerpt(drops, "removed"), { drop: drops[0], label: "Opening drop" });
+  assert.deepEqual(storyCardExcerpt([], "removed"), { drop: undefined, label: "Opening drop" });
+});
 
 it("completed stories lead to conversation regardless of remaining proposals", () => {
   assert.equal(storyParticipation(true, 2, "live"), "lounge");

@@ -24,6 +24,15 @@ export function hasOpenVote(
 
 export type CardStatus = { label: string; tone: "live" | "urgent" | "open" | "quiet" };
 
+/** Resume only a known canon drop; missing or stale progress stays spoiler-free. */
+export function storyCardExcerpt<T extends { id: string }>(canonical: T[], branchId?: string | null) {
+  const index = branchId ? canonical.findIndex((drop) => drop.id === branchId) : -1;
+  return {
+    drop: canonical[index >= 0 ? index : 0],
+    label: index >= 0 ? `Last read · Drop ${String(index + 1).padStart(2, "0")}` : "Opening drop",
+  };
+}
+
 /** The single status pill on a story cover: says only what the round clock and proposals actually show. */
 export function storyCardStatus(input: {
   completed: boolean;

@@ -14,7 +14,7 @@ import { useBookmark } from "@/lib/use-bookmark";
 import { DesktopShell, RailSection } from "@/components/fs/DesktopShell";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { useCountdown } from "@/lib/use-countdown";
-import { storyParticipation, storyCardStatus, PARTICIPATION_LABELS, hasOpenVote } from "@/lib/story-participation";
+import { storyParticipation, storyCardStatus, storyCardExcerpt, PARTICIPATION_LABELS, hasOpenVote } from "@/lib/story-participation";
 import { takeWalkthroughTurn, WALKTHROUGH_HEAD_SCRIPT } from "@/lib/walkthrough";
 import socialPreview from "@/assets/walkthrough/social-preview.jpg.asset.json";
 import { getRequestOrigin } from "@/lib/origin.functions";
@@ -462,7 +462,7 @@ function Discovery() {
             ) : (
               <div className="space-y-6">
                 {base.map((s) => (
-                  <StoryCard key={s.id} s={s} />
+                  <StoryCard key={s.id} s={s} savedBranchId={user ? continueQ.data?.find((item) => item.storyId === s.id)?.branchId ?? null : undefined} />
                 ))}
               </div>
             )}
@@ -554,10 +554,11 @@ function RailList({
   );
 }
 
-function StoryCard({ s }: { s: Story }) {
+function StoryCard({ s, savedBranchId }: { s: Story; savedBranchId?: string | null | undefined }) {
   const canonical = s.canonical ?? [];
   const { bookmark } = useBookmark(s.id);
-  const bookmarkIdx = bookmark ? canonical.findIndex((b) => b.id === bookmark.branchId) : -1;
+  const branchId = savedBranchId === undefined ? bookmark?.branchId : savedBranchId;
+  const bookmarkIdx = branchId ? canonical.findIndex((b) => b.id === branchId) : -1;
   const [flipped, setFlipped] = useState(false);
   const participationRef = useRef<HTMLAnchorElement>(null);
   const cueRef = useRef<Animation | null>(null);
@@ -586,7 +587,7 @@ function StoryCard({ s }: { s: Story }) {
   }
 
   const beatNum = canonical.length;
-  const openingDrop = canonical[0];
+  const excerpt = storyCardExcerpt(canonical, branchId);
   const writers = [...new Set([s.author, ...canonical.map((b) => b.author), ...(s.proposals ?? []).map((p) => p.author)])].filter(Boolean);
   const proposalCount = s.proposals?.length ?? 0;
   const completed = s.status === "ended" || !!s.archived;
@@ -607,7 +608,7 @@ function StoryCard({ s }: { s: Story }) {
           <button
             type="button"
             onClick={() => setFlipped(true)}
-            aria-label={`show opening drop of ${s.title}`}
+            aria-label={`show ${bookmarkIdx >= 0 ? "last read" : "opening"} drop of ${s.title}`}
             aria-hidden={flipped}
             tabIndex={flipped ? -1 : 0}
             className={cn(
@@ -659,7 +660,6 @@ function StoryCard({ s }: { s: Story }) {
 
           <div
             aria-hidden={!flipped}
-            onClick={() => setFlipped(false)}
             data-testid="story-card-back"
             className="absolute inset-0 rounded-xl bg-card ring-1 ring-foreground/10 overflow-hidden flex flex-col [backface-visibility:hidden] [transform:rotateY(180deg)]"
           >
@@ -682,7 +682,7 @@ function StoryCard({ s }: { s: Story }) {
                   </span>
                 )}
               </button>
-              <Button variant="ghost" size="icon" className="size-6 shrink-0 text-muted-foreground" tabIndex={flipped ? 0 : -1} aria-label="flip back to cover" title="Back to cover">
+              <Button variant="ghost" size="icon" onClick={() => setFlipped(false)} className="size-6 shrink-0 text-muted-foreground" tabIndex={flipped ? 0 : -1} aria-label="flip back to cover" title="Back to cover">
                 <RotateCcw className="size-3.5" />
               </Button>
             </div>
@@ -697,16 +697,15 @@ function StoryCard({ s }: { s: Story }) {
               </div>
             </div>
             <Button
+              asChild
               variant="ghost"
-              type="button"
-              onClick={() => setFlipped(false)}
-              tabIndex={flipped ? 0 : -1}
-              aria-label={`Opening drop of ${s.title}; back to cover`}
               className="h-auto min-h-0 flex-1 flex-col items-start justify-center gap-2 overflow-hidden whitespace-normal rounded-none px-5 py-4 text-left font-normal hover:bg-transparent hover:text-foreground"
             >
-              <span className="shrink-0 text-[10px] uppercase text-muted-foreground">Opening drop</span>
-              <span className="min-h-0 font-book italic text-[19px] sm:text-[21px] text-foreground leading-[1.45] line-clamp-5">“{openingDrop?.text || s.tagline}”</span>
-              {openingDrop?.author && <span className="shrink-0 max-w-full truncate text-[11px] text-muted-foreground">— written by {openingDrop.author}</span>}
+              <Link to="/s/$storyId/read" params={{ storyId: s.id }} search={excerpt.drop ? { beat: excerpt.drop.id } : {}} resetScroll={false} hashScrollIntoView={false} tabIndex={flipped ? 0 : -1} aria-label={`Read ${excerpt.label.toLowerCase()} of ${s.title}`}>
+                <span className="shrink-0 text-[10px] uppercase text-muted-foreground">{excerpt.label}</span>
+                <span className="min-h-0 font-book italic text-[19px] sm:text-[21px] text-foreground leading-[1.45] line-clamp-5">“{excerpt.drop?.text || s.tagline}”</span>
+                {excerpt.drop?.author && <span className="shrink-0 max-w-full truncate text-[11px] text-muted-foreground">— written by {excerpt.drop.author}</span>}
+              </Link>
             </Button>
             <div className="mx-4 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3 pb-1 text-[10px] text-muted-foreground">
               <div className="flex min-w-0 items-center gap-2">
@@ -734,7 +733,7 @@ function StoryCard({ s }: { s: Story }) {
                   resetScroll={false}
                   hashScrollIntoView={false}
                   params={{ storyId: s.id }}
-                  search={bookmark?.branchId ? { beat: bookmark.branchId } : {}}
+                  search={excerpt.drop ? { beat: excerpt.drop.id } : {}}
                   tabIndex={flipped ? 0 : -1}
                 >
                   <BookOpen className="size-3.5 shrink-0" />
