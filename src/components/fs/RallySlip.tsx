@@ -49,7 +49,6 @@ export function RallySlip({ storyId, storyTitle, proposal, previousText, inviter
   const needed = rallyVotesNeeded(voterCount);
   const timeLeft = now > 0 ? rallyTimeLeft(closesAt, now) : null;
   const backed = voteState.branchId === proposal.id;
-  const author = proposal.author.startsWith("@") ? proposal.author : `@${proposal.author}`;
   const { back, pending, branchId: votedBranch } = voteState;
 
   // A vote tapped while signed out finishes by itself once sign-in completes.
@@ -77,10 +76,10 @@ export function RallySlip({ storyId, storyTitle, proposal, previousText, inviter
             <Megaphone className="size-3.5" /> Rally
           </p>
           <DialogTitle className="mt-2 font-serif text-2xl font-normal leading-tight text-background">
-            {inviter ? `@${inviter} wants your vote` : "Your vote can decide this story"}
+            {inviter ? `@${inviter} wants your vote` : "Your friend needs your vote"}
           </DialogTitle>
           <DialogDescription className="mt-1 text-[13px] text-background/75">
-            One twist is competing to become the next drop of <span className="italic">{storyTitle}</span>.
+            Help choose the next line of <span className="italic">{storyTitle}</span>.
           </DialogDescription>
         </div>
 
@@ -92,7 +91,7 @@ export function RallySlip({ storyId, storyTitle, proposal, previousText, inviter
             </div>
           )}
           <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-foreground">The proposed twist · by {author}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-foreground">The line that needs your vote</p>
             <p className="mt-2 font-book text-[18px] leading-[1.55] text-pretty text-foreground">{renderInline(proposal.text)}</p>
             <div className="mt-4 space-y-2">
               <QuorumMeter votes={voterCount} />
@@ -105,8 +104,8 @@ export function RallySlip({ storyId, storyTitle, proposal, previousText, inviter
 
           {backed ? (
             <div role="status" className="space-y-3 text-center">
-              <p className="font-serif text-xl text-foreground">You backed {author}!</p>
-              <p className="text-[13px] text-foreground/70">{timeLeft ? `Voting closes in ${timeLeft}.` : "The round closes once the votes are in."}</p>
+              <p className="font-serif text-xl text-foreground">Your vote is in!</p>
+              <p className="text-[13px] text-foreground/70">{timeLeft ? `Voting closes in ${timeLeft}.` : "You can change your vote while voting is open."}</p>
               <Button className="h-11 w-full" onClick={() => void shareRally({ storyId, storyTitle, branch: proposal, viewerHandle: user?.handle, closesAt, voterCount })}>
                 <Megaphone /> Rally more votes
               </Button>
@@ -114,9 +113,9 @@ export function RallySlip({ storyId, storyTitle, proposal, previousText, inviter
           ) : (
             <div className="space-y-2">
               <Button data-testid="rally-vote" className="h-12 w-full text-[15px]" disabled={pending} onClick={vote}>
-                Vote for {author}'s twist
+                Vote for this line
               </Button>
-              <p className="text-center text-[12px] text-foreground/60">Free · one tap · {user ? "you can change it until the round ends" : "takes a moment to sign in"}</p>
+              <p className="text-center text-[12px] text-foreground/60">Free · one tap · {user ? "you can change it while voting is open" : "takes a moment to sign in"}</p>
             </div>
           )}
 

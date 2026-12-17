@@ -8,6 +8,8 @@ import film from "@/assets/walkthrough/film.jpg.asset.json";
 import panelSuitcase from "@/assets/walkthrough/panel-suitcase.jpg.asset.json";
 import panelHand from "@/assets/walkthrough/panel-hand.jpg.asset.json";
 import panelDoubles from "@/assets/walkthrough/panel-doubles.jpg.asset.json";
+import socialPreview from "@/assets/walkthrough/social-preview.jpg.asset.json";
+import { getRequestOrigin } from "@/lib/origin.functions";
 
 const PAGE_URL = "https://www.fictionstreams.com/how-it-works";
 const TITLE = "How FictionStreams works — Write, Vote, Watch";
@@ -15,18 +17,28 @@ const DESCRIPTION =
   "One story, written by everyone. Open a story in 280 characters, vote on what happens next, and watch the winning lines come to life.";
 
 export const Route = createFileRoute("/how-it-works")({
-  head: () => ({
-    meta: [
+  loader: async () => ({ origin: await getRequestOrigin() }),
+  head: ({ loaderData }) => {
+    const meta: Array<Record<string, string>> = [
       { title: TITLE },
       { name: "description", content: DESCRIPTION },
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:url", content: PAGE_URL },
       { property: "og:type", content: "article" },
-      { name: "twitter:card", content: "summary" },
-    ],
-    links: [{ rel: "canonical", href: PAGE_URL }],
-  }),
+      { name: "twitter:card", content: "summary_large_image" },
+    ];
+    if (loaderData) {
+      const image = `${loaderData.origin}${socialPreview.url}`;
+      meta.push(
+        { property: "og:image", content: image },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { name: "twitter:image", content: image },
+      );
+    }
+    return { meta, links: [{ rel: "canonical", href: PAGE_URL }] };
+  },
   component: HowItWorks,
 });
 

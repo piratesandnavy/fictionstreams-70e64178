@@ -13,6 +13,8 @@ import { useFsUi } from "@/components/fs/FsUiContext";
 import { useRealtimeStory } from "@/lib/use-realtime-story";
 import { getStoryFn } from "@/lib/stories.functions";
 import { SoftDissolve } from "@/components/fs/SoftDissolve";
+import socialPreview from "@/assets/walkthrough/social-preview.jpg.asset.json";
+import { getRequestOrigin } from "@/lib/origin.functions";
 
 const storyQuery = (id: string) =>
   queryOptions({
@@ -28,9 +30,12 @@ export const Route = createFileRoute("/s/$storyId/")({
     if (target) throw redirect(target);
   },
   loader: async ({ params, context }) => {
-    const story = await context.queryClient.ensureQueryData(storyQuery(params.storyId));
+    const [story, origin] = await Promise.all([
+      context.queryClient.ensureQueryData(storyQuery(params.storyId)),
+      getRequestOrigin(),
+    ]);
     if (!story) throw notFound();
-    return { story };
+    return { story, origin };
   },
   head: ({ params, loaderData }) => {
     const url = `https://fictionstreams.com/s/${params.storyId}?view=jacket`;
@@ -48,9 +53,14 @@ export const Route = createFileRoute("/s/$storyId/")({
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:url", content: url },
     ];
-    if (story?.cover?.startsWith("https://")) {
-      meta.push({ property: "og:image", content: story.cover });
-      meta.push({ name: "twitter:image", content: story.cover });
+    const previewImage = story?.cover?.startsWith("https://")
+      ? story.cover
+      : loaderData
+        ? `${loaderData.origin}${socialPreview.url}`
+        : undefined;
+    if (previewImage) {
+      meta.push({ property: "og:image", content: previewImage });
+      meta.push({ name: "twitter:image", content: previewImage });
     }
     return {
       meta,

@@ -16,6 +16,8 @@ import { SoftDissolve } from "@/components/fs/SoftDissolve";
 import { useCountdown } from "@/lib/use-countdown";
 import { storyParticipation, storyCardStatus, PARTICIPATION_LABELS, hasOpenVote } from "@/lib/story-participation";
 import { takeWalkthroughTurn, WALKTHROUGH_HEAD_SCRIPT } from "@/lib/walkthrough";
+import socialPreview from "@/assets/walkthrough/social-preview.jpg.asset.json";
+import { getRequestOrigin } from "@/lib/origin.functions";
 
 const storiesQueryOptions = queryOptions({
   queryKey: ["stories"],
@@ -23,8 +25,26 @@ const storiesQueryOptions = queryOptions({
 });
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
+  // Same once-only rule for arrivals by in-app navigation.
+  beforeLoad: () => {
+    if (typeof window === "undefined") return;
+    let land = false;
+    try {
+      land = takeWalkthroughTurn(window.localStorage, navigator.userAgent);
+    } catch {
+      /* storage blocked: never interrupt */
+    }
+    if (land) throw redirect({ to: "/how-it-works", replace: true });
+  },
+  loader: async ({ context }) => {
+    const [, origin] = await Promise.all([
+      context.queryClient.ensureQueryData(storiesQueryOptions),
+      getRequestOrigin(),
+    ]);
+    return { headlineIndex: Math.floor(Math.random() * HERO_HEADLINES.length), origin };
+  },
+  head: ({ loaderData }) => {
+    const meta: Array<Record<string, string>> = [
       { title: "fictionstreams — collaborative micro-fiction" },
       {
         name: "description",
@@ -39,26 +59,23 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:url", content: "https://fictionstreams.com/" },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-    links: [{ rel: "canonical", href: "https://fictionstreams.com/" }],
-    // First-ever visit: move to the walkthrough before the homepage paints.
-    scripts: [{ children: WALKTHROUGH_HEAD_SCRIPT }],
-  }),
-  // Same once-only rule for arrivals by in-app navigation.
-  beforeLoad: () => {
-    if (typeof window === "undefined") return;
-    let land = false;
-    try {
-      land = takeWalkthroughTurn(window.localStorage, navigator.userAgent);
-    } catch {
-      /* storage blocked: never interrupt */
+      { name: "twitter:card", content: "summary_large_image" },
+    ];
+    if (loaderData) {
+      const image = `${loaderData.origin}${socialPreview.url}`;
+      meta.push(
+        { property: "og:image", content: image },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
+        { name: "twitter:image", content: image },
+      );
     }
-    if (land) throw redirect({ to: "/how-it-works", replace: true });
-  },
-  loader: async ({ context }) => {
-    await context.queryClient.ensureQueryData(storiesQueryOptions);
-    return { headlineIndex: Math.floor(Math.random() * HERO_HEADLINES.length) };
+    return {
+      meta,
+      links: [{ rel: "canonical", href: "https://fictionstreams.com/" }],
+      // First-ever visit: move to the walkthrough before the homepage paints.
+      scripts: [{ children: WALKTHROUGH_HEAD_SCRIPT }],
+    };
   },
   component: Discovery,
   errorComponent: ({ error }) => (

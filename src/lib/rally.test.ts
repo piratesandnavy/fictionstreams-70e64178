@@ -4,18 +4,19 @@ import { cleanRallyHandle, rallyIntentMatches, rallyMessage, rallyPath, rallyRol
 
 const now = Date.parse("2026-12-16T12:00:00Z");
 
-it("the writer's invite says it is their twist, that voting is free, and how long is left", () => {
-  const msg = rallyMessage({ role: "writer", storyTitle: "Steve Jobs", author: "@sina", text: "The glass didn't reflect his face.", timeLeft: "42m", votesNeeded: 1 });
-  assert.equal(msg, 'I just wrote the next twist in "Steve Jobs":\n\n“The glass didn\'t reflect his face.”\n\nVote free to make it canon before time runs out (42m left):');
+it("the writer's invite asks a personal favor without product jargon", () => {
+  const msg = rallyMessage({ role: "writer", text: "The glass didn't reflect his face." });
+  assert.equal(msg, "Can you do me a quick favor and vote for my line in this story?\n\n“The glass didn't reflect his face.”\n\nTap here to vote (free, takes 2 seconds):");
 });
-it("a backer's invite credits the author and says how many votes are still needed", () => {
-  const msg = rallyMessage({ role: "backer", storyTitle: "Steve Jobs", author: "sina", text: "x", timeLeft: null, votesNeeded: 2 });
-  assert.match(msg, /^I'm backing this twist in "Steve Jobs" by @sina:/);
-  assert.match(msg, /Cast a free vote so it wins the round \(2 more needed for canon\):$/);
+it("a backer's invite asks for a vote without naming the author", () => {
+  const msg = rallyMessage({ role: "backer", text: "The glass didn't reflect his face." });
+  assert.equal(msg, "Can you do me a quick favor and vote for this line in a story I’m reading?\n\n“The glass didn't reflect his face.”\n\nTap here to vote (free, takes 2 seconds):");
+  assert.doesNotMatch(msg, /twist|canon|round|@sina/i);
 });
-it("invites never promise a deadline or a vote gap that does not exist", () => {
-  assert.doesNotMatch(rallyMessage({ role: "writer", storyTitle: "T", author: "@a", text: "x", timeLeft: null, votesNeeded: 3 }), /left/);
-  assert.doesNotMatch(rallyMessage({ role: "backer", storyTitle: "T", author: "@a", text: "x", timeLeft: "1h", votesNeeded: 0 }), /needed/);
+it("dialogue is not wrapped in a second pair of quotation marks", () => {
+  const msg = rallyMessage({ role: "writer", text: '“Not aliens,” he said, too quickly.' });
+  assert.match(msg, /\n\n“Not aliens,” he said, too quickly\.\n\n/);
+  assert.doesNotMatch(msg, /““/);
 });
 it("quotes at most 80 characters of the branch", () => {
   const s = rallySnippet("a".repeat(200));
@@ -34,9 +35,9 @@ it("three votes are needed for canon", () => {
   assert.equal(rallyVotesNeeded(2), 1);
   assert.equal(rallyVotesNeeded(5), 0);
 });
-it("links carry the branch and only a plain inviter handle", () => {
-  assert.equal(rallyPath("steve-jobs", "b1", "@sina"), "/s/steve-jobs/read?rally=b1&from=sina");
-  assert.equal(rallyPath("steve-jobs", "b1", "<script>"), "/s/steve-jobs/read?rally=b1");
+it("new links are short and carry only the branch", () => {
+  assert.equal(rallyPath("steve-jobs", "b1"), "/v/steve-jobs?b=b1");
+  assert.equal(rallyPath("low orbit", "branch/1"), "/v/low%20orbit?b=branch%2F1");
   assert.equal(cleanRallyHandle("free stars at evil.com"), undefined);
 });
 it("the sharer is the writer only on their own branch", () => {

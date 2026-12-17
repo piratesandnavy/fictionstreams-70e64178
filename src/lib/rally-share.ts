@@ -1,5 +1,5 @@
 import { toast } from "sonner";
-import { rallyMessage, rallyPath, rallyRole, rallyTimeLeft, rallyVotesNeeded } from "./rally";
+import { rallyMessage, rallyPath, rallyRole } from "./rally";
 
 /** Opens the phone's share sheet with the ready-made invite, or copies it where there is none. */
 export async function shareRally(input: {
@@ -11,14 +11,10 @@ export async function shareRally(input: {
   voterCount: number;
 }) {
   if (typeof window === "undefined") return;
-  const url = `${window.location.origin}${rallyPath(input.storyId, input.branch.id, input.viewerHandle)}`;
+  const url = `${window.location.origin}${rallyPath(input.storyId, input.branch.id)}`;
   const text = rallyMessage({
     role: rallyRole(input.viewerHandle, input.branch.author),
-    storyTitle: input.storyTitle,
-    author: input.branch.author,
     text: input.branch.text,
-    timeLeft: rallyTimeLeft(input.closesAt, Date.now()),
-    votesNeeded: rallyVotesNeeded(input.voterCount),
   });
   if (typeof navigator.share === "function") {
     try {

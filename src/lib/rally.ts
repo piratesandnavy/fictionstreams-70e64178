@@ -21,10 +21,8 @@ export function cleanRallyHandle(value: unknown): string | undefined {
   return /^[A-Za-z0-9_.-]{1,32}$/.test(bare) ? bare : undefined;
 }
 
-export function rallyPath(storyId: string, branchId: string, from?: string | null): string {
-  const handle = cleanRallyHandle(from);
-  const query = `rally=${encodeURIComponent(branchId)}${handle ? `&from=${encodeURIComponent(handle)}` : ""}`;
-  return `/s/${encodeURIComponent(storyId)}/read?${query}`;
+export function rallyPath(storyId: string, branchId: string): string {
+  return `/v/${encodeURIComponent(storyId)}?b=${encodeURIComponent(branchId)}`;
 }
 
 /** Time left in words, or null when the round has no running clock (never promise a deadline that is not ticking). */
@@ -46,23 +44,15 @@ export function rallyVotesNeeded(voterCount: number): number {
   return Math.max(0, CANON_QUORUM - voterCount);
 }
 
-/** The ready-made invite: what it is, what to do, and that voting is free. The link is appended by the sharer. */
-export function rallyMessage(input: {
-  role: RallyRole;
-  storyTitle: string;
-  author: string;
-  text: string;
-  timeLeft: string | null;
-  votesNeeded: number;
-}): string {
-  const quote = `“${rallySnippet(input.text)}”`;
-  if (input.role === "writer") {
-    const deadline = input.timeLeft ? ` before time runs out (${input.timeLeft} left)` : "";
-    return `I just wrote the next twist in "${input.storyTitle}":\n\n${quote}\n\nVote free to make it canon${deadline}:`;
-  }
-  const author = input.author.startsWith("@") ? input.author : `@${input.author}`;
-  const need = input.votesNeeded > 0 ? ` (${input.votesNeeded} more needed for canon)` : "";
-  return `I'm backing this twist in "${input.storyTitle}" by ${author}:\n\n${quote}\n\nCast a free vote so it wins the round${need}:`;
+/** A personal favor, not product jargon. The link is appended by the sharer. */
+export function rallyMessage(input: { role: RallyRole; text: string }): string {
+  const snippet = rallySnippet(input.text);
+  // Dialogue already has quotation marks; adding another pair makes the invite look like spam.
+  const quote = /["“”]/.test(snippet) ? snippet : `“${snippet}”`;
+  const ask = input.role === "writer"
+    ? "Can you do me a quick favor and vote for my line in this story?"
+    : "Can you do me a quick favor and vote for this line in a story I’m reading?";
+  return `${ask}\n\n${quote}\n\nTap here to vote (free, takes 2 seconds):`;
 }
 
 export function rallyRole(viewerHandle: string | null | undefined, author: string): RallyRole {

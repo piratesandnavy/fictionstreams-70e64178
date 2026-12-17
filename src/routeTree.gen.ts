@@ -25,6 +25,7 @@ import { Route as ApiGenerateCoverRouteImport } from './routes/api/generate-cove
 import { Route as InviteTokenRouteImport } from './routes/invite.$token'
 import { Route as SStoryIdRouteImport } from './routes/s.$storyId'
 import { Route as UHandleRouteImport } from './routes/u.$handle'
+import { Route as VStoryIdRouteImport } from './routes/v.$storyId'
 import { Route as SStoryIdIndexRouteImport } from './routes/s.$storyId.index'
 import { Route as SStoryIdReadRouteImport } from './routes/s.$storyId.read'
 import { Route as ApiPublicCronAiCoauthorsRouteImport } from './routes/api/public/cron/ai-coauthors'
@@ -112,6 +113,11 @@ const UHandleRoute = UHandleRouteImport.update({
   path: '/u/$handle',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VStoryIdRoute = VStoryIdRouteImport.update({
+  id: '/v/$storyId',
+  path: '/v/$storyId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SStoryIdIndexRoute = SStoryIdIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -162,6 +168,7 @@ export interface FileRoutesByFullPath {
   '/invite/$token': typeof InviteTokenRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
+  '/v/$storyId': typeof VStoryIdRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
   '/s/$storyId/': typeof SStoryIdIndexRoute
   '/api/public/cron/ai-coauthors': typeof ApiPublicCronAiCoauthorsRoute
@@ -185,6 +192,7 @@ export interface FileRoutesByTo {
   '/api/generate-cover': typeof ApiGenerateCoverRoute
   '/invite/$token': typeof InviteTokenRoute
   '/u/$handle': typeof UHandleRoute
+  '/v/$storyId': typeof VStoryIdRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
   '/s/$storyId': typeof SStoryIdIndexRoute
   '/api/public/cron/ai-coauthors': typeof ApiPublicCronAiCoauthorsRoute
@@ -210,6 +218,7 @@ export interface FileRoutesById {
   '/invite/$token': typeof InviteTokenRoute
   '/s/$storyId': typeof SStoryIdRouteWithChildren
   '/u/$handle': typeof UHandleRoute
+  '/v/$storyId': typeof VStoryIdRoute
   '/s/$storyId/read': typeof SStoryIdReadRoute
   '/s/$storyId/': typeof SStoryIdIndexRoute
   '/api/public/cron/ai-coauthors': typeof ApiPublicCronAiCoauthorsRoute
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/s/$storyId'
     | '/u/$handle'
+    | '/v/$storyId'
     | '/s/$storyId/read'
     | '/s/$storyId/'
     | '/api/public/cron/ai-coauthors'
@@ -259,6 +269,7 @@ export interface FileRouteTypes {
     | '/api/generate-cover'
     | '/invite/$token'
     | '/u/$handle'
+    | '/v/$storyId'
     | '/s/$storyId/read'
     | '/s/$storyId'
     | '/api/public/cron/ai-coauthors'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/invite/$token'
     | '/s/$storyId'
     | '/u/$handle'
+    | '/v/$storyId'
     | '/s/$storyId/read'
     | '/s/$storyId/'
     | '/api/public/cron/ai-coauthors'
@@ -308,6 +320,7 @@ export interface RootRouteChildren {
   InviteTokenRoute: typeof InviteTokenRoute
   SStoryIdRoute: typeof SStoryIdRouteWithChildren
   UHandleRoute: typeof UHandleRoute
+  VStoryIdRoute: typeof VStoryIdRoute
   ApiPublicCronAiCoauthorsRoute: typeof ApiPublicCronAiCoauthorsRoute
   ApiPublicCronSettleRoundsRoute: typeof ApiPublicCronSettleRoundsRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -428,6 +441,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UHandleRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/v/$storyId': {
+      id: '/v/$storyId'
+      path: '/v/$storyId'
+      fullPath: '/v/$storyId'
+      preLoaderRoute: typeof VStoryIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/s/$storyId/': {
       id: '/s/$storyId/'
       path: '/'
@@ -504,6 +524,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteTokenRoute: InviteTokenRoute,
   SStoryIdRoute: SStoryIdRouteWithChildren,
   UHandleRoute: UHandleRoute,
+  VStoryIdRoute: VStoryIdRoute,
   ApiPublicCronAiCoauthorsRoute: ApiPublicCronAiCoauthorsRoute,
   ApiPublicCronSettleRoundsRoute: ApiPublicCronSettleRoundsRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,

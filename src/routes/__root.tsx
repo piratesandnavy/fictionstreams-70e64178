@@ -112,8 +112,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "collaborative micro-fiction: stories written by everyone, and watched by everyone." },
       { property: "og:description", content: "collaborative micro-fiction: stories written by everyone, and watched by everyone." },
       { name: "twitter:description", content: "collaborative micro-fiction: stories written by everyone, and watched by everyone." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/808e5717-0aea-454c-bd6f-66c72ec9bcec" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/808e5717-0aea-454c-bd6f-66c72ec9bcec" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
