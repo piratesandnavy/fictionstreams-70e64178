@@ -77,7 +77,7 @@ export function ReaderPendingBranches({ storyId, storyTitle, proposals, parent, 
 
   return (
     <section className="space-y-4 pt-4 font-sans text-base leading-normal">
-      {proposeButton}
+      {proposals.length === 0 && proposeButton}
       {proposals.length > 0 && <VotingArena
         closesAt={closesAt}
         tallies={proposals.map(p => ({ branchId: p.id, voterCount: talliesByBranch.get(p.id)?.voterCount ?? 0 }))}
@@ -85,6 +85,7 @@ export function ReaderPendingBranches({ storyId, storyTitle, proposals, parent, 
         loading={talliesLoading}
         failed={talliesFailed}
         closed={roundClosed}
+        proposeAction={proposeButton}
         onCompare={(branchId) => setCompareTarget({ branchId, revision: Date.now() })}
       />}
       {pinnedBeat && <p className="text-[11px] text-foreground/45 lowercase italic">next round pinned to {pinnedBeat}.</p>}

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useCountdown } from '@/lib/use-countdown';
 import { arenaStanding, arenaUrgency, type ArenaTally } from '@/lib/voting-arena';
 import { CANON_QUORUM } from '@/lib/quorum';
@@ -20,9 +21,10 @@ export function QuorumMeter({ votes }: { votes: number }) {
   </div>;
 }
 
-export function VotingArena({ closesAt, tallies, loading, failed, closed, onCompare, pot = 0 }: {
+export function VotingArena({ closesAt, tallies, loading, failed, closed, onCompare, pot = 0, proposeAction }: {
   closesAt?: string; pot?: number; tallies: ArenaTally[]; loading: boolean; failed: boolean; closed: boolean;
   onCompare: (branchId: string) => void;
+  proposeAction?: ReactNode;
 }) {
   const countdown = useCountdown(closesAt);
   const clockLabel = arenaClockLabel(countdown);
@@ -50,6 +52,7 @@ export function VotingArena({ closesAt, tallies, loading, failed, closed, onComp
         {failed ? 'Vote counts unavailable · reconnecting…' : loading ? 'Updating vote counts…' : closed ? 'This round has finished.' : standing.message}
       </p>
       {!closed && countdown.phase === 'closed' && <p className="text-xs leading-relaxed text-foreground/70">{!loading && !failed && standing.needed === 0 && !standing.tied ? 'Awaiting settlement — canon is not confirmed yet.' : 'The countdown ended. A vote can reopen this unfinished round.'}</p>}
+      {proposeAction}
       {!loading && !failed && <div className="space-y-2" aria-label="Live branch comparison">
         {tallies.map((t, i) => {
           const leader = t.branchId === standing.leaderId;
