@@ -622,28 +622,7 @@ function StoryCard({ s }: { s: Story }) {
               className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-foreground/80 via-foreground/20 to-foreground/20" />
-            <div className="absolute inset-x-3 top-2.5 flex items-start justify-between gap-2">
-              <span
-                data-testid="card-status"
-                className={cn(
-                  "inline-flex min-w-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium leading-none tabular-nums backdrop-blur-sm",
-                  status.tone === "urgent"
-                    ? "bg-accent text-accent-foreground"
-                    : "bg-foreground/60 text-background",
-                )}
-              >
-                {status.tone !== "quiet" && (
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "size-1.5 shrink-0 rounded-full",
-                      status.tone === "urgent" ? "bg-accent-foreground" : "bg-accent",
-                      (status.tone === "live" || status.tone === "urgent") && "animate-pulse",
-                    )}
-                  />
-                )}
-                <span className="truncate">{status.label}</span>
-              </span>
+            <div className="absolute right-3 top-2.5 flex items-start justify-end">
               {bookmarkIdx >= 0 && (
                 <span
                   data-testid="card-bookmark"
@@ -654,18 +633,27 @@ function StoryCard({ s }: { s: Story }) {
                 </span>
               )}
             </div>
-            <div className="absolute bottom-3 left-3 right-3 space-y-1.5">
-              <h3 className="font-serif text-[22px] leading-[1.05] text-background drop-shadow-sm line-clamp-2 group-hover:opacity-95 transition-opacity">
-                {s.title}
-              </h3>
+            <div data-testid="card-text" className="absolute bottom-3 left-3 right-3 space-y-1.5">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2 text-background drop-shadow-sm">
+                <h3 className="min-w-0 truncate font-serif text-[22px] leading-[1.05] group-hover:opacity-95 transition-opacity">
+                  {s.title}
+                </h3>
+                <span data-testid="card-byline" className="max-w-[110px] truncate text-[11px] text-background/80">
+                  by {s.author.replace(/^@/, "")}
+                </span>
+              </div>
               <p className="text-[12px] text-background/80 line-clamp-1 drop-shadow-sm">
                 {s.tagline}
               </p>
-              <p data-testid="card-meta" className="truncate text-[11px] text-background/80 tabular-nums drop-shadow-sm">
-                {s.author} · {writers.length} {writers.length === 1 ? "writer" : "writers"}
-                {parseStakes(s.stakes) > 0 && <> · {s.stakes} ★</>}
-                {s.tags[0] && <> · <span className="capitalize">{s.tags[0]}</span></>}
-              </p>
+              <div data-testid="card-meta" className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[11px] text-background/80 tabular-nums drop-shadow-sm">
+                <span data-testid="card-status" className={cn("inline-flex shrink-0 items-center gap-1.5 font-medium", status.tone === "urgent" && "text-accent")}>
+                  {status.tone !== "quiet" && (
+                    <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full bg-accent", (status.tone === "live" || status.tone === "urgent") && "animate-pulse")} />
+                  )}
+                  <span>{status.label}</span>
+                </span>
+                {s.tags[0] && <span className="min-w-0 truncate">· <span className="capitalize">{s.tags[0]}</span></span>}
+              </div>
             </div>
           </button>
 
